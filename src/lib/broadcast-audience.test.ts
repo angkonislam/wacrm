@@ -499,3 +499,76 @@ describe('countAudience', () => {
     expect(await countAudience(db, { type: 'csv' })).toBeNull();
   });
 });
+
+describe('manual audience', () => {
+  it('resolves exactly the picked contacts, de-duplicated', async () => {
+    const all = contacts(10);
+    const { db } = cappedPostgrest({ contacts: all });
+    const picked = [all[2].id, all[5].id, all[2].id, all[9].id] as string[];
+    const audience: AudienceConfig = { type: 'manual', contactIds: picked };
+    const resolved = await resolveAudienceContacts(db, audience, noCsv);
+    expect(new Set(resolved.map((c) => c.id))).toEqual(
+      new Set([all[2].id, all[5].id, all[9].id]),
+    );
+    expect(await countAudience(db, audience)).toBe(3);
+  });
+
+  it('drops ids that do not resolve to a visible contact', async () => {
+    const all = contacts(5);
+    const { db } = cappedPostgrest({ contacts: all });
+    // A foreign/deleted id (not in the contacts table the caller can
+    // see) must neither send nor inflate the estimate.
+    const audience: AudienceConfig = {
+      type: 'manual',
+      contactIds: [all[0].id as string, uuid('z', 999), all[1].id as string],
+    };
+    const resolved = await resolveAudienceContacts(db, audience, noCsv);
+    expect(resolved.map((c) => c.id).sort()).toEqual(
+      [all[0].id, all[1].id].sort(),
+    );
+    expect(await countAudience(db, audience)).toBe(2);
+  });
+
+  it('applies exclude tags and the country filter to picked contacts', async () => {
+    const all = contactsWithPhones([
+      '+919876543210',
+      '+919876543211',
+      '+447946095800',
+    ]);
+    const { db } = cappedPostgrest({
+      contacts: all,
+      contact_tags: tagRows([all[1]], 'tag-optout', 'x'),
+    });
+    const audience: AudienceConfig = {
+      type: 'manual',
+      contactIds: all.map((c) => c.id as string),
+      excludeTagIds: ['tag-optout'],
+      countryCode: '91',
+    };
+    const resolved = await resolveAudienceContacts(db, audience, noCsv);
+    expect(resolved.map((c) => c.id)).toEqual([all[0].id]);
+    expect(await countAudience(db, audience)).toBe(1);
+  });
+
+  it('resolves a large manual pick beyond the 1000-row cap', async () => {
+    const all = contacts(2812);
+    const { db, requests } = cappedPostgrest({ contacts: all });
+    const audience: AudienceConfig = {
+      type: 'manual',
+      contactIds: all.map((c) => c.id as string),
+    };
+    const resolved = await resolveAudienceContacts(db, audience, noCsv);
+    expect(resolved).toHaveLength(2812);
+    expect(await countAudience(db, audience)).toBe(2812);
+    for (const r of requests) expect(r.inValues).toBeLessThanOrEqual(100);
+  });
+
+  it('returns nothing and a null count for an empty pick', async () => {
+    const { db } = cappedPostgrest({ contacts: contacts(3) });
+    expect(
+      await resolveAudienceContacts(db, { type: 'manual', contactIds: [] }, noCsv),
+    ).toEqual([]);
+    expect(await countAudience(db, { type: 'manual', contactIds: [] })).toBeNull();
+    expect(await countAudience(db, { type: 'manual' })).toBeNull();
+  });
+});

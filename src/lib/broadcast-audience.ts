@@ -16,7 +16,7 @@ export interface CustomFieldFilter {
   value: string;
 }
 
-export type AudienceType = 'all' | 'tags' | 'custom_field' | 'csv';
+export type AudienceType = 'all' | 'tags' | 'custom_field' | 'csv' | 'manual';
 
 export interface CsvAudienceRow {
   phone: string;
@@ -28,6 +28,8 @@ export interface AudienceConfig {
   tagIds?: string[];
   customField?: CustomFieldFilter;
   csvContacts?: CsvAudienceRow[];
+  /** Manually picked contact ids (audience type 'manual'). */
+  contactIds?: string[];
   excludeTagIds?: string[];
   countryCode?: string;
 }
@@ -158,10 +160,35 @@ function hasCustomFieldFilter(
   return Boolean(audience.customField?.fieldId);
 }
 
+/**
+ * Which of the given contact ids actually exist and are visible to
+ * the caller. Manual selections arrive as raw ids from the client
+ * (picker state, or a `?contacts=` deep link), so they are never
+ * trusted as-is: RLS scopes this lookup to the caller's account and
+ * foreign or deleted ids simply do not come back.
+ */
+export function fetchExistingContactIds(
+  db: SupabaseClient,
+  ids: readonly string[],
+): Promise<Set<string>> {
+  return withContext('contacts', async () => {
+    const rows = await fetchAllInChunks<{ id: string }, string>(
+      [...new Set(ids)],
+      (slice, from, to) =>
+        db.from('contacts').select('id').in('id', slice).order('id').range(from, to),
+    );
+    return new Set(rows.map((row) => row.id));
+  });
+}
+
 async function fetchAudienceContactIds(
   db: SupabaseClient,
   audience: AudienceConfig,
 ): Promise<Set<string> | null> {
+  if (audience.type === 'manual') {
+    if (!audience.contactIds || audience.contactIds.length === 0) return null;
+    return new Set(audience.contactIds);
+  }
   if (audience.type === 'tags' && audience.tagIds && audience.tagIds.length > 0) {
     return fetchTaggedContactIds(db, audience.tagIds);
   }
@@ -236,10 +263,16 @@ export async function countAudience(
 
   const ids = await fetchAudienceContactIds(db, audience);
   if (!ids) return null;
+  // Manual ids are client-supplied; count only ones that resolve to a
+  // real, account-visible contact so the estimate matches the send.
+  const verified =
+    audience.type === 'manual'
+      ? await fetchExistingContactIds(db, [...ids])
+      : ids;
   const excluded = await fetchExcludedIds(db, audience);
   const inCountry = await fetchCountryFilter(db, audience);
   let size = 0;
-  for (const id of ids) {
+  for (const id of verified) {
     if (!excluded.has(id) && (!inCountry || inCountry.has(id))) size++;
   }
   return size;

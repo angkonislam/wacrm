@@ -31,3 +31,11 @@ Goal: add new features easily, and still take upstream wacrm updates with minimu
 | CUSTOM-FEATURES.md, src/features/README.md (new files) | This guide | 2026-12-25 |
 | tsconfig.json | Exclude test files from production typecheck (upstream build error TS1192/TS7006 in src/next-config.test.ts) | 2026-12-25 |
 
+| src/features/manual-select-broadcast/manual-contact-picker.tsx (new file) | Manual contact picker UI (checkbox list) | 2026-12-25 |
+| src/lib/broadcast-audience.ts, src/lib/broadcast-audience.test.ts | New 'manual' audience type: resolve/count picked contact ids, verified against account-visible contacts | 2026-12-25 |
+| src/components/broadcasts/step2-select-audience.tsx | "Pick Contacts" audience option wiring the manual picker into the wizard | 2026-12-25 |
+| src/components/broadcasts/step4-schedule-send.tsx | Manual audience label in the review step | 2026-12-25 |
+| src/app/(dashboard)/broadcasts/new/page.tsx | Suspense wrapper + `?contacts=` deep link preselects manual audience; pass contactIds through send/draft | 2026-12-25 |
+| src/hooks/use-broadcast-sending.ts | Persist contactIds in broadcasts.audience_filter (JSONB, no migration) | 2026-12-25 |
+| src/app/(dashboard)/contacts/page.tsx | "Message selected (n)" button in the bulk bar, deep-links to the broadcast wizard | 2026-12-25 |
+| messages/en.json, messages/ko.json, messages/pt.json, messages/es.json | i18n keys for the manual picker and message-selected button (all locales, parity test) | 2026-12-25 |

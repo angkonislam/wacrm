@@ -10,6 +10,7 @@ import {
   type CustomFieldOperator,
 } from '@/lib/broadcast-audience';
 import { parseBroadcastCsv } from '@/lib/broadcast-csv';
+import { ManualContactPicker } from '@/features/manual-select-broadcast/manual-contact-picker';
 import { CustomField, Tag } from '@/types';
 import { Button } from '@/components/ui/button';
 import { PhoneCountrySelect } from '@/components/contacts/phone-country-select';
@@ -25,6 +26,7 @@ import {
   ArrowLeft,
   X,
   Globe,
+  ListChecks,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -72,6 +74,12 @@ export function Step2SelectAudience({
       label: t('selectAudience.method.customField'),
       description: t('selectAudience.customFieldDesc'),
       icon: Filter,
+    },
+    {
+      type: 'manual',
+      label: t('selectAudience.method.manual'),
+      description: t('selectAudience.manualDesc'),
+      icon: ListChecks,
     },
     {
       type: 'csv',
@@ -143,6 +151,7 @@ export function Step2SelectAudience({
         tagIds: audience.tagIds,
         customField: audience.customField,
         csvContacts: audience.csvContacts,
+        contactIds: audience.contactIds,
         excludeTagIds: audience.excludeTagIds,
         countryCode: audience.countryCode,
       });
@@ -157,6 +166,7 @@ export function Step2SelectAudience({
     audience.tagIds,
     audience.customField,
     audience.csvContacts,
+    audience.contactIds,
     audience.excludeTagIds,
     audience.countryCode,
   ]);
@@ -231,7 +241,10 @@ export function Step2SelectAudience({
       audience.customField.value.length > 0) ||
     (audience.type === 'csv' &&
       audience.csvContacts &&
-      audience.csvContacts.length > 0);
+      audience.csvContacts.length > 0) ||
+    (audience.type === 'manual' &&
+      audience.contactIds &&
+      audience.contactIds.length > 0);
 
   return (
     <div className="space-y-6">
@@ -262,6 +275,8 @@ export function Step2SelectAudience({
                       : undefined,
                   csvContacts:
                     option.type === 'csv' ? audience.csvContacts : undefined,
+                  contactIds:
+                    option.type === 'manual' ? audience.contactIds : undefined,
                 })
               }
               className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-all ${
@@ -374,6 +389,13 @@ export function Step2SelectAudience({
             </div>
           )}
         </div>
+      )}
+
+      {audience.type === 'manual' && (
+        <ManualContactPicker
+          selectedIds={audience.contactIds ?? []}
+          onChange={(contactIds) => onUpdate({ ...audience, contactIds })}
+        />
       )}
 
       {audience.type === 'csv' && (

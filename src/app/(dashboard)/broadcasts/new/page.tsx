@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { toast } from 'sonner';
@@ -22,15 +22,39 @@ const steps = [
   { label: 'send', key: 'send' },
 ] as const;
 
+// `useSearchParams` (the `?contacts=` deep link from the contacts
+// page bulk bar) requires a Suspense boundary or the production
+// build bails to CSR and errors out. Thin wrapper supplies it.
 export default function NewBroadcastPage() {
+  return (
+    <Suspense fallback={null}>
+      <NewBroadcastPageInner />
+    </Suspense>
+  );
+}
+
+function NewBroadcastPageInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const t = useTranslations('Broadcasts.new');
   const { accountId } = useAuth();
   const { createAndSendBroadcast, isProcessing, progress } = useBroadcastSending();
 
   const [currentStep, setCurrentStep] = useState(0);
   const [template, setTemplate] = useState<MessageTemplate | null>(null);
-  const [audience, setAudience] = useState<AudienceConfig>({ type: 'all' });
+  // Contacts page "Message selected" deep-links here with the picked
+  // ids; start the wizard on the manual audience with them preselected.
+  // Ids are re-validated against the account at count/send time.
+  const preselectedIds = useMemo(() => {
+    const raw = searchParams.get('contacts');
+    if (!raw) return [];
+    return [...new Set(raw.split(',').map((id) => id.trim()).filter(Boolean))].slice(0, 1000);
+  }, [searchParams]);
+  const [audience, setAudience] = useState<AudienceConfig>(() =>
+    preselectedIds.length > 0
+      ? { type: 'manual', contactIds: preselectedIds }
+      : { type: 'all' },
+  );
   const [variables, setVariables] = useState<
     Record<string, { type: 'static' | 'field' | 'custom_field'; value: string }>
   >({});
@@ -49,6 +73,7 @@ export default function NewBroadcastPage() {
           tagIds: audience.tagIds,
           customField: audience.customField,
           csvContacts: audience.csvContacts,
+          contactIds: audience.contactIds,
           excludeTagIds: audience.excludeTagIds,
           countryCode: audience.countryCode,
         },
@@ -105,6 +130,7 @@ export default function NewBroadcastPage() {
       audience_filter: {
         type: audience.type,
         tagIds: audience.tagIds,
+        contactIds: audience.contactIds,
         countryCode: audience.countryCode,
       },
       status: 'draft',
