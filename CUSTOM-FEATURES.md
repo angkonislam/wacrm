@@ -29,3 +29,5 @@ Goal: add new features easily, and still take upstream wacrm updates with minimu
 |---|---|---|
 | .github/workflows/deploy-migrations.yml (new file) | Auto-apply Supabase migrations | 2026-12-25 |
 | CUSTOM-FEATURES.md, src/features/README.md (new files) | This guide | 2026-12-25 |
+| tsconfig.json | Exclude test files from production typecheck (upstream build error TS1192/TS7006 in src/next-config.test.ts) | 2026-12-25 |
+
