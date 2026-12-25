@@ -40,6 +40,13 @@ describe("formatCurrency", () => {
     }
   });
 
+  it("offers MYR and BDT and formats them", () => {
+    expect(CURRENCIES.map((c) => c.code)).toContain("MYR");
+    expect(CURRENCIES.map((c) => c.code)).toContain("BDT");
+    expect(formatCurrency(1000, "MYR")).toContain("1,000");
+    expect(formatCurrency(1000, "BDT")).toContain("1,000");
+  });
+
   it("formats every offered currency without throwing", () => {
     for (const c of CURRENCIES) {
       expect(() => formatCurrency(1000, c.code)).not.toThrow();
@@ -57,6 +64,8 @@ describe("formatCurrencyShort", () => {
   it("uses the matching symbol for non-USD currencies", () => {
     expect(formatCurrencyShort(1_000, "EUR")).toBe("€1.0k");
     expect(formatCurrencyShort(1_000, "INR")).toBe("₹1.0k");
+    expect(formatCurrencyShort(1_000, "MYR")).toBe("RM1.0k");
+    expect(formatCurrencyShort(1_000, "BDT")).toBe("৳1.0k");
   });
 
   it("falls back to the code prefix for unknown currencies (no throw)", () => {
