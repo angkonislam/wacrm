@@ -33,6 +33,7 @@ change with files, how it works, and how to test.
 | [website-chat](website-chat/README.md) | Website live-chat widget (one-line snippet) + Website inbox + FAQ auto-reply + name/phone contact capture; self-built, no approval (Phase 2 #3) | [website-chat/README.md](website-chat/README.md) |
 
 | [canned-responses](canned-responses/README.md) | Saved replies with /shortcut in every inbox (WhatsApp/FB/IG/TikTok/Website), usage count, Bangla+English seed examples; extends upstream quick_replies (Chatwoot-gap #1) | [canned-responses/README.md](canned-responses/README.md) |
+| [automation-rules](automation-rules/README.md) | Business-hours away reply + cross-channel keyword auto-replies (WhatsApp/FB/IG/TikTok/Website), cooldowns, simulate box; migration 088 (Chatwoot-gap #3) | [automation-rules/README.md](automation-rules/README.md) |
 
 Small custom changes that live as marked edits inside upstream files
 (not folders here): MYR/BDT currencies (`src/lib/currency.ts`),

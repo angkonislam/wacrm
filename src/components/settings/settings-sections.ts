@@ -13,6 +13,7 @@ import {
   Camera, // [CUSTOM EDIT] Instagram channel (Phase 2 #2)
   Music2, // [CUSTOM EDIT] TikTok channel (Phase 2 #4)
   Globe, // [CUSTOM EDIT] Website live chat (Phase 2 #3)
+  Bot, // [CUSTOM EDIT] Automation Rules (Chatwoot-gap #3)
   Tags,
   User,
   UsersRound,
@@ -47,6 +48,7 @@ export const SETTINGS_SECTIONS = [
   'instagram', // [CUSTOM EDIT] Instagram channel (Phase 2 #2)
   'tiktok', // [CUSTOM EDIT] TikTok channel (Phase 2 #4)
   'website', // [CUSTOM EDIT] Website live chat (Phase 2 #3)
+  'automation-rules', // [CUSTOM EDIT] Automation Rules (Chatwoot-gap #3)
 ] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
@@ -86,6 +88,8 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   tiktok: { id: 'tiktok', label: 'TikTok', icon: Music2, group: 'workspace' },
   // [CUSTOM EDIT] Website live chat (Phase 2 #3)
   website: { id: 'website', label: 'Website chat', icon: Globe, group: 'workspace' },
+  // [CUSTOM EDIT] Automation Rules (Chatwoot-gap #3)
+  'automation-rules': { id: 'automation-rules', label: 'Automation rules', icon: Bot, group: 'workspace' },
 };
 
 export const RAIL_GROUPS: { label: string | null; group: SectionMeta['group'] }[] = [

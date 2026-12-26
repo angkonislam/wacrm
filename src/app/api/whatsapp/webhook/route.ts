@@ -39,6 +39,11 @@ import {
 import { applyMessageStatus } from '@/lib/whatsapp/message-status-sync'
 // [CUSTOM EDIT] Opt-in/Opt-out keywords (roadmap #6).
 import { applyOptKeyword } from '@/features/opt-in-out/keyword'
+// [CUSTOM EDIT] Automation Rules (Chatwoot-gap #3): business-hours
+// away reply + keyword auto-replies. Fail-safe engine — never
+// throws, so the webhook ack is never at risk.
+import { runAutomationRules } from '@/features/automation-rules/engine'
+import { engineSendText } from '@/lib/automations/meta-send'
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -911,6 +916,36 @@ async function processMessage(
       })
   const contentConsumed = flowConsumed || automationConsumed
 
+  // [CUSTOM EDIT] Automation Rules (Chatwoot-gap #3): away/keyword
+  // auto-reply, only when no Flow / waiting automation consumed the
+  // message. Runs after applyOptKeyword so a STOP message (and any
+  // opted-out contact) never gets an auto-reply. If it sends, the
+  // content-level upstream triggers + AI reply below are suppressed
+  // so the customer gets exactly one bot answer; relationship
+  // triggers (new contact / first message) still fire.
+  let automationRulesSent = false
+  if (!contentConsumed && !interactiveReplyId && inboundText.trim()) {
+    const automation = await runAutomationRules(supabaseAdmin(), {
+      accountId,
+      channel: 'whatsapp',
+      conversationKey: conversation.id,
+      contactId: contactRecord.id,
+      text: inboundText,
+      lastCustomerMessageAt: receivedAt,
+      send: async (replyText) => {
+        await engineSendText({
+          accountId,
+          userId: configOwnerUserId,
+          conversationId: conversation.id,
+          contactId: contactRecord.id,
+          text: replyText,
+        })
+        return true
+      },
+    })
+    automationRulesSent = automation.sent
+  }
+
   const automationTriggers: (
     | 'new_contact_created'
     | 'first_inbound_message'
@@ -920,7 +955,9 @@ async function processMessage(
   )[] = []
   // Content-level triggers are suppressed when a flow or a waiting
   // automation consumed the message — see the comment blocks above.
-  if (!contentConsumed) {
+  // [CUSTOM EDIT] automationRulesSent suppresses content triggers
+  // (see Automation Rules block above).
+  if (!contentConsumed && !automationRulesSent) {
     automationTriggers.push('new_message_received', 'keyword_match')
     // Interactive tap → fire the interactive_reply trigger too (only
     // meaningful when a button/list reply actually arrived). Enables
@@ -966,7 +1003,13 @@ async function processMessage(
   // the account has enabled it. Awaited inside `after()` (same reason as
   // the webhook dispatch below); `dispatchInboundToAiReply` owns its
   // eligibility gates + try/catch and never throws.
-  if (!contentConsumed && !interactiveReplyId && inboundText.trim()) {
+  // [CUSTOM EDIT] automationRulesSent also suppresses AI reply.
+  if (
+    !contentConsumed &&
+    !automationRulesSent &&
+    !interactiveReplyId &&
+    inboundText.trim()
+  ) {
     await dispatchInboundToAiReply({
       accountId,
       conversationId: conversation.id,

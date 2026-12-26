@@ -13,7 +13,14 @@ import {
   type CommentRule,
   type InstagramEvent,
 } from "./logic";
-import { sendIgPrivateReply, sendIgPublicCommentReply } from "./graph";
+import {
+  sendIgPrivateReply,
+  sendIgPublicCommentReply,
+  sendInstagramText,
+} from "./graph";
+// [CUSTOM EDIT] Automation Rules (Chatwoot-gap #3): away/keyword
+// auto-reply on IG DMs (comments keep comment-to-DM below).
+import { runAutomationRules } from "@/features/automation-rules/engine";
 
 export interface InstagramIntegration {
   id: string;
@@ -263,6 +270,32 @@ export async function ingestInstagramEvent(
         null,
         integration.created_by,
       );
+      // [CUSTOM EDIT] Automation Rules: fail-safe, never throws.
+      if (event.text && pageToken) {
+        const automation = await runAutomationRules(db, {
+          accountId,
+          channel: "instagram",
+          conversationKey: conversation.id,
+          contactId: conversation.contactId,
+          text: event.text,
+          send: async (replyText, kind) => {
+            const sent = await sendInstagramText(pageToken, event.igsid, replyText);
+            await recordMessage(db, accountId, conversation.id, {
+              direction: "outbound",
+              sender_type: "bot",
+              content_text: replyText,
+              source: `automation_${kind}`,
+              external_message_id: sent.messageId,
+              status: sent.ok ? "sent" : "failed",
+            });
+            if (sent.ok) {
+              await touchConversation(db, accountId, conversation.id, replyText, false);
+            }
+            return sent.ok;
+          },
+        });
+        if (automation.sent) return { handled: `automation_${automation.kind}` };
+      }
     }
     return {
       handled: inserted
