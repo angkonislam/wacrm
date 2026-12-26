@@ -5,7 +5,7 @@
 // share the live DB, so the tables genuinely don't exist there yet.
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"; // [CUSTOM EDIT] useRef: roadmap #8 deep links
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -16,6 +16,7 @@ import {
   MessageSquareText,
   Package,
   Plus,
+  Repeat, // [CUSTOM EDIT] Order again (roadmap #8)
   Search,
   ShoppingBag,
   Trash2,
@@ -123,6 +124,8 @@ import {
   type Product,
 } from "../product-catalog/logic";
 import { applyOrderStockForStatus } from "../product-catalog/stock";
+// [CUSTOM EDIT] Customer History (roadmap #8): order-again draft.
+import { buildRepeatOrder } from "../customer-history/logic";
 
 interface ContactOption {
   id: string;
@@ -199,6 +202,7 @@ export function OrdersPage() {
   const tp = useTranslations("Payment");
   const tOpt = useTranslations("OptInOut"); // [CUSTOM EDIT] roadmap #6
   const tProd = useTranslations("Products"); // [CUSTOM EDIT] roadmap #7
+  const tHist = useTranslations("CustomerHistory"); // [CUSTOM EDIT] roadmap #8
   const locale = useLocale();
   const searchParams = useSearchParams();
   const { accountId, user, defaultCurrency } = useAuth();
@@ -365,6 +369,44 @@ export function OrdersPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
+  // [CUSTOM EDIT] Customer History (roadmap #8): timeline deep links.
+  // /orders?order=<id> opens that order's detail; /orders?repeat=<id>
+  // opens the create form prefilled from it ("Order again" — items +
+  // customer copied; status/payment/courier/COD start fresh). Orders
+  // older than the 500-row list window are fetched singly.
+  const handledDeepLink = useRef<string | null>(null);
+  useEffect(() => {
+    const orderId = searchParams.get("order");
+    const repeatId = searchParams.get("repeat");
+    const targetId = repeatId ?? orderId;
+    if (!targetId || loading || pendingMigration) return;
+    const key = `${repeatId ? "repeat" : "order"}:${targetId}`;
+    if (handledDeepLink.current === key) return;
+    handledDeepLink.current = key;
+
+    const open = (order: Order) => {
+      if (repeatId) {
+        if (canEdit) prefillRepeat(order);
+      } else {
+        setSelected(order);
+      }
+    };
+    const loaded = orders.find((o) => o.id === targetId);
+    if (loaded) {
+      open(loaded);
+      return;
+    }
+    void (async () => {
+      const { data } = await createClient()
+        .from("orders")
+        .select("*, items:order_items(*)")
+        .eq("id", targetId)
+        .single();
+      if (data) open(coerceOrder(data as Record<string, unknown>));
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, loading, pendingMigration, orders]);
+
   // [CUSTOM EDIT] Courier Tracking: load the courier form from the
   // order opened in the detail sheet.
   useEffect(() => {
@@ -458,6 +500,47 @@ export function OrdersPage() {
     () => totalsByCurrency(visible, entriesByOrder),
     [visible, entriesByOrder],
   );
+
+  // [CUSTOM EDIT] Customer History (roadmap #8): "Order again"
+  // prefill. Only customer + items + delivery/discount carry over;
+  // payment/courier/status/COD reset (COD follows the new total).
+  function prefillRepeat(order: Order) {
+    const draft = buildRepeatOrder(order);
+    if (draft.contact_id) {
+      setContactMode("existing");
+      setContactId(draft.contact_id);
+      setContacts((prev) =>
+        prev.some((c) => c.id === draft.contact_id)
+          ? prev
+          : [
+              ...prev,
+              {
+                id: draft.contact_id as string,
+                name: draft.customer_name || null,
+                phone: draft.customer_phone,
+              },
+            ],
+      );
+    } else {
+      setContactMode("new");
+      setContactId("");
+      setNewName(draft.customer_name);
+      setNewPhone(draft.customer_phone);
+    }
+    setAgreedMarketing(false);
+    setAddress(draft.customer_address);
+    setNote("");
+    setItems(draft.items.length ? draft.items : [emptyItem()]);
+    setDelivery(draft.delivery_charge);
+    setDiscount(draft.discount);
+    setCodTouched(false);
+    setCurrency(draft.currency);
+    setSource("manual");
+    setPaymentMethod("cod");
+    setPaymentStatus("unpaid");
+    setSelected(null);
+    setCreateOpen(true);
+  }
 
   function resetForm() {
     setContactId("");
@@ -1521,6 +1604,17 @@ export function OrdersPage() {
               </SheetHeader>
               <div className="space-y-4 px-4 pb-6">
                 <div className="flex flex-wrap items-center gap-2">
+                  {/* [CUSTOM EDIT] Customer History: order again (roadmap #8) */}
+                  {canEdit && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => prefillRepeat(selected)}
+                    >
+                      <Repeat className="size-3.5" />
+                      {tHist("orderAgain")}
+                    </Button>
+                  )}
                   <Badge className={STATUS_CLASSES[selected.status]} variant="secondary">
                     {t(`status.${selected.status}`)}
                   </Badge>

@@ -95,6 +95,14 @@ point; every commit after that is Angkon's.
     product webhooks upsert/archive and Woo stock overwrites CRM
     stock for Woo products (order movements skip them — no double
     count). See `src/features/product-catalog/README.md`.
+13. **Customer History (2026-12-26, roadmap #8)** — computed, NO
+    migration: per-customer summary + timeline (orders/payments/
+    notes), segments New/Repeat/VIP (RM500 / ৳10,000 delivered)/
+    Risky (3+ orders, ≥40% cancelled+returned)/Inactive (60+ days),
+    badges + account-wide segment filter feeding Message selected,
+    repeat-rate + top-5-per-currency stats, Order again prefill.
+    Money always per currency (MYR/BDT never mixed). See
+    `src/features/customer-history/README.md`.
 
 ## Architecture in brief
 

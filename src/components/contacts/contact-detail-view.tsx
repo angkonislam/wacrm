@@ -48,6 +48,8 @@ import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
 import { ContactReferralSourceLine } from '@/components/contacts/contact-referral-source';
 // [CUSTOM EDIT] Opt-in/Opt-out control (roadmap #6).
 import { OptInControl } from '@/features/opt-in-out/opt-in-ui';
+// [CUSTOM EDIT] Customer History tab (roadmap #8).
+import { CustomerHistorySection } from '@/features/customer-history/customer-history-ui';
 import { useCan } from '@/hooks/use-can';
 
 interface ContactDetailViewProps {
@@ -64,6 +66,7 @@ export function ContactDetailView({
   onUpdated,
 }: ContactDetailViewProps) {
   const t = useTranslations('Contacts.detailView');
+  const tHist = useTranslations('CustomerHistory'); // [CUSTOM EDIT] roadmap #8
   const locale = useLocale();
   const supabase = createClient();
   const { accountId, defaultCurrency } = useAuth();
@@ -491,6 +494,13 @@ export function ContactDetailView({
                 >
                   {t('tabs.custom')}
                 </TabsTrigger>
+                {/* [CUSTOM EDIT] Customer History tab (roadmap #8) */}
+                <TabsTrigger
+                  value="history"
+                  className="data-active:bg-muted data-active:text-primary text-muted-foreground"
+                >
+                  {tHist('tabHistory')}
+                </TabsTrigger>
                 <TabsTrigger
                   value="deals"
                   className="data-active:bg-muted data-active:text-primary text-muted-foreground"
@@ -702,6 +712,11 @@ export function ContactDetailView({
                   </div>
                 )}
               </TabsContent>
+              {/* [CUSTOM EDIT] Customer History tab (roadmap #8) */}
+              <TabsContent value="history" className="flex-1 overflow-y-auto px-4 py-3">
+                <CustomerHistorySection contact={contact} />
+              </TabsContent>
+
 
               {/* Deals Tab */}
               <TabsContent value="deals" className="flex-1 overflow-y-auto px-4 py-3">

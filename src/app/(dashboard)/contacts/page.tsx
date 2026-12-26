@@ -52,6 +52,7 @@ import {
   X,
   Send,
   ShoppingBag, // [CUSTOM EDIT] Create-order action icon
+  History, // [CUSTOM EDIT] Customer-history action icon (roadmap #8)
 } from 'lucide-react';
 import { ContactForm } from '@/components/contacts/contact-form';
 import { ContactDetailView } from '@/components/contacts/contact-detail-view';
@@ -74,6 +75,22 @@ import {
   isMissingOptInColumn,
   type MarketingOptInStatus,
 } from '@/features/opt-in-out/logic';
+// [CUSTOM EDIT] Customer History (roadmap #8): segment badges/filter,
+// history sheet, repeat-rate/top-customer stats.
+import { useAuth } from '@/hooks/use-auth';
+import {
+  ContactsHistoryStats,
+  CustomerHistorySheet,
+  SegmentBadges,
+  fetchContactsByIds,
+  loadSegmentContactIds,
+  loadSummariesForContacts,
+} from '@/features/customer-history/customer-history-ui';
+import {
+  CUSTOMER_SEGMENTS,
+  type CustomerSummary,
+  type SegmentFilter,
+} from '@/features/customer-history/logic';
 
 const PAGE_SIZE = 25;
 
@@ -85,6 +102,8 @@ export default function ContactsPage() {
   const router = useRouter();
   const t = useTranslations('Contacts.page');
   const tOpt = useTranslations('OptInOut'); // [CUSTOM EDIT] roadmap #6
+  const tHist = useTranslations('CustomerHistory'); // [CUSTOM EDIT] roadmap #8
+  const { accountId } = useAuth(); // [CUSTOM EDIT] roadmap #8
   const locale = useLocale();
   const tGate = useTranslations('GatedButton');
   const supabase = createClient();
@@ -106,6 +125,15 @@ export default function ContactsPage() {
     optedOut: number;
     unknown: number;
   } | null>(null);
+  // [CUSTOM EDIT] Customer History (roadmap #8): segment filter +
+  // per-row summaries (bulk-loaded) + history sheet target.
+  const [segmentFilter, setSegmentFilter] = useState<SegmentFilter>('all');
+  const [summaryState, setSummaryState] = useState<{
+    key: string;
+    map: Map<string, CustomerSummary>;
+  }>({ key: '', map: new Map() });
+  const [historyContact, setHistoryContact] = useState<Contact | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   // Modals
   const [formOpen, setFormOpen] = useState(false);
@@ -164,7 +192,55 @@ export default function ContactsPage() {
     let count: number;
     let countIsExact = true;
 
-    if (selectedTagIds.length > 0) {
+    // [CUSTOM EDIT] Customer History (roadmap #8): segment filter is
+    // account-wide (computed from the orders window), so the filtered
+    // list can feed select-all -> "Message selected" targeting. The
+    // other filters then apply to that set client-side.
+    if (segmentFilter !== 'all') {
+      const { ids, pending } = await loadSegmentContactIds(
+        segmentFilter,
+        accountId,
+      );
+      if (seq !== fetchSeq.current) return;
+      if (pending) toast.error(tHist('pending'));
+      let rows = pending ? [] : await fetchContactsByIds(ids);
+      if (seq !== fetchSeq.current) return;
+      if (term) {
+        const q = term.toLowerCase();
+        rows = rows.filter((c) =>
+          [c.name ?? '', c.phone, c.email ?? '']
+            .join(' ')
+            .toLowerCase()
+            .includes(q),
+        );
+      }
+      if (optInFilter !== 'all') {
+        rows = rows.filter((c) => contactOptInStatus(c) === optInFilter);
+      }
+      if (countryCode) {
+        rows = rows.filter((c) =>
+          (c.phone_normalized ?? c.phone.replace(/\D/g, '')).startsWith(
+            countryCode,
+          ),
+        );
+      }
+      if (selectedTagIds.length > 0 && rows.length > 0) {
+        const tagged = new Set<string>();
+        for (let i = 0; i < rows.length; i += 100) {
+          const part = rows.slice(i, i + 100).map((c) => c.id);
+          const { data: tagRows } = await supabase
+            .from('contact_tags')
+            .select('contact_id')
+            .in('contact_id', part)
+            .in('tag_id', selectedTagIds);
+          tagRows?.forEach((r) => tagged.add(r.contact_id));
+        }
+        if (seq !== fetchSeq.current) return;
+        rows = rows.filter((c) => tagged.has(c.id));
+      }
+      count = rows.length;
+      contactRows = rows.slice(from, to + 1);
+    } else if (selectedTagIds.length > 0) {
       // Tag filter active — resolve it server-side (join + distinct +
       // windowed total count + pagination) so a tag covering many
       // contacts can't silently truncate the result or overflow an IN
@@ -268,7 +344,7 @@ export default function ContactsPage() {
 
     setContacts(enriched);
     setLoading(false);
-  }, [supabase, page, search, selectedTagIds, countryCode, optInFilter, tagsMap, t, tOpt]);
+  }, [supabase, page, search, selectedTagIds, countryCode, optInFilter, segmentFilter, accountId, tagsMap, t, tOpt, tHist]);
 
   // Load-once-on-mount-ish data fetches. Each setter inside runs
   // inside an async promise completion (Supabase await), not
@@ -311,6 +387,29 @@ export default function ContactsPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchOptInStats();
   }, [fetchOptInStats, contacts.length]);
+
+  // [CUSTOM EDIT] Customer History (roadmap #8): bulk-load order
+  // summaries for the visible rows (one orders query, no N+1) so
+  // each row can show its segment badges.
+  const contactsKey = contacts.map((c) => c.id).join(',');
+  const summariesLoaded = summaryState.key === contactsKey;
+  const summaries = summariesLoaded
+    ? summaryState.map
+    : new Map<string, CustomerSummary>();
+  useEffect(() => {
+    let cancelled = false;
+    const key = contacts.map((c) => c.id).join(',');
+    loadSummariesForContacts(contacts.map((c) => c.id))
+      .then(({ summaries: loaded }) => {
+        if (!cancelled) setSummaryState({ key, map: loaded });
+      })
+      .catch(() => {
+        if (!cancelled) setSummaryState({ key, map: new Map() });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [contacts]);
 
   // [CUSTOM EDIT] Opt-in/Opt-out: row toggle + bulk set (agent+).
   async function handleOptInToggle(contact: Contact) {
@@ -463,7 +562,8 @@ export default function ContactsPage() {
     search.trim().length > 0 ||
     selectedTagIds.length > 0 ||
     countryCode !== null ||
-    optInFilter !== 'all'; // [CUSTOM EDIT] roadmap #6
+    optInFilter !== 'all' ||
+    segmentFilter !== 'all'; // [CUSTOM EDIT] roadmap #6 + #8
 
   function toggleTagFilter(tagId: string) {
     setSelectedTagIds((prev) =>
@@ -625,6 +725,24 @@ export default function ContactsPage() {
             <option value="opted_out">{tOpt('badge.opted_out')}</option>
             <option value="unknown">{tOpt('badge.unknown')}</option>
           </select>
+
+          {/* [CUSTOM EDIT] Customer History segment filter (roadmap #8) */}
+          <select
+            value={segmentFilter}
+            onChange={(e) => {
+              setSegmentFilter(e.target.value as SegmentFilter);
+              setPage(0);
+            }}
+            aria-label={tHist('filterLabel')}
+            className="h-9 shrink-0 rounded-md border border-border bg-card px-2 text-sm text-foreground"
+          >
+            <option value="all">{tHist('filterAll')}</option>
+            {CUSTOMER_SEGMENTS.map((segment) => (
+              <option key={segment} value={segment}>
+                {tHist(`segment.${segment}`)}
+              </option>
+            ))}
+          </select>
         </div>
 
         {/* [CUSTOM EDIT] Opt-in stats for broadcast planning */}
@@ -633,6 +751,9 @@ export default function ContactsPage() {
             {tOpt('stats', optInStats)}
           </p>
         )}
+
+        {/* [CUSTOM EDIT] Customer History stats (roadmap #8) */}
+        <ContactsHistoryStats accountId={accountId} />
 
         {/* Active tag-filter chips */}
         {selectedTagIds.length > 0 && (
@@ -756,6 +877,8 @@ export default function ContactsPage() {
               <TableHead className="text-muted-foreground hidden md:table-cell">{t('tableColumns.tags')}</TableHead>
               {/* [CUSTOM EDIT] Opt-in/Opt-out badge column (roadmap #6) */}
               <TableHead className="text-muted-foreground hidden sm:table-cell">{tOpt('column')}</TableHead>
+              {/* [CUSTOM EDIT] Customer History segment column (roadmap #8) */}
+              <TableHead className="text-muted-foreground hidden md:table-cell">{tHist('column')}</TableHead>
               <TableHead className="text-muted-foreground hidden lg:table-cell">{t('tableColumns.createdAt')}</TableHead>
               <TableHead className="text-muted-foreground w-12" />
             </TableRow>
@@ -763,7 +886,7 @@ export default function ContactsPage() {
           <TableBody>
             {loading ? (
               <TableRow className="border-border">
-                <TableCell colSpan={9} className="text-center py-12">
+                <TableCell colSpan={10} className="text-center py-12">
                   <div className="flex flex-col items-center gap-2">
                     <Loader2 className="size-6 animate-spin text-primary" />
                     <p className="text-sm text-muted-foreground">{t('loading')}</p>
@@ -772,7 +895,7 @@ export default function ContactsPage() {
               </TableRow>
             ) : contacts.length === 0 ? (
               <TableRow className="border-border">
-                <TableCell colSpan={9} className="text-center py-12">
+                <TableCell colSpan={10} className="text-center py-12">
                   <div className="flex flex-col items-center gap-2">
                     <Users className="size-8 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">
@@ -851,6 +974,18 @@ export default function ContactsPage() {
                   <TableCell className="hidden sm:table-cell">
                     <OptInBadge status={contactOptInStatus(contact)} />
                   </TableCell>
+                  {/* [CUSTOM EDIT] Customer History segments (roadmap #8) */}
+                  <TableCell className="hidden md:table-cell">
+                    {summariesLoaded ? (
+                      <SegmentBadges
+                        segments={
+                          summaries.get(contact.id)?.segments ?? ['new']
+                        }
+                      />
+                    ) : (
+                      <span className="text-muted-foreground text-xs">—</span>
+                    )}
+                  </TableCell>
                   <TableCell className="text-muted-foreground text-xs hidden lg:table-cell">
                     {new Date(contact.created_at).toLocaleDateString(locale, {
                       month: 'short',
@@ -876,6 +1011,18 @@ export default function ContactsPage() {
                         align="end"
                         className="bg-popover border-border"
                       >
+                        {/* [CUSTOM EDIT] Customer history (roadmap #8) */}
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setHistoryContact(contact);
+                            setHistoryOpen(true);
+                          }}
+                          className="text-popover-foreground focus:bg-muted focus:text-foreground"
+                        >
+                          <History className="size-4" />
+                          {tHist('menuHistory')}
+                        </DropdownMenuItem>
                         {/* [CUSTOM EDIT] Create order for this contact (order management) */}
                         <DropdownMenuItem
                           onClick={(e) => {
@@ -967,6 +1114,13 @@ export default function ContactsPage() {
           </div>
         </div>
       )}
+
+      {/* [CUSTOM EDIT] Customer History sheet (roadmap #8) */}
+      <CustomerHistorySheet
+        contact={historyContact}
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+      />
 
       {/* Contact Form Dialog */}
       <ContactForm
