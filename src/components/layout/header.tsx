@@ -23,6 +23,9 @@ const pageTitles: Record<string, string> = {
   "/inbox": "inbox",
   "/notifications": "notifications",
   "/contacts": "contacts",
+  // [CUSTOM EDIT] Custom pages — without these the header fell back to "Dashboard".
+  "/orders": "orders",
+  "/products": "products",
   "/pipelines": "pipelines",
   "/broadcasts": "broadcasts",
   "/automations": "automations",

@@ -55,13 +55,13 @@ Thresholds live in one place: `src/features/customer-history/logic.ts`
 (`VIP_THRESHOLDS`, `RISKY_MIN_ORDERS`, `RISKY_BAD_RATE`,
 `INACTIVE_DAYS`, …). Change them there; tests cover the boundaries.
 
-| Segment | Definition |
-|---|---|
-| **New** | 0 or 1 orders in total |
-| **Repeat buyer** | 2 or more **delivered** orders |
-| **VIP** | Delivered spend in **one** currency reaches its threshold: **RM500 (MYR)** or **৳10,000 (BDT)**; other currencies use 500 in their own units. Spend in two currencies never adds up, and pending/cancelled orders don't count |
-| **Risky** | At least **3 orders** AND (cancelled + returned) is **40% or more** of them — so a single return is never "risky" |
-| **Inactive** | Has ordered before, but the last order is **60+ days** old |
+| Segment          | Definition                                                                                                                                                                                                                    |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **New**          | 0 or 1 orders in total                                                                                                                                                                                                        |
+| **Repeat buyer** | 2 or more **delivered** orders                                                                                                                                                                                                |
+| **VIP**          | Delivered spend in **one** currency reaches its threshold: **RM500 (MYR)** or **৳10,000 (BDT)**; other currencies use 500 in their own units. Spend in two currencies never adds up, and pending/cancelled orders don't count |
+| **Risky**        | At least **3 orders** AND (cancelled + returned) is **40% or more** of them — so a single return is never "risky"                                                                                                             |
+| **Inactive**     | Has ordered before, but the last order is **60+ days** old                                                                                                                                                                    |
 
 Segments stack: a customer can be Repeat + VIP + Inactive at the
 same time. Note the gap by design: 2 orders with only 1 delivered

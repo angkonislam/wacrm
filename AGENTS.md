@@ -1,4 +1,5 @@
 <!-- BEGIN:nextjs-agent-rules -->
+
 # This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
@@ -18,13 +19,13 @@ guessing.
 
 ## How to tell upstream from custom at a glance
 
-| Signal | Meaning |
-|---|---|
-| File under `src/features/` | 100% custom (Angkon's own feature code) |
-| Comment starting `// [CUSTOM — Angkon's fork]` | Whole file is custom-added |
-| Comment starting `// [CUSTOM EDIT]` | Upstream file; only the marked spot was changed |
-| `CUSTOM-FEATURES.md`, this section of `AGENTS.md` | Custom documentation / registry |
-| Everything else | Upstream wacrm — treat as read-only unless a change is truly unavoidable, then mark it and log it |
+| Signal                                            | Meaning                                                                                           |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| File under `src/features/`                        | 100% custom (Angkon's own feature code)                                                           |
+| Comment starting `// [CUSTOM — Angkon's fork]`    | Whole file is custom-added                                                                        |
+| Comment starting `// [CUSTOM EDIT]`               | Upstream file; only the marked spot was changed                                                   |
+| `CUSTOM-FEATURES.md`, this section of `AGENTS.md` | Custom documentation / registry                                                                   |
+| Everything else                                   | Upstream wacrm — treat as read-only unless a change is truly unavoidable, then mark it and log it |
 
 The full registry of every custom change (feature, date, files, how it
 works, how to test) is in **[CUSTOM-FEATURES.md](CUSTOM-FEATURES.md)**.
@@ -45,12 +46,14 @@ point; every commit after that is Angkon's.
    Bangladeshi Taka (৳) added to the currency picker.
 4. **Dependency security update (2026-12-26)** — packages updated after
    a Hostinger vulnerability scan (Next.js, React, etc.).
-5. **Miya'R Dokan theme + branding (2026-12-26)** — deep-green/cream
-   palette matching miyardokan.com in light + dark (pink badge
-   accent), default accent `miyardokan`, corner heading reads
-   "Miya'R Dokan". Colors are hex tokens in `src/app/globals.css`
-   MODE + accent blocks — tweak there only. Details:
-   CUSTOM-FEATURES.md feature #6.
+5. **Miya'R Dokan branding + logo (2026-12-26)** — corner heading
+   reads "Miya'R Dokan", logo tile `public/logo-icon.svg` in
+   sidebar + auth pages, favicon `src/app/icon.svg`. NOTE: the
+   deep-green/cream theme tried the same day was REMOVED at
+   Angkon's request (audit PR) — upstream light/dark + accent
+   options are back as-is; a saved `miyardokan` accent falls back
+   to violet. Swap `public/logo-icon.svg` (+ src/app/icon.svg) to rebrand. Details: CUSTOM-FEATURES.md #6/#17.
+   **Start here:** `START-HERE.md` (simple Bangla overview).
 6. **Order Management (2026-12-26, roadmap #1)** — orders +
    order_items (migration 075), Orders page, create from Contacts /
    Inbox panel. See `src/features/order-management/README.md`.
@@ -63,9 +66,9 @@ point; every commit after that is Angkon's.
 7. **WooCommerce Sync (2026-12-26, roadmap #2)** — signed
    order.created/order.updated webhooks sync store orders into
    Orders (migration 076, dedupe on external id, secret encrypted
-   + shown once, Settings → WooCommerce). No real store connected
-   yet; no WhatsApp send. See
-   `src/features/woocommerce-sync/README.md`.
+   - shown once, Settings → WooCommerce). No real store connected
+     yet; no WhatsApp send. See
+     `src/features/woocommerce-sync/README.md`.
 8. **Courier Tracking (2026-12-26, roadmap #3)** — courier +
    tracking number/URL on orders (migration 077), MY + BD presets,
    in-transit/overdue views, copy-ready customer message. No
@@ -121,8 +124,9 @@ point; every commit after that is Angkon's.
     validation so Supabase signups can stay OFF), password floor
     10, extra headers, `/orders`+`/products` middleware gating fix.
     Full layers + dashboard checklist + incident steps:
-    `docs/SECURITY.md`. Cloudflare Access + Supabase signup-off are
-    dashboard steps for Angkon (not code).
+    `docs/SECURITY.md`. Cloudflare Access (only
+    admin@miyardokan.com, webhook/health bypass) + Supabase
+    signup-off were DONE in the dashboard 2026-12-26.
 
 ## Architecture in brief
 
@@ -239,10 +243,12 @@ invite hosts, etc.) — search `process.env.` in `src/` for the list.
 ## Known issues / current state
 
 - **Upstream test suite is broken upstream** (pre-existing, not caused
-  by this fork): `npm run test` has ~177 failures, and the CI "Test"
+  by this fork): `npm run test` has ~178 failures (audit recount
+  2026-12-26: 178 failed / 1804 passed; failures are upstream
+  WhatsApp/webhook suites), and the CI "Test"
   step fails on `main` too. Lint, typecheck, build, and targeted
   tests for custom code pass. Judge your change by: lint + typecheck
-  + targeted tests + build, and no NEW test failures vs the baseline.
+  - targeted tests + build, and no NEW test failures vs the baseline.
 - **WhatsApp/Meta is not connected yet.** No real number, no approved
   message templates. Broadcast sending therefore cannot be fully
   tested end-to-end; the wizard stops at the template step. Test
@@ -257,11 +263,11 @@ invite hosts, etc.) — search `process.env.` in `src/` for the list.
 
 ## Where things live
 
-| Thing | Where |
-|---|---|
-| Live site | https://crm.miyardokan.com (Hostinger, deploys from `main`) |
-| PR previews | Hostinger preview URL on each Pull Request (shares live DB!) |
-| Database | Supabase project (Singapore region, free plan) |
-| Migrations | `supabase/migrations/` → auto-applied by `.github/workflows/deploy-migrations.yml` on merge to `main` |
-| Custom features | `src/features/` + registry in `CUSTOM-FEATURES.md` |
-| Upstream | https://github.com/ArnasDon/wacrm (MIT) |
+| Thing           | Where                                                                                                 |
+| --------------- | ----------------------------------------------------------------------------------------------------- |
+| Live site       | https://crm.miyardokan.com (Hostinger, deploys from `main`)                                           |
+| PR previews     | Hostinger preview URL on each Pull Request (shares live DB!)                                          |
+| Database        | Supabase project (Singapore region, free plan)                                                        |
+| Migrations      | `supabase/migrations/` → auto-applied by `.github/workflows/deploy-migrations.yml` on merge to `main` |
+| Custom features | `src/features/` + registry in `CUSTOM-FEATURES.md`                                                    |
+| Upstream        | https://github.com/ArnasDon/wacrm (MIT)                                                               |

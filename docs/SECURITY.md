@@ -9,19 +9,20 @@ what it stops and what still needs a dashboard step by Angkon.
 
 ## The layers
 
-1. **Cloudflare Access (planned next — dashboard step).** Put
-   `crm.miyardokan.com` behind Cloudflare Zero Trust Access with an
-   email allowlist (free plan covers this team size). Visitors
+1. **Cloudflare Access (DONE 2026-12-26).**
+   `crm.miyardokan.com` is behind Cloudflare Zero Trust Access;
+   only `admin@miyardokan.com` (email one-time PIN, 1-month
+   session) is allowed. Visitors
    without an allowed email never even see the login page.
    Webhook paths must bypass Access because Meta/WooCommerce are
    machines and cannot enter an email code — they have their own
    locks instead (layer 5):
-   - Bypass: `/api/whatsapp/webhook`, `/api/woocommerce/webhook/*`
+   - Bypass (created + verified 2026-12-26): `/api/whatsapp/webhook`, `/api/woocommerce/webhook/*`, `/api/health`
    - Everything else (dashboard, login, all other `/api/*`):
      Access allowlist only.
-   Note: the Hostinger temporary alias domain bypasses Cloudflare.
-   Treat that alias as a secret URL; do not share it. (It still has
-   login + invite-only signup in front of it.)
+     Note: the Hostinger temporary alias domain bypasses Cloudflare.
+     Treat that alias as a secret URL; do not share it. (It still has
+     login + invite-only signup in front of it.)
 2. **Invite-only signup (this PR).** Public self-registration is
    closed by default: `/signup` without an invitation token
    redirects to `/login`, the login page offers no "Create account",
@@ -32,9 +33,9 @@ what it stops and what still needs a dashboard step by Angkon.
    Re-opening public signup (e.g. first-owner bootstrap on a fresh
    deployment) = set `NEXT_PUBLIC_ALLOW_SIGNUP=true` in Hostinger
    env + redeploy, then remove it again.
-3. **Supabase signup lock (dashboard step — the hard lock).**
-   Supabase → Authentication → Sign In / Providers → Email →
-   turn **OFF** "Allow new users to sign up". After this, nobody
+3. **Supabase signup lock (DONE 2026-12-26 — the hard lock).**
+   "Allow new users to sign up" is **OFF** in Supabase →
+   Authentication → Sign In / Providers → Email. Nobody
    can register through the Supabase API directly either. Invite
    signup (layer 2) and existing logins keep working.
    Also set Authentication → Policies / password requirements to
@@ -143,6 +144,7 @@ everywhere (signup/invite/reset/settings); `.gitignore` now covers
 policies, CSP object-src).
 
 Known/accepted, in order:
+
 1. **CSP report-only** with `unsafe-inline`/`unsafe-eval` scripts —
    enforce after a clean soak period (upstream plan).
 2. **Invite links are bearer tokens** (not email-bound): anyone

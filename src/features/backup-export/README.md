@@ -1,4 +1,5 @@
 <!-- [CUSTOM — Angkon's fork] Backup / Export (roadmap #9) -->
+
 # Backup / Export (roadmap #9 — last of the nine)
 
 ## কেন / Why
@@ -80,3 +81,9 @@ After merge: Settings → Backup → full backup download → file খুলে
 Excel-এ Bangla ঠিক দেখায় কিনা → একই backup আবার import করে
 dry-run-এ সব skipped দেখায় কিনা (duplicate হবে না) → dummy
 contact মুছে import করলে ফিরে আসে কিনা।
+
+## Limitations
+
+- Tags/templates/broadcasts/automations are exported for reference, not auto-restored.
+- Import never deletes or overwrites — restoring an older backup cannot undo newer edits.
+- Manual weekly routine; no automatic scheduled backup (Supabase free plan).

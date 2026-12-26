@@ -53,10 +53,12 @@ upstream files are marked `// [CUSTOM EDIT]`.
 ## Files
 
 Custom (this folder):
+
 - `manual-contact-picker.tsx` — the checkbox picker UI
 - `README.md` — this file
 
 Upstream files edited (each marked `// [CUSTOM EDIT]`):
+
 - `src/lib/broadcast-audience.ts` (+ `.test.ts`) — `'manual'` audience
   type, resolution/count with account-visibility validation
 - `src/components/broadcasts/step2-select-audience.tsx` — "Pick
@@ -73,6 +75,7 @@ Upstream files edited (each marked `// [CUSTOM EDIT]`):
 ## How to test
 
 Unit tests (audience resolution/validation):
+
 ```bash
 npx vitest run src/lib/broadcast-audience.test.ts
 ```
@@ -100,3 +103,8 @@ If upstream changes the broadcast wizard or audience code, re-apply
 the `[CUSTOM EDIT]` spots listed above and re-run the unit test +
 manual steps. If upstream ever ships its own manual picker, prefer
 upstream and retire this feature (log it in CUSTOM-FEATURES.md).
+
+## Limitations
+
+- Full send still needs WhatsApp connected + a Meta-approved template.
+- Picker shows up to 200 contacts at a time — search to narrow.

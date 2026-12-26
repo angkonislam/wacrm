@@ -34,16 +34,16 @@ POST /api/woocommerce/webhook/<accountId>
 
 Files:
 
-| File | Role |
-|---|---|
-| `supabase/migrations/076_woocommerce_sync.sql` | `orders.external_*` + unique dedupe index; `woocommerce_integrations` table (RLS admin+, secret column never granted to `authenticated`) |
-| `src/features/woocommerce-sync/logic.ts` | Pure payload mapping (status/payment/totals), ping/topic/stale/missing-table helpers |
-| `src/features/woocommerce-sync/signature.ts` | Server-only HMAC verify + secret generation |
-| `src/features/woocommerce-sync/sync.ts` | Server-only DB upsert (contact + order + items), account-scoped |
-| `src/features/woocommerce-sync/settings-panel.tsx` | Settings → WooCommerce UI (owner/admin) |
-| `src/app/api/woocommerce/settings/route.ts` | Admin API: status, generate/regenerate secret, enable/disable, store URL |
-| `src/app/api/woocommerce/webhook/[accountId]/route.ts` | Signed webhook receiver |
-| `src/features/woocommerce-sync/logic.test.ts` | Mapping + signature unit tests |
+| File                                                   | Role                                                                                                                                     |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `supabase/migrations/076_woocommerce_sync.sql`         | `orders.external_*` + unique dedupe index; `woocommerce_integrations` table (RLS admin+, secret column never granted to `authenticated`) |
+| `src/features/woocommerce-sync/logic.ts`               | Pure payload mapping (status/payment/totals), ping/topic/stale/missing-table helpers                                                     |
+| `src/features/woocommerce-sync/signature.ts`           | Server-only HMAC verify + secret generation                                                                                              |
+| `src/features/woocommerce-sync/sync.ts`                | Server-only DB upsert (contact + order + items), account-scoped                                                                          |
+| `src/features/woocommerce-sync/settings-panel.tsx`     | Settings → WooCommerce UI (owner/admin)                                                                                                  |
+| `src/app/api/woocommerce/settings/route.ts`            | Admin API: status, generate/regenerate secret, enable/disable, store URL                                                                 |
+| `src/app/api/woocommerce/webhook/[accountId]/route.ts` | Signed webhook receiver                                                                                                                  |
+| `src/features/woocommerce-sync/logic.test.ts`          | Mapping + signature unit tests                                                                                                           |
 
 Mapping notes:
 

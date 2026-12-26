@@ -58,7 +58,7 @@ const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0e3d24", // [CUSTOM EDIT] Miya'R Dokan deep green
+  themeColor: "#020617",
   colorScheme: "dark light",
 };
 

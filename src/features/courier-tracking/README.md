@@ -40,19 +40,19 @@ from the courier SMS/panel) and "Open tracking page" goes to the
 official page where the customer pastes the number. Guessing a
 deep link would send customers to broken pages.
 
-| Country | Courier | Auto tracking URL | Official tracking page |
-|---|---|---|---|
-| MY | J&T Express | — (needs waybill + phone digits) | jtexpress.my/tracking |
-| MY | Pos Laju | — | tracking.pos.com.my/tracking |
-| MY | Ninja Van | ninjavan.co/en-my/tracking?id={tracking} | same |
-| MY | DHL eCommerce | ecommerceportal.dhl.com/track/?ref={tracking} | same |
-| MY | City-Link | — | citylinkexpress.com/track-your-shipment/ |
-| MY | GDex | — | gdexpress.com/tracking |
-| BD | Pathao | merchant.pathao.com/tracking?consignment_id={tracking} (may also ask phone) | same |
-| BD | Steadfast | — (SMS link is an opaque /tl/ token — paste it manually) | steadfast.com.bd/tracking |
-| BD | RedX | — (no documented public page) | — |
-| BD | eCourier | — | ecourier.com.bd/tracking |
-| BD | Sundarban | — | — |
+| Country | Courier       | Auto tracking URL                                                           | Official tracking page                   |
+| ------- | ------------- | --------------------------------------------------------------------------- | ---------------------------------------- |
+| MY      | J&T Express   | — (needs waybill + phone digits)                                            | jtexpress.my/tracking                    |
+| MY      | Pos Laju      | —                                                                           | tracking.pos.com.my/tracking             |
+| MY      | Ninja Van     | ninjavan.co/en-my/tracking?id={tracking}                                    | same                                     |
+| MY      | DHL eCommerce | ecommerceportal.dhl.com/track/?ref={tracking}                               | same                                     |
+| MY      | City-Link     | —                                                                           | citylinkexpress.com/track-your-shipment/ |
+| MY      | GDex          | —                                                                           | gdexpress.com/tracking                   |
+| BD      | Pathao        | merchant.pathao.com/tracking?consignment_id={tracking} (may also ask phone) | same                                     |
+| BD      | Steadfast     | — (SMS link is an opaque /tl/ token — paste it manually)                    | steadfast.com.bd/tracking                |
+| BD      | RedX          | — (no documented public page)                                               | —                                        |
+| BD      | eCourier      | —                                                                           | ecourier.com.bd/tracking                 |
+| BD      | Sundarban     | —                                                                           | —                                        |
 
 Any other courier: pick "Other / custom" and type the name; paste
 the tracking URL manually if you have one.
@@ -86,3 +86,8 @@ same columns. Nothing here depends on that: presets, URL building
 and the message template stay as the manual fallback. WhatsApp
 sending of the tracking message is a separate, later step (needs
 WhatsApp connected + an approved template).
+
+## Limitations
+
+- Manual entry only — no courier API, no automatic status updates.
+- Auto tracking links only for verified patterns (Ninja Van, DHL eCommerce, Pathao); others are manual paste.

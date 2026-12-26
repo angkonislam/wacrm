@@ -1,4 +1,5 @@
 <!-- [CUSTOM — Angkon's fork] -->
+
 # Bangla UI (roadmap #5)
 
 Full Bangla (`bn`) locale for the whole CRM: `messages/bn.json`
@@ -53,3 +54,8 @@ fallback text temporarily if needed (note it in the PR).
 - After merge + env switch + redeploy: login page, sidebar, Orders,
   Settings read in Bangla; dates/money in bn-BD format; switch back
   to en to confirm nothing broke.
+
+## Limitations
+
+- One language per deployment (build-time env), no per-user switcher.
+- ko/pt/es strings for newer custom features are English fallback until translated.

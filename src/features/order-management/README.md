@@ -1,4 +1,5 @@
 <!-- [CUSTOM — Angkon's fork] -->
+
 # Order Management (roadmap feature #1)
 
 Orders taken in WhatsApp chat (or manually) live next to the customer
@@ -70,3 +71,8 @@ from the preview.**
   move pending → confirmed → shipped → delivered → set payment
   status paid. Also try Contacts row → Create order and Inbox
   contact panel → Create order. No WhatsApp send is involved.
+
+## Limitations
+
+- Editing items after confirm does not re-adjust stock (see product-catalog).
+- Summary/list windows are capped for performance (see payment-status/customer-history).
