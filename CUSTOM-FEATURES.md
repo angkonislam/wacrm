@@ -41,3 +41,4 @@ Goal: add new features easily, and still take upstream wacrm updates with minimu
 | messages/en.json, messages/ko.json, messages/pt.json, messages/es.json | i18n keys for the manual picker and message-selected button (all locales, parity test) | 2026-12-25 |
 | src/lib/currency.ts, src/lib/currency.test.ts | Add MYR (RM) and BDT (৳) to currency picker (Malaysian/Bangladeshi customers); DB CHECK already allows any 3-letter code, no migration | 2026-12-25 |
 | messages/en.json, messages/ko.json, messages/pt.json, messages/es.json | Currency labels for MYR/BDT (all locales, parity test) | 2026-12-25 |
+| package.json, package-lock.json, mcp-server/package-lock.json | Dependency security updates after Hostinger scan (29 vulns): npm update within semver + next 16.4.6→16.5.3, react/react-dom 19.2.4→19.3.1; eslint-plugin-react-hooks pinned 7.0.1 via overrides (7.1.1 adds lint errors on upstream code) | 2026-12-26 |
