@@ -296,6 +296,8 @@ export function WooCommerceSettingsPanel() {
             <li>{t("setupStep4")}</li>
             <li>{t("setupStep5")}</li>
             <li>{t("setupStep6")}</li>
+            {/* [CUSTOM EDIT] Product Catalog (roadmap #7) */}
+            <li>{t("setupStep7")}</li>
           </ol>
         </CardContent>
       </Card>

@@ -87,6 +87,14 @@ point; every commit after that is Angkon's.
     manual-select + resume), Utility templates not blocked;
     STOP/বন্ধ and START/হ্যাঁ keywords auto-update via the webhook.
     See `src/features/opt-in-out/README.md`.
+12. **Product Catalog (2026-12-26, roadmap #7)** — products +
+    stock ledger (migration 080), Products page (search/category/
+    low-stock, CSV import/export, copy-ready message), catalog
+    picker in order creation; stock decrements on confirm,
+    restores on cancel/return (idempotent ledger); WooCommerce
+    product webhooks upsert/archive and Woo stock overwrites CRM
+    stock for Woo products (order movements skip them — no double
+    count). See `src/features/product-catalog/README.md`.
 
 ## Architecture in brief
 

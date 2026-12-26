@@ -47,6 +47,8 @@ const sampleOrder = {
   },
   line_items: [
     {
+      // [CUSTOM EDIT] Product Catalog (roadmap #7): catalog link id.
+      product_id: 42,
       name: "Power Bank 20000mAh",
       quantity: 2,
       price: 40,
@@ -83,6 +85,7 @@ describe("mapWooOrder", () => {
         variant: "Black",
         quantity: 2,
         unit_price: 40,
+        external_product_id: "42",
       },
     ]);
     expect(mapped.note).toContain("WooCommerce order #123");

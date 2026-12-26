@@ -14,6 +14,8 @@ import {
 } from "@/features/order-management/logic";
 
 export const WOO_TOPICS = ["order.created", "order.updated"] as const;
+// [CUSTOM EDIT] Product Catalog (roadmap #7): product.* topics are
+// handled too — see isWooProductTopic in product-catalog/logic.ts.
 export type WooTopic = (typeof WOO_TOPICS)[number];
 
 export function isWooOrderTopic(topic: string | null): topic is WooTopic {
@@ -48,7 +50,9 @@ export interface MappedWooOrder {
   customer_email: string | null;
   customer_address: string | null;
   note: string | null;
-  items: OrderItemInput[];
+  // [CUSTOM EDIT] Product Catalog (roadmap #7): Woo product id per
+  // line, resolved to a catalog product_id during sync.
+  items: (OrderItemInput & { external_product_id: string | null })[];
 }
 
 type Json = Record<string, unknown>;
@@ -180,7 +184,7 @@ export function mapWooOrder(
   const safeTotal = roundMoney(subtotal + delivery - safeDiscount);
 
   const rawItems = Array.isArray(p.line_items) ? p.line_items : [];
-  const items: OrderItemInput[] = rawItems.map((raw) => {
+  const items = rawItems.map((raw) => {
     const item = obj(raw);
     const quantity = Math.max(1, Math.trunc(num(item.quantity)) || 1);
     const unitPrice =
@@ -192,6 +196,8 @@ export function mapWooOrder(
       variant: variantOf(item),
       quantity,
       unit_price: unitPrice,
+      // [CUSTOM EDIT] Product Catalog (roadmap #7)
+      external_product_id: str(item.product_id) || null,
     };
   });
 

@@ -17,6 +17,7 @@ import {
   MessageSquare,
   Radio,
   Settings,
+  Package, // [CUSTOM EDIT] Products nav icon (product catalog)
   ShoppingBag, // [CUSTOM EDIT] Orders nav icon (order management)
   Shield,
   User,
@@ -98,6 +99,8 @@ const navItems: NavItem[] = [
   { href: "/contacts", labelKey: "contacts", icon: Users },
   // [CUSTOM EDIT] Order Management (roadmap #1)
   { href: "/orders", labelKey: "orders", icon: ShoppingBag },
+  // [CUSTOM EDIT] Product Catalog (roadmap #7)
+  { href: "/products", labelKey: "products", icon: Package },
   { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
   { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
   { href: "/automations", labelKey: "automations", icon: Zap },

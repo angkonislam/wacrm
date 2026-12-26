@@ -116,6 +116,13 @@ import {
   type PaymentFilter,
   type PaymentKind,
 } from "../payment-status/logic";
+// [CUSTOM EDIT] Product Catalog (roadmap #7)
+import {
+  isMissingProductColumn,
+  isMissingProductsTable,
+  type Product,
+} from "../product-catalog/logic";
+import { applyOrderStockForStatus } from "../product-catalog/stock";
 
 interface ContactOption {
   id: string;
@@ -191,6 +198,7 @@ export function OrdersPage() {
   // [CUSTOM EDIT] Payment Status (roadmap #4)
   const tp = useTranslations("Payment");
   const tOpt = useTranslations("OptInOut"); // [CUSTOM EDIT] roadmap #6
+  const tProd = useTranslations("Products"); // [CUSTOM EDIT] roadmap #7
   const locale = useLocale();
   const searchParams = useSearchParams();
   const { accountId, user, defaultCurrency } = useAuth();
@@ -210,6 +218,10 @@ export function OrdersPage() {
   const [payments, setPayments] = useState<OrderPayment[]>([]);
   const [paymentPending, setPaymentPending] = useState(false);
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>("all");
+  // [CUSTOM EDIT] Product Catalog (roadmap #7)
+  const [catalog, setCatalog] = useState<Product[]>([]);
+  const [catalogPending, setCatalogPending] = useState(false);
+  const [catalogSearch, setCatalogSearch] = useState("");
   const [payKind, setPayKind] = useState<PaymentKind>("payment");
   const [payAmount, setPayAmount] = useState(0);
   const [payMethod, setPayMethod] = useState<PaymentMethod>("cod");
@@ -255,7 +267,7 @@ export function OrdersPage() {
     if (!accountId) return;
     setLoading(true);
     const supabase = createClient();
-    const [ordersRes, contactsRes, paymentsRes] = await Promise.all([
+    const [ordersRes, contactsRes, paymentsRes, catalogRes] = await Promise.all([
       supabase
         .from("orders")
         .select("*, items:order_items(*)")
@@ -275,6 +287,14 @@ export function OrdersPage() {
         .eq("account_id", accountId)
         .order("paid_at", { ascending: false })
         .limit(2000),
+      // [CUSTOM EDIT] Product Catalog (roadmap #7): picker source.
+      supabase
+        .from("products")
+        .select("*")
+        .eq("account_id", accountId)
+        .eq("is_active", true)
+        .order("name", { ascending: true })
+        .limit(1000),
     ]);
     if (ordersRes.error) {
       if (isMissingOrdersTable(ordersRes.error)) {
@@ -303,6 +323,26 @@ export function OrdersPage() {
         ((paymentsRes.data ?? []) as Record<string, unknown>[]).map(
           coercePayment,
         ),
+      );
+    }
+    // [CUSTOM EDIT] Product Catalog: missing table = migration 080
+    // pending — picker hides, manual items keep working.
+    if (catalogRes.error) {
+      setCatalogPending(isMissingProductsTable(catalogRes.error));
+      setCatalog([]);
+    } else {
+      setCatalogPending(false);
+      setCatalog(
+        ((catalogRes.data ?? []) as Record<string, unknown>[]).map((row) => ({
+          ...(row as unknown as Product),
+          price: Number(row.price) || 0,
+          compare_at_price:
+            row.compare_at_price == null
+              ? null
+              : Number(row.compare_at_price) || 0,
+          stock_quantity: Number(row.stock_quantity) || 0,
+          low_stock_threshold: Number(row.low_stock_threshold) || 0,
+        })),
       );
     }
     setContacts((contactsRes.data ?? []) as ContactOption[]);
@@ -530,16 +570,31 @@ export function OrdersPage() {
         .single();
       if (orderError) throw orderError;
 
-      const { error: itemsError } = await supabase.from("order_items").insert(
-        validItems.map((i) => ({
-          order_id: order.id,
-          product_name: i.product_name.trim(),
-          variant: i.variant.trim() || null,
-          quantity: Math.max(1, Math.trunc(i.quantity) || 1),
-          unit_price: roundMoney(Math.max(0, i.unit_price)),
-          line_total: lineTotal(i),
-        })),
-      );
+      // [CUSTOM EDIT] Product Catalog (roadmap #7): snapshot
+      // name/price + optional catalog link.
+      const itemRowsToInsert = validItems.map((i) => ({
+        order_id: order.id,
+        product_name: i.product_name.trim(),
+        variant: i.variant.trim() || null,
+        quantity: Math.max(1, Math.trunc(i.quantity) || 1),
+        unit_price: roundMoney(Math.max(0, i.unit_price)),
+        line_total: lineTotal(i),
+        product_id: i.product_id ?? null,
+      }));
+      let { error: itemsError } = await supabase
+        .from("order_items")
+        .insert(itemRowsToInsert);
+      if (itemsError && isMissingProductColumn(itemsError)) {
+        // Pre-merge (080 pending): retry without the link column.
+        setCatalogPending(true);
+        ({ error: itemsError } = await supabase.from("order_items").insert(
+          itemRowsToInsert.map((row) => {
+            const rest: Record<string, unknown> = { ...row };
+            delete rest.product_id;
+            return rest;
+          }),
+        ));
+      }
       if (itemsError) {
         // Roll back the header so no item-less order is left behind.
         await supabase.from("orders").delete().eq("id", order.id);
@@ -823,6 +878,45 @@ export function OrdersPage() {
     );
   }
 
+  // [CUSTOM EDIT] Product Catalog (roadmap #7): after a status
+  // save, apply the stock rule (confirm = decrement, cancel/
+  // return = restore; idempotent via flags + ledger). A stock
+  // failure never undoes the status — re-saving retries safely.
+  async function applyStock(order: Order, to: OrderStatus) {
+    try {
+      const handled = await applyOrderStockForStatus(
+        createClient(),
+        order.id,
+        to,
+        order,
+      );
+      if (!handled) {
+        setCatalogPending(true);
+        return;
+      }
+      const now = new Date().toISOString();
+      const patch: Partial<Order> =
+        to === "cancelled" || to === "returned"
+          ? order.stock_decremented_at && !order.stock_restored_at
+            ? { stock_restored_at: now }
+            : {}
+          : !order.stock_decremented_at &&
+              (to === "confirmed" || to === "shipped" || to === "delivered")
+            ? { stock_decremented_at: now }
+            : {};
+      if (Object.keys(patch).length) {
+        setOrders((prev) =>
+          prev.map((o) => (o.id === order.id ? { ...o, ...patch } : o)),
+        );
+        setSelected((prev) =>
+          prev && prev.id === order.id ? { ...prev, ...patch } : prev,
+        );
+      }
+    } catch {
+      toast.error(tProd("stockFailed"));
+    }
+  }
+
   async function changeStatus(order: Order, to: OrderStatus) {
     if (!canTransition(order.status, to)) return;
     if (needsConfirm(to)) {
@@ -838,6 +932,7 @@ export function OrdersPage() {
       patch.delivered_at = new Date().toISOString();
     }
     if (await updateOrder(order, patch)) {
+      await applyStock(order, to); // [CUSTOM EDIT] roadmap #7
       toast.success(t("statusUpdated", { status: t(`status.${to}`) }));
     }
   }
@@ -855,7 +950,9 @@ export function OrdersPage() {
             <Input
               value={item.product_name}
               onChange={(e) =>
-                setRows(rows.map((r, i) => (i === idx ? { ...r, product_name: e.target.value } : r)))
+                // [CUSTOM EDIT] roadmap #7: renaming unlinks the
+                // catalog product (stock must follow the real item).
+                setRows(rows.map((r, i) => (i === idx ? { ...r, product_name: e.target.value, product_id: null } : r)))
               }
             />
           </div>
@@ -1254,6 +1351,75 @@ export function OrdersPage() {
                 </span>
               </span>
             </label>
+
+            {/* [CUSTOM EDIT] Product Catalog picker (roadmap #7):
+                pick a product to auto-fill name/price; manual
+                free-text items below still work. Stock moves on
+                confirm, not on create (order starts pending). */}
+            {!catalogPending && catalog.length > 0 && (
+              <div>
+                <Label>{tProd("pickFromCatalog")}</Label>
+                <Input
+                  placeholder={tProd("searchCatalog")}
+                  value={catalogSearch}
+                  onChange={(e) => setCatalogSearch(e.target.value)}
+                />
+                {catalogSearch.trim() && (
+                  <div className="mt-1 max-h-44 overflow-y-auto rounded-md border">
+                    {catalog
+                      .filter((prod) =>
+                        [prod.name, prod.sku ?? "", prod.category ?? ""]
+                          .join(" ")
+                          .toLowerCase()
+                          .includes(catalogSearch.trim().toLowerCase()),
+                      )
+                      .slice(0, 20)
+                      .map((prod) => (
+                        <button
+                          key={prod.id}
+                          type="button"
+                          className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-muted"
+                          onClick={() => {
+                            const row: OrderItemInput = {
+                              product_name: prod.name,
+                              variant: prod.sku ?? "",
+                              quantity: 1,
+                              unit_price: prod.price,
+                              product_id: prod.id,
+                            };
+                            setItems((prev) =>
+                              prev.length === 1 && !prev[0].product_name.trim()
+                                ? [row]
+                                : [...prev, row],
+                            );
+                            if (prod.currency !== currency) {
+                              setCurrency(prod.currency);
+                            }
+                            setCatalogSearch("");
+                          }}
+                        >
+                          <span>
+                            {prod.name}
+                            {prod.sku ? ` · ${prod.sku}` : ""}
+                          </span>
+                          <span className="text-muted-foreground">
+                            {formatCurrency(prod.price, prod.currency)} ·{" "}
+                            {tProd("stockLeft", { count: prod.stock_quantity })}
+                          </span>
+                        </button>
+                      ))}
+                  </div>
+                )}
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {tProd("pickerHint")}
+                </p>
+              </div>
+            )}
+            {catalogPending && (
+              <p className="text-xs text-muted-foreground">
+                {tProd("catalogPending")}
+              </p>
+            )}
 
             {itemRows(items, setItems, currency)}
 
@@ -1765,6 +1931,7 @@ export function OrdersPage() {
               onClick={async () => {
                 if (selected && confirmStatus) {
                   if (await updateOrder(selected, { status: confirmStatus })) {
+                    await applyStock(selected, confirmStatus); // [CUSTOM EDIT] roadmap #7
                     toast.success(t("statusUpdated", { status: t(`status.${confirmStatus}`) }));
                   }
                 }
