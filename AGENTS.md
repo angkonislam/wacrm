@@ -51,6 +51,14 @@ point; every commit after that is Angkon's.
    "Miya'R Dokan". Colors are hex tokens in `src/app/globals.css`
    MODE + accent blocks — tweak there only. Details:
    CUSTOM-FEATURES.md feature #6.
+6. **Order Management (2026-12-26, roadmap #1)** — orders +
+   order_items (migration 075), Orders page, create from Contacts /
+   Inbox panel. See `src/features/order-management/README.md`.
+   Roadmap approved 2026-12-26, one by one: #1 order management,
+   #2 WooCommerce sync, #3 courier tracking, #4 payment status,
+   #5 Bangla UI, #6 opt-in/opt-out, #7 product catalog,
+   #8 customer history, #9 backup/export. Each is its own
+   branch/PR/preview/merge-approval cycle.
 
 ## Architecture in brief
 

@@ -23,6 +23,7 @@
     "inbox": "Bandeja de entrada",
     "notifications": "Notificaciones",
     "contacts": "Contactos",
+    "orders": "Pedidos",
     "pipelines": "Pipelines",
     "broadcasts": "Difusiones",
     "automations": "Automatizaciones",
@@ -545,7 +546,8 @@
       "removeTag": "Quitar {tag}",
       "tagUpdateFailed": "No se pudieron actualizar las etiquetas del contacto.",
       "noDeals": "Sin negocios",
-      "addNotePlaceholder": "Agregar una nota..."
+      "addNotePlaceholder": "Agregar una nota...",
+      "createOrder": "Crear pedido"
     },
     "aiBanner": {
       "pausedTitle": "El asistente de IA está en pausa aquí",
@@ -609,7 +611,8 @@
       "toastBulkDeleted": "{count} contactos eliminados",
       "filterByTag": "Filtrar por {name}",
       "removeTagFilter": "Quitar el filtro {name}",
-      "selectContact": "Seleccionar {name}"
+      "selectContact": "Seleccionar {name}",
+      "createOrder": "Crear pedido"
     },
     "form": {
       "addTitle": "Agregar contacto",
@@ -787,6 +790,90 @@
       "toastRenameFailed": "No se pudo renombrar el campo.",
       "toastDeleteFailed": "No se pudo eliminar el campo.",
       "toastDeleted": "\"{name}\" eliminado."
+    }
+  },
+  "Orders": {
+    "title": "Pedidos",
+    "subtitle": "Pedidos, COD y estado de pago en un solo lugar",
+    "newOrder": "Nuevo pedido",
+    "searchPlaceholder": "Buscar nº de pedido, nombre o teléfono…",
+    "all": "Todos",
+    "loading": "Cargando pedidos…",
+    "empty": "Aún no hay pedidos",
+    "emptyHint": "Crea el primer pedido o empieza desde un contacto o chat.",
+    "pendingMigrationTitle": "Los pedidos se activarán tras la fusión",
+    "pendingMigrationBody": "La actualización de la base de datos de pedidos aún está pendiente. Cuando este cambio se fusione, la base de datos se actualizará automáticamente y esta página empezará a funcionar.",
+    "loadFailed": "No se pudieron cargar los pedidos",
+    "createTitle": "Crear pedido",
+    "createHint": "Elige un cliente, añade artículos y revisa el total.",
+    "contactExisting": "Cliente existente",
+    "contactNew": "Nuevo cliente",
+    "selectContact": "Seleccionar cliente",
+    "customerName": "Nombre del cliente",
+    "customerPhone": "Teléfono",
+    "address": "Dirección de entrega",
+    "note": "Nota",
+    "productName": "Producto",
+    "variant": "Variante",
+    "qty": "Cant.",
+    "unitPrice": "Precio unitario",
+    "addItem": "Añadir artículo",
+    "removeItem": "Quitar artículo",
+    "subtotal": "Subtotal",
+    "deliveryCharge": "Envío",
+    "discount": "Descuento",
+    "totalLabel": "Total",
+    "codAmount": "Importe COD",
+    "currency": "Moneda",
+    "sourceLabel": "Origen",
+    "paymentMethodLabel": "Método de pago",
+    "paymentStatusLabel": "Estado del pago",
+    "cancel": "Cancelar",
+    "create": "Crear pedido",
+    "confirm": "Confirmar",
+    "created": "Pedido {number} creado",
+    "createFailed": "No se pudo crear el pedido",
+    "updateFailed": "No se pudo actualizar el pedido",
+    "namePhoneRequired": "Elige un cliente o introduce un teléfono",
+    "itemRequired": "Añade al menos un producto",
+    "confirmStatusTitle": "¿Seguro?",
+    "confirmStatusBody": "Este pedido se marcará como {status}. No se puede deshacer.",
+    "statusUpdated": "Estado actualizado a {status}",
+    "itemsCount": "{count} artículos",
+    "colOrder": "Pedido",
+    "colCustomer": "Cliente",
+    "colItems": "Artículos",
+    "colTotal": "Total",
+    "colCod": "COD",
+    "colPayment": "Pago",
+    "colStatus": "Estado",
+    "colDate": "Fecha",
+    "status": {
+      "pending": "Pendiente",
+      "confirmed": "Confirmado",
+      "shipped": "Enviado",
+      "delivered": "Entregado",
+      "cancelled": "Cancelado",
+      "returned": "Devuelto"
+    },
+    "source": {
+      "manual": "Manual",
+      "whatsapp": "WhatsApp",
+      "woocommerce": "WooCommerce",
+      "website": "Sitio web"
+    },
+    "paymentMethod": {
+      "cod": "COD",
+      "duitnow": "DuitNow",
+      "bkash": "bKash",
+      "bank": "Transferencia bancaria",
+      "other": "Otro"
+    },
+    "paymentStatus": {
+      "unpaid": "Sin pagar",
+      "partial": "Pago parcial",
+      "paid": "Pagado",
+      "refunded": "Reembolsado"
     }
   },
   "Pipelines": {

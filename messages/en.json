@@ -23,6 +23,7 @@
     "inbox": "Inbox",
     "notifications": "Notifications",
     "contacts": "Contacts",
+    "orders": "Orders",
     "pipelines": "Pipelines",
     "broadcasts": "Broadcasts",
     "automations": "Automations",
@@ -545,7 +546,8 @@
       "removeTag": "Remove {tag}",
       "tagUpdateFailed": "Could not update contact tags.",
       "noDeals": "No deals",
-      "addNotePlaceholder": "Add a note..."
+      "addNotePlaceholder": "Add a note...",
+      "createOrder": "Create order"
     },
     "aiBanner": {
       "pausedTitle": "AI assistant is paused here",
@@ -609,7 +611,8 @@
       "toastBulkDeleted": "{count} contacts deleted",
       "filterByTag": "Filter by {name}",
       "removeTagFilter": "Remove {name} filter",
-      "selectContact": "Select {name}"
+      "selectContact": "Select {name}",
+      "createOrder": "Create order"
     },
     "form": {
       "addTitle": "Add Contact",
@@ -787,6 +790,90 @@
       "toastRenameFailed": "Could not rename field.",
       "toastDeleteFailed": "Could not delete field.",
       "toastDeleted": "Deleted \"{name}\"."
+    }
+  },
+  "Orders": {
+    "title": "Orders",
+    "subtitle": "Customer orders, COD and payment status in one place",
+    "newOrder": "New order",
+    "searchPlaceholder": "Search order no, name or phone…",
+    "all": "All",
+    "loading": "Loading orders…",
+    "empty": "No orders yet",
+    "emptyHint": "Create your first order, or start from a contact or chat.",
+    "pendingMigrationTitle": "Orders will activate after merge",
+    "pendingMigrationBody": "The orders database update is still pending. Once this change is merged, the database updates automatically and this page starts working — no extra setup needed.",
+    "loadFailed": "Could not load orders",
+    "createTitle": "Create order",
+    "createHint": "Pick a customer, add items, check the total.",
+    "contactExisting": "Existing customer",
+    "contactNew": "New customer",
+    "selectContact": "Select customer",
+    "customerName": "Customer name",
+    "customerPhone": "Phone",
+    "address": "Delivery address",
+    "note": "Note",
+    "productName": "Product",
+    "variant": "Variant",
+    "qty": "Qty",
+    "unitPrice": "Unit price",
+    "addItem": "Add item",
+    "removeItem": "Remove item",
+    "subtotal": "Subtotal",
+    "deliveryCharge": "Delivery charge",
+    "discount": "Discount",
+    "totalLabel": "Total",
+    "codAmount": "COD amount",
+    "currency": "Currency",
+    "sourceLabel": "Source",
+    "paymentMethodLabel": "Payment method",
+    "paymentStatusLabel": "Payment status",
+    "cancel": "Cancel",
+    "create": "Create order",
+    "confirm": "Confirm",
+    "created": "Order {number} created",
+    "createFailed": "Could not create the order",
+    "updateFailed": "Could not update the order",
+    "namePhoneRequired": "Pick a customer, or enter a phone number",
+    "itemRequired": "Add at least one product",
+    "confirmStatusTitle": "Are you sure?",
+    "confirmStatusBody": "This order will be marked as {status}. This cannot be undone.",
+    "statusUpdated": "Status updated to {status}",
+    "itemsCount": "{count} items",
+    "colOrder": "Order",
+    "colCustomer": "Customer",
+    "colItems": "Items",
+    "colTotal": "Total",
+    "colCod": "COD",
+    "colPayment": "Payment",
+    "colStatus": "Status",
+    "colDate": "Date",
+    "status": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "shipped": "Shipped",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled",
+      "returned": "Returned"
+    },
+    "source": {
+      "manual": "Manual",
+      "whatsapp": "WhatsApp",
+      "woocommerce": "WooCommerce",
+      "website": "Website"
+    },
+    "paymentMethod": {
+      "cod": "COD",
+      "duitnow": "DuitNow",
+      "bkash": "bKash",
+      "bank": "Bank transfer",
+      "other": "Other"
+    },
+    "paymentStatus": {
+      "unpaid": "Unpaid",
+      "partial": "Partially paid",
+      "paid": "Paid",
+      "refunded": "Refunded"
     }
   },
   "Pipelines": {

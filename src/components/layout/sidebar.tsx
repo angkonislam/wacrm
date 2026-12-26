@@ -17,6 +17,7 @@ import {
   MessageSquare,
   Radio,
   Settings,
+  ShoppingBag, // [CUSTOM EDIT] Orders nav icon (order management)
   Shield,
   User,
   UserCog,
@@ -95,6 +96,8 @@ const navItems: NavItem[] = [
   { href: "/inbox", labelKey: "inbox", icon: MessageSquare },
   { href: "/notifications", labelKey: "notifications", icon: Bell },
   { href: "/contacts", labelKey: "contacts", icon: Users },
+  // [CUSTOM EDIT] Order Management (roadmap #1)
+  { href: "/orders", labelKey: "orders", icon: ShoppingBag },
   { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
   { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
   { href: "/automations", labelKey: "automations", icon: Zap },

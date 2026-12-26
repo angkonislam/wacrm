@@ -23,6 +23,7 @@
     "inbox": "Caixa de entrada",
     "notifications": "Notificações",
     "contacts": "Contatos",
+    "orders": "Pedidos",
     "pipelines": "Pipelines",
     "broadcasts": "Disparos",
     "automations": "Automações",
@@ -545,7 +546,8 @@
       "removeTag": "Remover {tag}",
       "tagUpdateFailed": "Não foi possível atualizar as tags do contato.",
       "noDeals": "Sem negócios",
-      "addNotePlaceholder": "Adicionar uma nota..."
+      "addNotePlaceholder": "Adicionar uma nota...",
+      "createOrder": "Criar pedido"
     },
     "aiBanner": {
       "pausedTitle": "O assistente de IA está pausado aqui",
@@ -609,7 +611,8 @@
       "toastBulkDeleted": "{count, plural, =1 {# contato excluído} other {# contatos excluídos}}",
       "filterByTag": "Filtrar por {name}",
       "removeTagFilter": "Remover o filtro {name}",
-      "selectContact": "Selecionar {name}"
+      "selectContact": "Selecionar {name}",
+      "createOrder": "Criar pedido"
     },
     "form": {
       "addTitle": "Adicionar contato",
@@ -787,6 +790,90 @@
       "toastRenameFailed": "Não foi possível renomear o campo.",
       "toastDeleteFailed": "Não foi possível excluir o campo.",
       "toastDeleted": "\"{name}\" excluído."
+    }
+  },
+  "Orders": {
+    "title": "Pedidos",
+    "subtitle": "Pedidos, COD e status de pagamento em um só lugar",
+    "newOrder": "Novo pedido",
+    "searchPlaceholder": "Buscar nº do pedido, nome ou telefone…",
+    "all": "Todos",
+    "loading": "Carregando pedidos…",
+    "empty": "Nenhum pedido ainda",
+    "emptyHint": "Crie o primeiro pedido ou comece por um contato ou conversa.",
+    "pendingMigrationTitle": "Pedidos serão ativados após a mesclagem",
+    "pendingMigrationBody": "A atualização do banco de dados de pedidos ainda está pendente. Quando esta alteração for mesclada, o banco de dados atualiza automaticamente e esta página passa a funcionar.",
+    "loadFailed": "Não foi possível carregar os pedidos",
+    "createTitle": "Criar pedido",
+    "createHint": "Escolha o cliente, adicione itens e confira o total.",
+    "contactExisting": "Cliente existente",
+    "contactNew": "Novo cliente",
+    "selectContact": "Selecionar cliente",
+    "customerName": "Nome do cliente",
+    "customerPhone": "Telefone",
+    "address": "Endereço de entrega",
+    "note": "Observação",
+    "productName": "Produto",
+    "variant": "Variação",
+    "qty": "Qtd",
+    "unitPrice": "Preço unitário",
+    "addItem": "Adicionar item",
+    "removeItem": "Remover item",
+    "subtotal": "Subtotal",
+    "deliveryCharge": "Frete",
+    "discount": "Desconto",
+    "totalLabel": "Total",
+    "codAmount": "Valor COD",
+    "currency": "Moeda",
+    "sourceLabel": "Origem",
+    "paymentMethodLabel": "Método de pagamento",
+    "paymentStatusLabel": "Status do pagamento",
+    "cancel": "Cancelar",
+    "create": "Criar pedido",
+    "confirm": "Confirmar",
+    "created": "Pedido {number} criado",
+    "createFailed": "Não foi possível criar o pedido",
+    "updateFailed": "Não foi possível atualizar o pedido",
+    "namePhoneRequired": "Escolha um cliente ou informe um telefone",
+    "itemRequired": "Adicione pelo menos um produto",
+    "confirmStatusTitle": "Tem certeza?",
+    "confirmStatusBody": "Este pedido será marcado como {status}. Isso não pode ser desfeito.",
+    "statusUpdated": "Status atualizado para {status}",
+    "itemsCount": "{count} itens",
+    "colOrder": "Pedido",
+    "colCustomer": "Cliente",
+    "colItems": "Itens",
+    "colTotal": "Total",
+    "colCod": "COD",
+    "colPayment": "Pagamento",
+    "colStatus": "Status",
+    "colDate": "Data",
+    "status": {
+      "pending": "Pendente",
+      "confirmed": "Confirmado",
+      "shipped": "Enviado",
+      "delivered": "Entregue",
+      "cancelled": "Cancelado",
+      "returned": "Devolvido"
+    },
+    "source": {
+      "manual": "Manual",
+      "whatsapp": "WhatsApp",
+      "woocommerce": "WooCommerce",
+      "website": "Site"
+    },
+    "paymentMethod": {
+      "cod": "COD",
+      "duitnow": "DuitNow",
+      "bkash": "bKash",
+      "bank": "Transferência bancária",
+      "other": "Outro"
+    },
+    "paymentStatus": {
+      "unpaid": "Não pago",
+      "partial": "Parcialmente pago",
+      "paid": "Pago",
+      "refunded": "Reembolsado"
     }
   },
   "Pipelines": {
