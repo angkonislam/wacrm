@@ -50,6 +50,8 @@
     "inbox": "Caixa de entrada",
     "notifications": "Notificações",
     "contacts": "Contatos",
+    "orders": "Pedidos",
+    "products": "Produtos",
     "pipelines": "Pipelines",
     "broadcasts": "Disparos",
     "automations": "Automações",
@@ -2384,7 +2386,9 @@
       "deals": "Negócios e moeda",
       "inbox": "Caixa de entrada",
       "members": "Membros da equipe",
-      "api": "Chaves de API"
+      "api": "Chaves de API",
+      "woocommerce": "WooCommerce",
+      "backup": "Backup"
     },
     "groups": {
       "account": "Conta",

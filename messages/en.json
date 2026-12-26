@@ -50,6 +50,8 @@
     "inbox": "Inbox",
     "notifications": "Notifications",
     "contacts": "Contacts",
+    "orders": "Orders",
+    "products": "Products",
     "pipelines": "Pipelines",
     "broadcasts": "Broadcasts",
     "automations": "Automations",
@@ -2384,7 +2386,9 @@
       "deals": "Deals & currency",
       "inbox": "Inbox",
       "members": "Team members",
-      "api": "API keys"
+      "api": "API keys",
+      "woocommerce": "WooCommerce",
+      "backup": "Backup"
     },
     "groups": {
       "account": "Account",

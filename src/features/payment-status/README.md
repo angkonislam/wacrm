@@ -55,17 +55,17 @@ WhatsApp send, no full accounting.
 
 ## WooCommerce source-of-truth rule
 
-WooCommerce is the truth for a synced order's *store* payment
+WooCommerce is the truth for a synced order's _store_ payment
 state; the CRM ledger is the truth for money actually collected.
 A Woo update **never deletes or rewrites ledger entries**
 (`reconcileWooPayment` in `logic.ts`, applied in
 `src/features/woocommerce-sync/sync.ts`):
 
-| Woo says | Ledger result |
-|---|---|
-| paid | One auto entry (`source: woocommerce`, dated by the store's `date_paid`) topping the ledger up to the order total — only the amount still due, so a manual advance is not duplicated. Replay = no-op. |
-| refunded | One auto refund entry for the net collected amount. Replay = no-op. |
-| unpaid | **Ledger wins.** Advance/COD collected in the CRM is kept; `payment_status` stays derived from the ledger and is never clobbered back to unpaid. `cod_amount` becomes the amount still due. |
+| Woo says | Ledger result                                                                                                                                                                                         |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| paid     | One auto entry (`source: woocommerce`, dated by the store's `date_paid`) topping the ledger up to the order total — only the amount still due, so a manual advance is not duplicated. Replay = no-op. |
+| refunded | One auto refund entry for the net collected amount. Replay = no-op.                                                                                                                                   |
+| unpaid   | **Ledger wins.** Advance/COD collected in the CRM is kept; `payment_status` stays derived from the ledger and is never clobbered back to unpaid. `cod_amount` becomes the amount still due.           |
 
 ## Files
 
@@ -106,3 +106,8 @@ After merge (migration auto-applies) with a dummy order:
    Angkon's go-ahead): a paid store order arrives Paid with a
    WooCommerce ledger entry; marking COD collected in the CRM is
    not undone by later store updates.
+
+## Limitations
+
+- No payment gateway — ledger records money, it does not collect it.
+- Legacy partial orders: the advance amount must be recorded once by staff.

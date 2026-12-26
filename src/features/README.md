@@ -6,25 +6,32 @@ no `src/features/` folder. Keep upstream core files untouched so wacrm
 updates sync cleanly; when a core edit is unavoidable, mark it with a
 `// [CUSTOM EDIT]` comment and log it in `CUSTOM-FEATURES.md`.
 
-**Read first:** `AGENTS.md` (repo root) — upstream vs custom map,
+**Read first:** `START-HERE.md` (simple Bangla overview for Angkon) + `AGENTS.md` (repo root) — upstream vs custom map,
 golden rules, architecture, known issues.
 **Full registry:** `CUSTOM-FEATURES.md` (repo root) — every custom
 change with files, how it works, and how to test.
 
 ## Custom feature index
 
-| Feature | Purpose | Details |
-|---|---|---|
-| [order-management](order-management/README.md) | Orders next to the customer: items, totals, COD, payment status, pending→delivered flow (roadmap #1) | [order-management/README.md](order-management/README.md) |
-| [woocommerce-sync](woocommerce-sync/README.md) | WooCommerce store orders sync into CRM Orders via signed webhooks (roadmap #2) | [woocommerce-sync/README.md](woocommerce-sync/README.md) |
-| [courier-tracking](courier-tracking/README.md) | Courier + tracking number/link on orders, in-transit/overdue views, copy-ready customer message — MY + BD presets (roadmap #3) | [courier-tracking/README.md](courier-tracking/README.md) |
-| [payment-status](payment-status/README.md) | Payment ledger: partial/advance, COD collection, refunds, per-currency totals/summary, Woo reconcile (roadmap #4) | [payment-status/README.md](payment-status/README.md) |
-| [security-hardening](security-hardening/README.md) | Invite-only signup, password floor 10, extra headers, audit fixes; layers + dashboard checklist in `docs/SECURITY.md` |
+| Feature                                                      | Purpose                                                                                                                         | Details                                                                |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [order-management](order-management/README.md)               | Orders next to the customer: items, totals, COD, payment status, pending→delivered flow (roadmap #1)                            | [order-management/README.md](order-management/README.md)               |
+| [woocommerce-sync](woocommerce-sync/README.md)               | WooCommerce store orders sync into CRM Orders via signed webhooks (roadmap #2)                                                  | [woocommerce-sync/README.md](woocommerce-sync/README.md)               |
+| [courier-tracking](courier-tracking/README.md)               | Courier + tracking number/link on orders, in-transit/overdue views, copy-ready customer message — MY + BD presets (roadmap #3)  | [courier-tracking/README.md](courier-tracking/README.md)               |
+| [payment-status](payment-status/README.md)                   | Payment ledger: partial/advance, COD collection, refunds, per-currency totals/summary, Woo reconcile (roadmap #4)               | [payment-status/README.md](payment-status/README.md)                   |
+| [security-hardening](security-hardening/README.md)           | Invite-only signup, password floor 10, extra headers, audit fixes; layers + dashboard checklist in `docs/SECURITY.md`           |
 | [manual-select-broadcast](manual-select-broadcast/README.md) | Pick individual contacts by checkbox (wizard "Pick Contacts" or Contacts page "Message selected") and broadcast to exactly them | [manual-select-broadcast/README.md](manual-select-broadcast/README.md) |
+
+| [bangla-ui](bangla-ui/README.md) | Full Bangla (bn) locale, bn-BD formatting, Hind Siliguri fallback; switch via NEXT_PUBLIC_APP_LOCALE=bn (roadmap #5) | [bangla-ui/README.md](bangla-ui/README.md) |
+| [opt-in-out](opt-in-out/README.md) | Marketing consent: opted-out contacts always excluded from marketing broadcasts, STOP/START keywords, badges/filter/bulk (roadmap #6) | [opt-in-out/README.md](opt-in-out/README.md) |
+| [product-catalog](product-catalog/README.md) | Products + stock: catalog picker in orders, decrement on confirm / restore on cancel-return, low-stock, CSV, Woo product sync (roadmap #7) | [product-catalog/README.md](product-catalog/README.md) |
+| [customer-history](customer-history/README.md) | Customer summary + timeline, segments (New/Repeat/VIP/Risky/Inactive), segment filter → Message selected, repeat-rate/top-customer stats, Order again — computed, no migration (roadmap #8) | [customer-history/README.md](customer-history/README.md) |
+| [backup-export](backup-export/README.md) | One-click full JSON backup + CSV exports + safe import/restore + weekly reminder — Supabase free plan has no auto backup (roadmap #9) | [backup-export/README.md](backup-export/README.md) |
 
 Small custom changes that live as marked edits inside upstream files
 (not folders here): MYR/BDT currencies (`src/lib/currency.ts`),
-dependency security update (`package.json`), deploy workflow
+dependency security update (`package.json`), Miya'R Dokan logo/branding
+(`public/logo-icon.svg`, sidebar/auth corner, favicon), deploy workflow
 (`.github/workflows/deploy-migrations.yml`), tsconfig test exclude.
 See the registry in `CUSTOM-FEATURES.md`.
 
@@ -39,8 +46,3 @@ See the registry in `CUSTOM-FEATURES.md`.
 5. Branch `feature/<name>` -> PR -> direct merge option for Angkon
    (no preview showing — standing process 2026-12-26) -> merge on
    his tap = deploy. Test after merge with dummy data.
-| [bangla-ui](bangla-ui/README.md) | Full Bangla (bn) locale, bn-BD formatting, Hind Siliguri fallback; switch via NEXT_PUBLIC_APP_LOCALE=bn (roadmap #5) | [bangla-ui/README.md](bangla-ui/README.md) |
-| [opt-in-out](opt-in-out/README.md) | Marketing consent: opted-out contacts always excluded from marketing broadcasts, STOP/START keywords, badges/filter/bulk (roadmap #6) | [opt-in-out/README.md](opt-in-out/README.md) |
-| [product-catalog](product-catalog/README.md) | Products + stock: catalog picker in orders, decrement on confirm / restore on cancel-return, low-stock, CSV, Woo product sync (roadmap #7) | [product-catalog/README.md](product-catalog/README.md) |
-| [customer-history](customer-history/README.md) | Customer summary + timeline, segments (New/Repeat/VIP/Risky/Inactive), segment filter → Message selected, repeat-rate/top-customer stats, Order again — computed, no migration (roadmap #8) | [customer-history/README.md](customer-history/README.md) |
-| [backup-export](backup-export/README.md) | One-click full JSON backup + CSV exports + safe import/restore + weekly reminder — Supabase free plan has no auto backup (roadmap #9) | [backup-export/README.md](backup-export/README.md) |

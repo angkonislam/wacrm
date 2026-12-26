@@ -19,8 +19,8 @@ Schema: `supabase/migrations/080_product_catalog.sql`
   button (name, SKU, price, product/image links — paste into
   WhatsApp manually).
 - **CSV**: columns `name, sku, price, compare_at_price, currency,
-  stock_quantity, low_stock_threshold, category, image_url,
-  product_url, description, is_active`. Import matches by SKU
+stock_quantity, low_stock_threshold, category, image_url,
+product_url, description, is_active`. Import matches by SKU
   (case-insensitive): existing SKU updates, new/no SKU creates.
   Export downloads the same shape, so export → edit → import is a
   roundtrip.
@@ -44,7 +44,7 @@ Schema: `supabase/migrations/080_product_catalog.sql`
   ledger records the actual amount; decrement clamps at 0, so a
   restore never invents stock).
 - **Idempotent both ways**: `orders.stock_decremented_at /
-  stock_restored_at` flags decide in the UI/webhook, and the
+stock_restored_at` flags decide in the UI/webhook, and the
   ledger's unique index `(order_id, product_id, kind)` is the
   database guard — replaying a status save or webhook cannot
   double-decrement or double-restore. Application is atomic via

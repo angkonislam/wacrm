@@ -50,6 +50,8 @@
     "inbox": "Inbox",
     "notifications": "নোটিফিকেশন",
     "contacts": "Contacts",
+    "orders": "Orders",
+    "products": "Products",
     "pipelines": "Pipelines",
     "broadcasts": "Broadcasts",
     "automations": "Automations",
@@ -2384,7 +2386,9 @@
       "deals": "ডিল ও কারেন্সি",
       "inbox": "Inbox",
       "members": "Team-এর সদস্যরা",
-      "api": "API কী"
+      "api": "API কী",
+      "woocommerce": "WooCommerce",
+      "backup": "ব্যাকআপ"
     },
     "groups": {
       "account": "অ্যাকাউন্ট",

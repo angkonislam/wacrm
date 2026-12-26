@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { MessageSquare } from "lucide-react";
 // [CUSTOM EDIT] Mode toggle + shop branding on auth pages.
 import { ModeToggle } from "@/components/layout/mode-toggle";
 
@@ -29,9 +28,9 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="relative">
       <div className="absolute left-4 top-4 z-10 flex items-center gap-2">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <MessageSquare className="h-4 w-4" />
-        </div>
+        {/* [CUSTOM EDIT] Miya'R Dokan logo tile — swap public/logo-icon.svg to rebrand. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo-icon.svg" alt="" className="h-8 w-8 shrink-0 rounded-lg object-cover" />
         <span className="text-sm font-semibold text-foreground">
           Miya&apos;R Dokan
         </span>

@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  /* [CUSTOM EDIT] Inter first, Hind Siliguri for Bangla glyphs. */
+  /* [CUSTOM EDIT] Inter first, Hind Siliguri for Bangla glyphs (roadmap #5). */
   --font-sans: var(--font-inter), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
@@ -53,9 +53,6 @@
   --color-status-warning: var(--status-warning);
   --color-status-serious: var(--status-serious);
   --color-status-critical: var(--status-critical);
-  /* [CUSTOM EDIT] Miya'R Dokan pink badge accent (see theme blocks below) */
-  --color-brand-accent: var(--brand-accent);
-  --color-brand-accent-foreground: var(--brand-accent-foreground);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -70,7 +67,7 @@
  *
  *   1. MODE   (light / dark)  → neutral surfaces. Selected with
  *      `document.documentElement.dataset.mode`. Defaults to dark.
- *   2. ACCENT (miyardokan / violet / …) [CUSTOM EDIT: miyardokan is this fork's default]    → the primary color only. Selected
+ *   2. ACCENT (violet / …)    → the primary color only. Selected
  *      with `document.documentElement.dataset.theme`.
  *
  * The two compose: any accent works in either mode. Neutral
@@ -80,7 +77,7 @@
  * --sidebar-ring) live in the ACCENT blocks. They set disjoint
  * variables, so cascade order between them doesn't matter.
  *
- * `:root` carries the dark-mode + miyardokan defaults [CUSTOM EDIT] so a visitor
+ * `:root` carries the dark-mode + violet defaults so a visitor
  * renders correctly before JS runs; the boot script in
  * layout.tsx replays the saved mode + accent before first paint.
  *
@@ -92,49 +89,36 @@
  * project/Color Themes.html — change one, change the other.
  * ============================================================ */
 
-/* [CUSTOM EDIT — Angkon's fork, 2026-12-26] Miya'R Dokan theme.
- * Neutral surfaces re-tinted from blue-grey to deep-green/cream to
- * match miyardokan.com (deep green header/hero, green buttons, white
- * cards, cream logo, pink discount-badge accent). Light = cream
- * background + white cards + deep-green sidebar; dark = deep
- * green-tinted surfaces (not black/blue-grey) with the same green
- * identity. Default accent is now "miyardokan" (below); the other
- * upstream accents still work on top of these surfaces. Palette +
- * how to tweak: CUSTOM-FEATURES.md feature #6. All text/button
- * pairs checked WCAG AA in both modes. */
-
 /* ---- MODE: neutral surfaces ---- */
 
 :root,
 html[data-mode="dark"] {
-  --background: #0c1a12;
-  --foreground: #eef5ec;
-  --card: #12241a;
-  --card-2: #162b1f;
-  --card-foreground: #eef5ec;
-  --popover: #14261b;
-  --popover-foreground: #eef5ec;
-  --secondary: #1a2f21;
-  --secondary-foreground: #eef5ec;
-  --muted: #1a2f21;
-  --muted-foreground: #a8bfa9;
-  --accent: #1d3a28;
-  --accent-foreground: #eef5ec;
-  --destructive: #e05252;
-  --border: #274434;
-  --input: #2e4f3c;
-  --chart-2: #e56b9a;
-  --chart-3: #7fb069;
-  --chart-4: #588157;
-  --chart-5: #3a5a40;
+  --background: oklch(0.13 0.01 260);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.18 0.01 260);
+  --card-2: oklch(0.205 0.01 260);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.18 0.01 260);
+  --popover-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.22 0.01 260);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.22 0.01 260);
+  --muted-foreground: oklch(0.65 0.01 260);
+  --accent: oklch(0.22 0.01 260);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.28 0.01 260);
+  --input: oklch(0.28 0.01 260);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: #0a2e1c;
-  --sidebar-foreground: #f6f1de;
-  --sidebar-accent: #175c36;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #1d5c38;
-  --brand-accent: #d6336c;
-  --brand-accent-foreground: #ffffff;
+  --sidebar: oklch(0.16 0.01 260);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.22 0.01 260);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(0.28 0.01 260);
   --status-good: #0ca30c;
   --status-warning: #fab219;
   --status-serious: #ec835a;
@@ -142,34 +126,32 @@ html[data-mode="dark"] {
 }
 
 html[data-mode="light"] {
-  --background: #faf8f1;
-  --foreground: #14261b;
-  --card: #ffffff;
-  --card-2: #f3f1e6;
-  --card-foreground: #14261b;
-  --popover: #ffffff;
-  --popover-foreground: #14261b;
-  --secondary: #e8efe4;
-  --secondary-foreground: #1c3a28;
-  --muted: #eef2e8;
-  --muted-foreground: #47604f;
-  --accent: #e2efe0;
-  --accent-foreground: #14532d;
-  --destructive: #c43232;
-  --border: #d3ddcb;
-  --input: #bfcfb4;
-  --chart-2: #c2255c;
-  --chart-3: #588157;
-  --chart-4: #7fb069;
-  --chart-5: #a3b18a;
+  --background: oklch(0.99 0.002 260);
+  --foreground: oklch(0.21 0.01 260);
+  --card: oklch(1 0 0);
+  --card-2: oklch(0.985 0.002 260);
+  --card-foreground: oklch(0.21 0.01 260);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.01 260);
+  --secondary: oklch(0.967 0.003 260);
+  --secondary-foreground: oklch(0.25 0.01 260);
+  --muted: oklch(0.967 0.003 260);
+  --muted-foreground: oklch(0.52 0.015 260);
+  --accent: oklch(0.96 0.004 260);
+  --accent-foreground: oklch(0.25 0.01 260);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0.004 260);
+  --input: oklch(0.922 0.004 260);
+  --chart-2: oklch(0.6 0.1 260);
+  --chart-3: oklch(0.7 0.06 260);
+  --chart-4: oklch(0.8 0.04 260);
+  --chart-5: oklch(0.87 0.03 260);
   --radius: 0.625rem;
-  --sidebar: #0e3d24;
-  --sidebar-foreground: #f6f1de;
-  --sidebar-accent: #1a6b3c;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #1d5c38;
-  --brand-accent: #c2255c;
-  --brand-accent-foreground: #ffffff;
+  --sidebar: oklch(0.985 0.002 260);
+  --sidebar-foreground: oklch(0.21 0.01 260);
+  --sidebar-accent: oklch(0.96 0.004 260);
+  --sidebar-accent-foreground: oklch(0.25 0.01 260);
+  --sidebar-border: oklch(0.922 0.004 260);
   --status-good: #0b7f0b;
   --status-warning: #946100;
   --status-serious: #c2532a;
@@ -178,37 +160,7 @@ html[data-mode="light"] {
 
 /* ---- ACCENT: primary color ---- */
 
-/* [CUSTOM EDIT] "miyardokan" is this fork's default accent: deep
- * green primary (white text in light mode). Dark mode brightens the
- * primary (override block right below) so green text/buttons stay
- * AA-readable on the deep-green dark surfaces. Pink appears only as
- * --brand-accent / chart-2 / sidebar-primary (badge accent). */
 :root,
-html[data-theme="miyardokan"] {
-  --primary: #14663a;
-  --primary-foreground: #ffffff;
-  --primary-hover: #1a7a45;
-  --primary-soft: rgb(20 102 58 / 0.12);
-  --primary-soft-2: rgb(20 102 58 / 0.2);
-  --ring: #14663a;
-  --chart-1: #14663a;
-  --sidebar-primary: #c2255c;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-ring: #f6f1de;
-}
-
-html[data-mode="dark"][data-theme="miyardokan"],
-:root:not([data-mode="light"]):not([data-theme]) {
-  --primary: #3fae6a;
-  --primary-foreground: #0c1a12;
-  --primary-hover: #4fbf7c;
-  --primary-soft: rgb(63 174 106 / 0.14);
-  --primary-soft-2: rgb(63 174 106 / 0.24);
-  --ring: #3fae6a;
-  --chart-1: #3fae6a;
-  --sidebar-primary: #d6336c;
-}
-
 html[data-theme="violet"] {
   --primary: oklch(0.526 0.247 293);
   --primary-foreground: oklch(0.985 0 0);

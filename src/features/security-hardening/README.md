@@ -24,7 +24,7 @@ dashboard checklist and incident steps: **`docs/SECURITY.md`**.
 - **Password floor 10** for new accounts (was 6).
 - **Headers**: added `Cross-Origin-Opener-Policy: same-origin`,
   `X-Permitted-Cross-Domain-Policies: none`, CSP `object-src
-  'none'` + `upgrade-insecure-requests` on top of the existing
+'none'` + `upgrade-insecure-requests` on top of the existing
   upstream set (HSTS, nosniff, frame DENY, referrer, permissions,
   CSP report-only).
 
@@ -58,3 +58,9 @@ dashboard checklist and incident steps: **`docs/SECURITY.md`**.
    invite signup must still work with Supabase signups off.
 
 Unit tests: `npx vitest run src/features/security-hardening/logic.test.ts`
+
+## Limitations
+
+- CSP is report-only until soaked; then enforce.
+- Invite links are bearer tokens — treat like passwords.
+- Rate limiting is in-memory (single instance).

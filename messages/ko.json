@@ -50,6 +50,8 @@
     "inbox": "인박스",
     "notifications": "알림",
     "contacts": "연락처",
+    "orders": "주문",
+    "products": "상품",
     "pipelines": "파이프라인",
     "broadcasts": "브로드캐스트",
     "automations": "자동화",
@@ -2384,7 +2386,9 @@
       "deals": "딜 & 통화",
       "inbox": "인박스",
       "members": "팀원",
-      "api": "API 키"
+      "api": "API 키",
+      "woocommerce": "WooCommerce",
+      "backup": "백업"
     },
     "groups": {
       "account": "계정",
