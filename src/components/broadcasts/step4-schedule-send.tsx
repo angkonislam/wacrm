@@ -70,7 +70,7 @@ export function Step4ScheduleSend({
         ? t('scheduleSend.audienceTags')
         : audience.type === 'csv'
           ? t('scheduleSend.audienceCsv')
-          : audience.type === 'manual'
+          : audience.type === 'manual' // [CUSTOM EDIT] manual-select review label
             ? t('scheduleSend.audienceManual')
             : t('scheduleSend.audienceField');
 

@@ -10,6 +10,7 @@ import {
   type CustomFieldOperator,
 } from '@/lib/broadcast-audience';
 import { parseBroadcastCsv } from '@/lib/broadcast-csv';
+// [CUSTOM EDIT] Manual-select broadcast: picker + 'manual' audience option below.
 import { ManualContactPicker } from '@/features/manual-select-broadcast/manual-contact-picker';
 import { CustomField, Tag } from '@/types';
 import { Button } from '@/components/ui/button';

@@ -8,7 +8,7 @@ import { Loader2, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 /**
- * Manual audience picker (Angkon's custom feature): searchable
+ * [CUSTOM — Angkon's fork] Manual audience picker: searchable
  * contact list with a checkbox per contact, select-all-visible and
  * clear. Selection lives in the wizard's AudienceConfig.contactIds;
  * this component only edits that list. See CUSTOM-FEATURES.md.
