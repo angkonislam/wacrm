@@ -46,6 +46,7 @@ export const CURRENCIES: CurrencyOption[] = [
   { code: "ZAR", label: t("ZAR"), symbol: "R" },
   { code: "NGN", label: t("NGN"), symbol: "₦" },
   { code: "SGD", label: t("SGD"), symbol: "S$" },
+  // [CUSTOM EDIT] MYR + BDT added (Malaysian/Bangladeshi customers).
   { code: "MYR", label: t("MYR"), symbol: "RM" },
   { code: "BDT", label: t("BDT"), symbol: "৳" },
   { code: "MXN", label: t("MXN"), symbol: "$" },

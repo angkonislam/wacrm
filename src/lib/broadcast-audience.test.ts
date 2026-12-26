@@ -1,3 +1,5 @@
+// [CUSTOM EDIT] Tests for the 'manual' audience type added in this file's
+// subject (manual-select broadcast). Upstream tests below are unchanged.
 import { describe, it, expect } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 

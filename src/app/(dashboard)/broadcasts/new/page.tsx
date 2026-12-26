@@ -42,7 +42,7 @@ function NewBroadcastPageInner() {
 
   const [currentStep, setCurrentStep] = useState(0);
   const [template, setTemplate] = useState<MessageTemplate | null>(null);
-  // Contacts page "Message selected" deep-links here with the picked
+  // [CUSTOM EDIT] Contacts page "Message selected" deep-links here with the picked
   // ids; start the wizard on the manual audience with them preselected.
   // Ids are re-validated against the account at count/send time.
   const preselectedIds = useMemo(() => {

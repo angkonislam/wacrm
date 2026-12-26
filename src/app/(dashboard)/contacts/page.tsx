@@ -556,6 +556,7 @@ export default function ContactsPage() {
               size="sm"
               canAct={canEdit}
               gateReason={tGate('reasons.createBroadcasts')}
+              // [CUSTOM EDIT] Manual-select: deep-link picked ids to the wizard.
               onClick={() =>
                 router.push(
                   `/broadcasts/new?contacts=${[...selected].join(',')}`,

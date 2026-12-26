@@ -16,6 +16,8 @@ export interface CustomFieldFilter {
   value: string;
 }
 
+// [CUSTOM EDIT] 'manual' audience type + contactIds added (manual-select
+// broadcast, see src/features/manual-select-broadcast/README.md).
 export type AudienceType = 'all' | 'tags' | 'custom_field' | 'csv' | 'manual';
 
 export interface CsvAudienceRow {

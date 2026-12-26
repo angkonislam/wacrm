@@ -1,3 +1,4 @@
+// [CUSTOM EDIT] MYR/BDT assertions added (currency picker additions).
 import { describe, expect, it } from "vitest";
 import {
   CURRENCIES,

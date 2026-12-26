@@ -1,8 +1,35 @@
-# src/features
-Angkon's custom features live here, one folder per feature (e.g. `orders/`, `courier/`).
-Keep upstream core files untouched so wacrm updates sync cleanly.
-Full recipe: see `CUSTOM-FEATURES.md` in the repo root.
+# src/features — Angkon's custom features
 
+Everything in this folder is **custom code added in Angkon's fork** of
+[ArnasDon/wacrm](https://github.com/ArnasDon/wacrm). Upstream wacrm has
+no `src/features/` folder. Keep upstream core files untouched so wacrm
+updates sync cleanly; when a core edit is unavoidable, mark it with a
+`// [CUSTOM EDIT]` comment and log it in `CUSTOM-FEATURES.md`.
 
+**Read first:** `AGENTS.md` (repo root) — upstream vs custom map,
+golden rules, architecture, known issues.
+**Full registry:** `CUSTOM-FEATURES.md` (repo root) — every custom
+change with files, how it works, and how to test.
 
+## Custom feature index
 
+| Feature | Purpose | Details |
+|---|---|---|
+| [manual-select-broadcast](manual-select-broadcast/README.md) | Pick individual contacts by checkbox (wizard "Pick Contacts" or Contacts page "Message selected") and broadcast to exactly them | [manual-select-broadcast/README.md](manual-select-broadcast/README.md) |
+
+Small custom changes that live as marked edits inside upstream files
+(not folders here): MYR/BDT currencies (`src/lib/currency.ts`),
+dependency security update (`package.json`), deploy workflow
+(`.github/workflows/deploy-migrations.yml`), tsconfig test exclude.
+See the registry in `CUSTOM-FEATURES.md`.
+
+## Adding a new feature here
+
+1. One folder per feature: `src/features/<feature-name>/` with logic,
+   components, hooks, and a `README.md` (how it works, how to test).
+2. Thin page route: `src/app/(dashboard)/<feature-name>/page.tsx`
+   importing from the feature folder.
+3. Custom files get a `// [CUSTOM — Angkon's fork]` header comment.
+4. Register it in the index above + `CUSTOM-FEATURES.md` registry.
+5. Branch `feature/<name>` -> PR -> Hostinger preview (dummy data
+   only, preview shares the live DB) -> merge to `main` = deploy.

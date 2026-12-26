@@ -3,3 +3,177 @@
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 <!-- END:nextjs-agent-rules -->
+
+# Angkon's wacrm fork — read this first (humans and AI tools)
+
+This repo, **angkonislam/wacrm**, is a fork of the open-source
+[ArnasDon/wacrm](https://github.com/ArnasDon/wacrm) (MIT license): a
+self-hostable WhatsApp CRM built on Next.js + Supabase — shared inbox,
+contacts, sales pipelines, broadcasts, no-code automations.
+
+**Almost everything here is upstream code.** Angkon's own changes are
+small, deliberate, and marked. This file tells you exactly which parts
+are custom so any person or AI tool can work here safely without
+guessing.
+
+## How to tell upstream from custom at a glance
+
+| Signal | Meaning |
+|---|---|
+| File under `src/features/` | 100% custom (Angkon's own feature code) |
+| Comment starting `// [CUSTOM — Angkon's fork]` | Whole file is custom-added |
+| Comment starting `// [CUSTOM EDIT]` | Upstream file; only the marked spot was changed |
+| `CUSTOM-FEATURES.md`, this section of `AGENTS.md` | Custom documentation / registry |
+| Everything else | Upstream wacrm — treat as read-only unless a change is truly unavoidable, then mark it and log it |
+
+The full registry of every custom change (feature, date, files, how it
+works, how to test) is in **[CUSTOM-FEATURES.md](CUSTOM-FEATURES.md)**.
+Per-feature explanations live in `src/features/<feature>/README.md`.
+When in doubt, `git log` shows it: upstream history ends at the fork
+point; every commit after that is Angkon's.
+
+## Custom changes so far (summary — details in CUSTOM-FEATURES.md)
+
+1. **Deploy/setup (2026-12-25)** — `.github/workflows/deploy-migrations.yml`
+   (auto-apply Supabase migrations on merge to `main`), `tsconfig.json`
+   excludes test files from production typecheck, fork guides.
+2. **Manual-select broadcast (2026-12-25)** — pick individual contacts
+   with checkboxes for a broadcast, from the wizard ("Pick Contacts")
+   or the Contacts page ("Message selected"). See
+   `src/features/manual-select-broadcast/README.md`.
+3. **MYR + BDT currencies (2026-12-25)** — Malaysian Ringgit (RM) and
+   Bangladeshi Taka (৳) added to the currency picker.
+4. **Dependency security update (2026-12-26)** — packages updated after
+   a Hostinger vulnerability scan (Next.js, React, etc.).
+
+## Architecture in brief
+
+- **App:** Next.js (App Router) + React + TypeScript, Tailwind,
+  next-intl (locales: en, ko, pt, es — keep all four in parity).
+- **Database/Auth:** Supabase (Postgres + Row Level Security).
+  Migrations in `supabase/migrations/`, numbered, applied in order.
+- **WhatsApp:** official WhatsApp Cloud API (Meta). One WhatsApp
+  number per account/dashboard. Roles: owner / admin / agent / viewer.
+- **Hosting:** Hostinger (managed Node.js). `main` branch auto-deploys
+  to the live site: https://snappy-pink-ant-12.hostingersite.com
+  Every Pull Request gets a Hostinger preview URL.
+- **Database deploys:** merging to `main` runs
+  `.github/workflows/deploy-migrations.yml`, which applies any new
+  migrations to the production Supabase project (Singapore region,
+  free plan) automatically. No manual SQL step.
+- ⚠️ **PR previews share the LIVE Supabase database.** Never test
+  destructive data changes, real message sends, or deletes from a
+  preview. Use dummy contacts only.
+
+## Golden rules (do not break these)
+
+1. **`main` = live.** Never experiment directly on `main`. Every change:
+   branch `feature/<name>` → Pull Request → check Hostinger preview →
+   merge. Merging is the deploy.
+2. **Custom code goes in `src/features/<feature-name>/`** (logic,
+   components, hooks) with a thin page route in
+   `src/app/(dashboard)/<feature-name>/page.tsx` importing from it.
+   Reuse `src/components/ui/`, `src/lib/supabase/`, `src/types/`.
+3. **Avoid editing upstream core files.** If unavoidable, make the
+   smallest possible edit, add a `// [CUSTOM EDIT]` comment at the
+   spot, and log the file in CUSTOM-FEATURES.md (core-edits table +
+   feature registry). New custom files get a
+   `// [CUSTOM — Angkon's fork]` header comment.
+4. **Database change = ONE new migration file** with the next number
+   (e.g. `supabase/migrations/073_orders.sql`), tables + RLS policies
+   following existing migrations as the pattern. Never edit an old
+   migration. It applies automatically on merge to `main`.
+5. **Secrets never go in code or docs.** They live only in Hostinger
+   Environment Variables and GitHub Actions secrets. Never commit
+   `.env.local` or any key value. This repo is public.
+6. **i18n parity:** any new UI string goes into all four files
+   `messages/en.json`, `messages/ko.json`, `messages/pt.json`,
+   `messages/es.json` (a test enforces parity).
+7. **Verify before merging:** `npm run lint`, `npm run typecheck`,
+   targeted tests for what you touched, `npm run build` — all must
+   pass (see Known issues about the full test suite).
+
+## Adding a feature, step by step
+
+Example: an Orders feature.
+
+1. Branch: `feature/orders`
+2. Migration if needed: `supabase/migrations/<next-number>_orders.sql`
+3. Logic/components: `src/features/orders/` (+ a `README.md` in that
+   folder explaining how it works and how to test it)
+4. Page: `src/app/(dashboard)/orders/page.tsx` (thin wrapper)
+5. Sidebar link only if needed — smallest edit, `[CUSTOM EDIT]`
+   marker, logged in CUSTOM-FEATURES.md
+6. Register the feature in CUSTOM-FEATURES.md (registry table) and
+   `src/features/README.md` (index)
+7. Open PR, test on the Hostinger preview URL (dummy data only —
+   preview shares the live DB), merge. Site + database update
+   themselves.
+
+## Taking upstream updates (syncing the fork)
+
+About once a month: GitHub repo → **Sync fork** → Update branch.
+If conflicts appear:
+
+- Prefer **upstream** everywhere EXCEPT: `src/features/`,
+  `CUSTOM-FEATURES.md`, this fork section of `AGENTS.md`,
+  `.github/workflows/deploy-migrations.yml`, and the logged core edits
+  in CUSTOM-FEATURES.md — there, keep Angkon's version and re-apply
+  the small marked edits on top of the new upstream code.
+- After syncing, check the GitHub Actions tab: new upstream migrations
+  apply automatically. Then open the live site and confirm it loads,
+  and spot-check the custom features (manual-select picker, MYR/BDT
+  in Settings → Default currency).
+- Full checklist: CUSTOM-FEATURES.md → "Upstream-sync checklist".
+
+## Environment variables (names only — values live in Hostinger/GitHub)
+
+Set in Hostinger Environment Variables for the live site (and previews):
+
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
+  `SUPABASE_SERVICE_ROLE_KEY` — Supabase connection
+- `ENCRYPTION_KEY` — encrypts stored WhatsApp/Meta tokens
+- `NEXT_PUBLIC_SITE_URL` — public site URL
+- `NEXT_PUBLIC_APP_LOCALE` — default UI locale
+- `META_APP_SECRET` — only needed once WhatsApp/Meta is connected
+  (not set yet)
+
+GitHub Actions secrets (used by the migrations workflow):
+`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID`.
+Note: the Supabase access token used by GitHub Actions expires
+periodically and must be renewed in Supabase → Account → Access
+Tokens, then updated in GitHub repo Settings → Secrets, or automatic
+migrations stop. (Current token renewal due: March 2027.)
+
+Other optional env vars exist in upstream code (AI provider, cron,
+invite hosts, etc.) — search `process.env.` in `src/` for the list.
+
+## Known issues / current state
+
+- **Upstream test suite is broken upstream** (pre-existing, not caused
+  by this fork): `npm run test` has ~177 failures, and the CI "Test"
+  step fails on `main` too. Lint, typecheck, build, and targeted
+  tests for custom code pass. Judge your change by: lint + typecheck
+  + targeted tests + build, and no NEW test failures vs the baseline.
+- **WhatsApp/Meta is not connected yet.** No real number, no approved
+  message templates. Broadcast sending therefore cannot be fully
+  tested end-to-end; the wizard stops at the template step. Test
+  audience selection with dummy contacts instead.
+- **One WhatsApp number per account.** More numbers need separate
+  accounts/deployments.
+- **Supabase free plan has no automatic backups.** Before real client
+  production use, add a backup plan.
+- `eslint-plugin-react-hooks` is pinned to 7.0.1 via `overrides` in
+  `package.json` (7.1.1 introduces lint errors on upstream code).
+  Don't unpin without checking lint.
+
+## Where things live
+
+| Thing | Where |
+|---|---|
+| Live site | https://snappy-pink-ant-12.hostingersite.com (Hostinger, deploys from `main`) |
+| PR previews | Hostinger preview URL on each Pull Request (shares live DB!) |
+| Database | Supabase project (Singapore region, free plan) |
+| Migrations | `supabase/migrations/` → auto-applied by `.github/workflows/deploy-migrations.yml` on merge to `main` |
+| Custom features | `src/features/` + registry in `CUSTOM-FEATURES.md` |
+| Upstream | https://github.com/ArnasDon/wacrm (MIT) |
