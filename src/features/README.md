@@ -29,6 +29,7 @@ change with files, how it works, and how to test.
 | [backup-export](backup-export/README.md) | One-click full JSON backup + CSV exports + safe import/restore + weekly reminder — Supabase free plan has no auto backup (roadmap #9) | [backup-export/README.md](backup-export/README.md) |
 | [facebook-channel](facebook-channel/README.md) | Facebook Page Messenger inbox + comment-to-DM keyword automation, channel-agnostic tables for IG/Website/TikTok (Phase 2 #1) | [facebook-channel/README.md](facebook-channel/README.md) |
 | [instagram-channel](instagram-channel/README.md) | Instagram DM/story/comment inbox + comment-to-DM per post/Reel, IG contacts (Phase 2 #2) | [instagram-channel/README.md](instagram-channel/README.md) |
+| [tiktok-channel](tiktok-channel/README.md) | TikTok DM inbox + DM keyword auto-reply, TikTok contacts; NO comment-to-DM, approval-gated (Phase 2 #4) | [tiktok-channel/README.md](tiktok-channel/README.md) |
 
 Small custom changes that live as marked edits inside upstream files
 (not folders here): MYR/BDT currencies (`src/lib/currency.ts`),

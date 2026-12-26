@@ -28,6 +28,7 @@ const pageTitles: Record<string, string> = {
   "/products": "products",
   "/facebook": "facebook", // [CUSTOM EDIT] Facebook channel (Phase 2 #1)
   "/instagram": "instagram", // [CUSTOM EDIT] Instagram channel (Phase 2 #2)
+  "/tiktok": "tiktok", // [CUSTOM EDIT] TikTok channel (Phase 2 #4)
   "/pipelines": "pipelines",
   "/broadcasts": "broadcasts",
   "/automations": "automations",

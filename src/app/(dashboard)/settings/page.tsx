@@ -27,6 +27,8 @@ import { BackupSettingsPanel } from '@/features/backup-export/settings-panel';
 import { FacebookSettingsPanel } from '@/features/facebook-channel/settings-panel';
 // [CUSTOM EDIT] Instagram channel (Phase 2 #2)
 import { InstagramSettingsPanel } from '@/features/instagram-channel/settings-panel';
+// [CUSTOM EDIT] TikTok channel (Phase 2 #4)
+import { TikTokSettingsPanel } from '@/features/tiktok-channel/settings-panel';
 import {
   resolveSection,
   type SettingsSection,
@@ -99,6 +101,8 @@ function SettingsPageInner() {
     facebook: <FacebookSettingsPanel />,
     // [CUSTOM EDIT] Instagram channel (Phase 2 #2)
     instagram: <InstagramSettingsPanel />,
+    // [CUSTOM EDIT] TikTok channel (Phase 2 #4)
+    tiktok: <TikTokSettingsPanel />,
   };
 
   return (
