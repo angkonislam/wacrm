@@ -8,6 +8,7 @@ import {
   PlugZap,
   Shield,
   ShoppingCart, // [CUSTOM EDIT] WooCommerce Sync (roadmap #2)
+  DatabaseBackup, // [CUSTOM EDIT] Backup / Export (roadmap #9)
   Tags,
   User,
   UsersRound,
@@ -37,6 +38,7 @@ export const SETTINGS_SECTIONS = [
   'members',
   'api',
   'woocommerce', // [CUSTOM EDIT] WooCommerce Sync (roadmap #2)
+  'backup', // [CUSTOM EDIT] Backup / Export (roadmap #9)
 ] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
@@ -66,6 +68,8 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   api: { id: 'api', label: 'API keys', icon: KeyRound, group: 'workspace' },
   // [CUSTOM EDIT] WooCommerce Sync (roadmap #2)
   woocommerce: { id: 'woocommerce', label: 'WooCommerce', icon: ShoppingCart, group: 'workspace' },
+  // [CUSTOM EDIT] Backup / Export (roadmap #9)
+  backup: { id: 'backup', label: 'Backup', icon: DatabaseBackup, group: 'workspace' },
 };
 
 export const RAIL_GROUPS: { label: string | null; group: SectionMeta['group'] }[] = [

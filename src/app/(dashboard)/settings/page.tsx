@@ -21,6 +21,8 @@ import { MembersTab } from '@/components/settings/members-tab';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
 // [CUSTOM EDIT] WooCommerce Sync (roadmap #2)
 import { WooCommerceSettingsPanel } from '@/features/woocommerce-sync/settings-panel';
+// [CUSTOM EDIT] Backup / Export (roadmap #9)
+import { BackupSettingsPanel } from '@/features/backup-export/settings-panel';
 import {
   resolveSection,
   type SettingsSection,
@@ -87,6 +89,8 @@ function SettingsPageInner() {
     api: <ApiKeysSettings />,
     // [CUSTOM EDIT] WooCommerce Sync (roadmap #2)
     woocommerce: <WooCommerceSettingsPanel />,
+    // [CUSTOM EDIT] Backup / Export (roadmap #9)
+    backup: <BackupSettingsPanel />,
   };
 
   return (

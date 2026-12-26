@@ -57,7 +57,8 @@ point; every commit after that is Angkon's.
    Roadmap approved 2026-12-26, one by one: #1 order management,
    #2 WooCommerce sync, #3 courier tracking, #4 payment status,
    #5 Bangla UI, #6 opt-in/opt-out, #7 product catalog,
-   #8 customer history, #9 backup/export. Each is its own
+   #8 customer history, #9 backup/export — **all nine done
+   2026-12-26**. Each was its own
    branch/PR/merge-approval cycle.
 7. **WooCommerce Sync (2026-12-26, roadmap #2)** — signed
    order.created/order.updated webhooks sync store orders into
@@ -103,6 +104,16 @@ point; every commit after that is Angkon's.
     repeat-rate + top-5-per-currency stats, Order again prefill.
     Money always per currency (MYR/BDT never mixed). See
     `src/features/customer-history/README.md`.
+14. **Backup / Export (2026-12-26, roadmap #9 — roadmap complete ✅)** —
+    Settings → Backup (owner/admin): one-click full JSON backup
+    (contacts+opt-in, orders+items, payments, products, tags,
+    templates, broadcasts, automations; secrets NEVER exported),
+    CSV downloads (Excel/Bangla BOM), import/restore with dry-run
+    preview + dedupe (phone/SKU/external id; never deletes or
+    overwrites), weekly reminder via migration 081 last-export
+    stamp. Supabase free plan has no automatic backups — this is
+    the safety net; weekly routine + Supabase Pro option in
+    `src/features/backup-export/README.md`.
 
 ## Architecture in brief
 

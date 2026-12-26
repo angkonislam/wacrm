@@ -3404,5 +3404,38 @@
       "metaApiStatus": "Meta API সমস্যা: {status}",
       "syncFailed": "Template sync করা যায়নি"
     }
+  },
+  "Backup": {
+    "title": "Backup / Export",
+    "desc": "আপনার safety net: এক click-এ CRM-এর সব data download করুন। Free database plan-এ automatic backup নেই, তাই সপ্তাহে একবার copy নিরাপদ জায়গায় রাখুন।",
+    "adminOnly": "শুধু owner/admin data export/import করতে পারবেন।",
+    "loadFailed": "Backup status load করা যায়নি",
+    "lastExport": "শেষ export",
+    "never": "কখনো না",
+    "dueBadge": "Backup দরকার",
+    "dueWarning": "শেষ ৭ দিনে কোনো backup নেওয়া হয়নি। এখনই full backup download করে নিরাপদ জায়গায় রাখুন (Google Drive / PC)।",
+    "pendingNote": "Backup reminder merge-এর পর চালু হবে; export এখনই কাজ করবে।",
+    "fullTitle": "Full backup (JSON)",
+    "fullDesc": "Contacts (opt-in সহ), orders + items, payments, products, tags, templates, broadcasts আর automations। Secret (WhatsApp token, WooCommerce secret, API key) কখনোই থাকবে না।",
+    "downloadFull": "Full backup download করুন",
+    "csvTitle": "CSV download (Excel)",
+    "csv_contacts": "Contacts CSV",
+    "csv_orders": "Orders CSV",
+    "csv_products": "Products CSV",
+    "csv_payments": "Payments CSV",
+    "downloaded": "Backup download হয়েছে — নিরাপদ জায়গায় রাখুন",
+    "downloadFailed": "Download হয়নি, আবার চেষ্টা করুন",
+    "importTitle": "Import / restore",
+    "importDesc": "Full backup JSON, অথবা এখানকার contacts/products/orders CSV upload করুন। আগে preview দেখবেন। Import শুধু missing row যোগ করে — কখনো delete বা overwrite করে না।",
+    "importButton": "Import-এর file বাছাই করুন",
+    "importInvalid": "এই file-টা এই CRM-এর valid backup/CSV নয়",
+    "importSummary": "{contacts} contacts, {products} products, {orders} orders যোগ হবে। {skipped} আগেই আছে, skip হবে।",
+    "importConfirmTitle": "এই file import করবেন?",
+    "importConfirmDesc": "আগের data অক্ষত থাকবে; শুধু missing row যোগ হবে।",
+    "importConfirm": "হ্যাঁ, import করুন",
+    "importDone": "Import শেষ",
+    "importFailed": "Import হয়নি — কিছু delete হয়নি, আবার চেষ্টা করা নিরাপদ",
+    "cancel": "বাতিল",
+    "routine": "নিয়ম: সপ্তাহে একবার full backup download করে শেষ কয়েকটা copy রেখে দিন। Automatic daily backup চাইলে Supabase Pro paid option আছে।"
   }
 }
