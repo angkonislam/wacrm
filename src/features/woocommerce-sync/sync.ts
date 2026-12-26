@@ -13,6 +13,16 @@ import {
   shouldApplyWooUpdate,
   type MappedWooOrder,
 } from "./logic";
+// [CUSTOM EDIT] Payment Status (roadmap #4): ledger reconcile —
+// Woo updates must never clobber manual payment entries.
+import {
+  amountDue,
+  derivePaidAt,
+  isMissingPaymentsTable,
+  netPaid,
+  reconcileWooPayment,
+  type OrderPayment,
+} from "@/features/payment-status/logic";
 
 export interface WooSyncResult {
   orderId: string;
@@ -94,10 +104,23 @@ async function upsertContact(
   return data.id as string;
 }
 
+// [CUSTOM EDIT] Payment Status (roadmap #4): payment fields are
+// decided by the ledger reconcile, not copied blindly from Woo.
+interface PaymentPlan {
+  paymentStatus: string;
+  codAmount: number;
+  /** Net collected after the planned auto entry; null pre-merge
+   *  (migration 078 pending — amount_paid column may not exist). */
+  amountPaid: number | null;
+  paidAt: string | null;
+  entry: { kind: "payment" | "refund"; amount: number } | null;
+}
+
 function orderRow(
   accountId: string,
   contactId: string | null,
   mapped: MappedWooOrder,
+  plan: PaymentPlan,
 ): Record<string, unknown> {
   return {
     account_id: accountId,
@@ -112,14 +135,129 @@ function orderRow(
     delivery_charge: mapped.delivery_charge,
     discount: mapped.discount,
     total: mapped.total,
-    cod_amount: mapped.cod_amount,
+    cod_amount: plan.codAmount,
     payment_method: mapped.payment_method,
-    payment_status: mapped.payment_status,
+    payment_status: plan.paymentStatus,
+    // [CUSTOM EDIT] Payment Status (roadmap #4) cache columns,
+    // only once migration 078 exists.
+    ...(plan.amountPaid !== null
+      ? { amount_paid: plan.amountPaid, paid_at: plan.paidAt }
+      : {}),
     customer_name: mapped.customer_name,
     customer_phone: mapped.customer_phone,
     customer_address: mapped.customer_address,
     note: mapped.note,
   };
+}
+
+
+// [CUSTOM EDIT] Payment Status (roadmap #4) helpers.
+
+/** Ledger entries for an order, or null when migration 078 has not
+ *  applied yet (pre-merge) — sync then behaves exactly as before. */
+async function loadLedger(
+  db: SupabaseClient,
+  accountId: string,
+  orderId: string | null,
+): Promise<OrderPayment[] | null> {
+  let query = db
+    .from("order_payments")
+    .select("*")
+    .eq("account_id", accountId)
+    .limit(orderId ? 1000 : 1);
+  if (orderId) query = query.eq("order_id", orderId);
+  const { data, error } = await query;
+  if (error) {
+    if (isMissingPaymentsTable(error)) return null;
+    throw error;
+  }
+  if (!orderId) return []; // existence probe for a brand-new order
+  return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+    ...(row as unknown as OrderPayment),
+    amount: Number(row.amount) || 0,
+  }));
+}
+
+function planPayment(
+  mapped: MappedWooOrder,
+  entries: OrderPayment[] | null,
+): PaymentPlan {
+  if (entries === null) {
+    return {
+      paymentStatus: mapped.payment_status,
+      codAmount: mapped.cod_amount,
+      amountPaid: null,
+      paidAt: null,
+      entry: null,
+    };
+  }
+  const decision = reconcileWooPayment({
+    wooStatus: mapped.payment_status,
+    total: mapped.total,
+    entries,
+  });
+  const entry =
+    decision.action === "none"
+      ? null
+      : {
+          kind:
+            decision.action === "create_payment"
+              ? ("payment" as const)
+              : ("refund" as const),
+          amount: decision.amount,
+        };
+  const after = entry
+    ? [
+        ...entries,
+        {
+          ...entry,
+          paid_at: mapped.paid_at ?? new Date().toISOString(),
+        } as OrderPayment,
+      ]
+    : entries;
+  const net = Math.max(0, netPaid(after));
+  return {
+    paymentStatus: decision.status,
+    // With money in the ledger, COD still to collect is what's due;
+    // without entries, keep Woo's mapped COD amount.
+    codAmount:
+      entries.length || entry
+        ? mapped.payment_method === "cod"
+          ? amountDue(mapped.total, net)
+          : 0
+        : mapped.cod_amount,
+    amountPaid: net,
+    paidAt: derivePaidAt(
+      { total: mapped.total, payment_status: decision.status },
+      after,
+    ),
+    entry,
+  };
+}
+
+/** Insert the planned auto entry (idempotent by reconcile design:
+ *  a replay finds the ledger already settled and plans nothing). */
+async function applyPaymentPlan(
+  db: SupabaseClient,
+  accountId: string,
+  orderId: string,
+  mapped: MappedWooOrder,
+  plan: PaymentPlan,
+): Promise<void> {
+  if (!plan.entry) return;
+  const { error } = await db.from("order_payments").insert({
+    account_id: accountId,
+    order_id: orderId,
+    kind: plan.entry.kind,
+    amount: plan.entry.amount,
+    method: mapped.payment_method,
+    reference: `WooCommerce order #${mapped.external_number}`,
+    source: "woocommerce",
+    paid_at: mapped.paid_at ?? new Date().toISOString(),
+  });
+  // Pre-merge race: table vanished between probe and insert — the
+  // order itself synced fine; the next Woo update reconciles.
+  if (error && !isMissingPaymentsTable(error)) throw error;
 }
 
 async function replaceItems(
@@ -173,19 +311,29 @@ export async function syncWooOrder(
     ) {
       return { orderId: existing.id as string, created: false, skippedStale: true };
     }
+    // [CUSTOM EDIT] Payment Status (roadmap #4)
+    const plan = planPayment(
+      mapped,
+      await loadLedger(db, accountId, existing.id as string),
+    );
     const { error } = await db
       .from("orders")
-      .update(orderRow(accountId, contactId, mapped))
+      .update(orderRow(accountId, contactId, mapped, plan))
       .eq("id", existing.id)
       .eq("account_id", accountId);
     if (error) throw error;
+    await applyPaymentPlan(db, accountId, existing.id as string, mapped, plan);
     await replaceItems(db, existing.id as string, mapped);
     return { orderId: existing.id as string, created: false, skippedStale: false };
   }
 
+  // [CUSTOM EDIT] Payment Status (roadmap #4): probe ledger
+  // existence so pre-merge inserts never touch amount_paid.
+  const newPlan = planPayment(mapped, await loadLedger(db, accountId, null));
+
   const { data: inserted, error } = await db
     .from("orders")
-    .insert(orderRow(accountId, contactId, mapped))
+    .insert(orderRow(accountId, contactId, mapped, newPlan))
     .select("id")
     .single();
 
@@ -201,16 +349,25 @@ export async function syncWooOrder(
       .eq("external_id", mapped.external_id)
       .maybeSingle();
     if (!raced) throw error ?? new Error("WooCommerce order insert failed");
+    // [CUSTOM EDIT] Payment Status (roadmap #4): re-plan against
+    // the raced row's real ledger before updating.
+    const racedPlan = planPayment(
+      mapped,
+      await loadLedger(db, accountId, raced.id as string),
+    );
     const { error: updateError } = await db
       .from("orders")
-      .update(orderRow(accountId, contactId, mapped))
+      .update(orderRow(accountId, contactId, mapped, racedPlan))
       .eq("id", raced.id)
       .eq("account_id", accountId);
     if (updateError) throw updateError;
+    await applyPaymentPlan(db, accountId, raced.id as string, mapped, racedPlan);
     await replaceItems(db, raced.id as string, mapped);
     return { orderId: raced.id as string, created: false, skippedStale: false };
   }
 
+  // [CUSTOM EDIT] Payment Status (roadmap #4)
+  await applyPaymentPlan(db, accountId, inserted.id as string, mapped, newPlan);
   await replaceItems(db, inserted.id as string, mapped);
   return { orderId: inserted.id as string, created: true, skippedStale: false };
 }

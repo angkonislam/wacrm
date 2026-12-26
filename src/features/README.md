@@ -18,6 +18,7 @@ change with files, how it works, and how to test.
 | [order-management](order-management/README.md) | Orders next to the customer: items, totals, COD, payment status, pending→delivered flow (roadmap #1) | [order-management/README.md](order-management/README.md) |
 | [woocommerce-sync](woocommerce-sync/README.md) | WooCommerce store orders sync into CRM Orders via signed webhooks (roadmap #2) | [woocommerce-sync/README.md](woocommerce-sync/README.md) |
 | [courier-tracking](courier-tracking/README.md) | Courier + tracking number/link on orders, in-transit/overdue views, copy-ready customer message — MY + BD presets (roadmap #3) | [courier-tracking/README.md](courier-tracking/README.md) |
+| [payment-status](payment-status/README.md) | Payment ledger: partial/advance, COD collection, refunds, per-currency totals/summary, Woo reconcile (roadmap #4) | [payment-status/README.md](payment-status/README.md) |
 | [manual-select-broadcast](manual-select-broadcast/README.md) | Pick individual contacts by checkbox (wizard "Pick Contacts" or Contacts page "Message selected") and broadcast to exactly them | [manual-select-broadcast/README.md](manual-select-broadcast/README.md) |
 
 Small custom changes that live as marked edits inside upstream files

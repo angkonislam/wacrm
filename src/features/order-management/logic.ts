@@ -83,6 +83,11 @@ export interface Order {
   tracking_url?: string | null;
   shipped_at?: string | null;
   delivered_at?: string | null;
+  // [CUSTOM EDIT] Payment Status (roadmap #4, migration 078) —
+  // cache derived from the order_payments ledger; optional until
+  // the migration applies (pre-merge rows).
+  amount_paid?: number;
+  paid_at?: string | null;
   created_at: string;
   updated_at: string;
   items?: OrderItem[];

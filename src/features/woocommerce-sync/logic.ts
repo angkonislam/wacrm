@@ -40,6 +40,9 @@ export interface MappedWooOrder {
   cod_amount: number;
   payment_method: PaymentMethod;
   payment_status: PaymentStatus;
+  // [CUSTOM EDIT] Payment Status (roadmap #4): store paid date, used
+  // as paid_at for the auto ledger entry on reconcile.
+  paid_at: string | null;
   customer_name: string | null;
   customer_phone: string | null;
   customer_email: string | null;
@@ -212,6 +215,16 @@ export function mapWooOrder(
       ).toISOString()
     : null;
 
+  // [CUSTOM EDIT] Payment Status (roadmap #4)
+  const paidRaw = str(p.date_paid_gmt) || str(p.date_paid);
+  const paidIso = paidRaw
+    ? new Date(
+        paidRaw.endsWith("Z") || paidRaw.includes("+")
+          ? paidRaw
+          : `${paidRaw}Z`,
+      ).toISOString()
+    : null;
+
   return {
     external_id: externalId,
     external_number: externalNumber,
@@ -231,6 +244,7 @@ export function mapWooOrder(
       method === "cod" && paymentStatus === "unpaid" ? safeTotal : 0,
     payment_method: method,
     payment_status: paymentStatus,
+    paid_at: paidIso && !Number.isNaN(Date.parse(paidIso)) ? paidIso : null,
     customer_name: name || null,
     customer_phone: phone || null,
     customer_email: str(billing.email) || null,

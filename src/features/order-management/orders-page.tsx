@@ -20,6 +20,7 @@ import {
   ShoppingBag,
   Trash2,
   Truck,
+  Wallet,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -92,6 +93,25 @@ import {
   isOverdue,
   trackingMessage,
 } from "../courier-tracking/logic";
+// [CUSTOM EDIT] Payment Status (roadmap #4)
+import {
+  PAYMENT_FILTERS,
+  amountDue,
+  codCollectAmount,
+  derivePaidAt,
+  derivePaymentStatus,
+  effectivePaid,
+  isMissingPaymentsTable,
+  matchesPaymentFilter,
+  paymentBadge,
+  summarizePayments,
+  totalsByCurrency,
+  validatePayment,
+  type OrderPayment,
+  type PaymentBadge,
+  type PaymentFilter,
+  type PaymentKind,
+} from "../payment-status/logic";
 
 interface ContactOption {
   id: string;
@@ -108,6 +128,28 @@ const STATUS_CLASSES: Record<OrderStatus, string> = {
   returned: "bg-orange-500/15 text-orange-700 dark:text-orange-400",
 };
 
+// [CUSTOM EDIT] Payment Status (roadmap #4)
+const PAYMENT_BADGE_CLASSES: Record<PaymentBadge, string> = {
+  unpaid: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+  partial: "bg-sky-500/15 text-sky-700 dark:text-sky-400",
+  paid: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+  refunded: "bg-orange-500/15 text-orange-700 dark:text-orange-400",
+  cod_due: "bg-rose-500/15 text-rose-700 dark:text-rose-400",
+};
+
+function coercePayment(row: Record<string, unknown>): OrderPayment {
+  return {
+    ...(row as unknown as OrderPayment),
+    amount: Number(row.amount) || 0,
+  };
+}
+
+function todayInput(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 function coerceOrder(row: Record<string, unknown>): Order {
   const num = (v: unknown) => Number(v) || 0;
   const order = row as unknown as Order;
@@ -118,6 +160,8 @@ function coerceOrder(row: Record<string, unknown>): Order {
     discount: num(row.discount),
     total: num(row.total),
     cod_amount: num(row.cod_amount),
+    // [CUSTOM EDIT] Payment Status (roadmap #4)
+    amount_paid: num(row.amount_paid),
     items: ((row.items as Record<string, unknown>[] | undefined) ?? []).map(
       (i) => ({
         ...(i as unknown as OrderItem),
@@ -140,6 +184,8 @@ export function OrdersPage() {
   const t = useTranslations("Orders");
   // [CUSTOM EDIT] Courier Tracking (roadmap #3)
   const tc = useTranslations("Courier");
+  // [CUSTOM EDIT] Payment Status (roadmap #4)
+  const tp = useTranslations("Payment");
   const locale = useLocale();
   const searchParams = useSearchParams();
   const { accountId, user, defaultCurrency } = useAuth();
@@ -155,6 +201,17 @@ export function OrdersPage() {
     OrderStatus | "all" | "in-transit"
   >("all");
   const [courierPending, setCourierPending] = useState(false);
+  // [CUSTOM EDIT] Payment Status (roadmap #4)
+  const [payments, setPayments] = useState<OrderPayment[]>([]);
+  const [paymentPending, setPaymentPending] = useState(false);
+  const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>("all");
+  const [payKind, setPayKind] = useState<PaymentKind>("payment");
+  const [payAmount, setPayAmount] = useState(0);
+  const [payMethod, setPayMethod] = useState<PaymentMethod>("cod");
+  const [payReference, setPayReference] = useState("");
+  const [payDate, setPayDate] = useState(todayInput());
+  const [payNote, setPayNote] = useState("");
+  const [paySaving, setPaySaving] = useState(false);
   const [courierName, setCourierName] = useState("");
   const [trackingNumber, setTrackingNumber] = useState("");
   const [trackingUrl, setTrackingUrl] = useState("");
@@ -192,7 +249,7 @@ export function OrdersPage() {
     if (!accountId) return;
     setLoading(true);
     const supabase = createClient();
-    const [ordersRes, contactsRes] = await Promise.all([
+    const [ordersRes, contactsRes, paymentsRes] = await Promise.all([
       supabase
         .from("orders")
         .select("*, items:order_items(*)")
@@ -205,6 +262,13 @@ export function OrdersPage() {
         .eq("account_id", accountId)
         .order("name", { ascending: true })
         .limit(1000),
+      // [CUSTOM EDIT] Payment Status (roadmap #4): the ledger.
+      supabase
+        .from("order_payments")
+        .select("*")
+        .eq("account_id", accountId)
+        .order("paid_at", { ascending: false })
+        .limit(2000),
     ]);
     if (ordersRes.error) {
       if (isMissingOrdersTable(ordersRes.error)) {
@@ -221,6 +285,20 @@ export function OrdersPage() {
     // mean migration 077 has not applied yet (preview/deploy window).
     setCourierPending(rows.length > 0 && !("courier_name" in rows[0]));
     setOrders(rows.map(coerceOrder));
+    // [CUSTOM EDIT] Payment Status: missing table = migration 078
+    // pending (preview/deploy window) — Orders keeps working with
+    // legacy payment_status badges.
+    if (paymentsRes.error) {
+      setPaymentPending(isMissingPaymentsTable(paymentsRes.error));
+      setPayments([]);
+    } else {
+      setPaymentPending(false);
+      setPayments(
+        ((paymentsRes.data ?? []) as Record<string, unknown>[]).map(
+          coercePayment,
+        ),
+      );
+    }
     setContacts((contactsRes.data ?? []) as ContactOption[]);
     setLoading(false);
   }, [accountId, t]);
@@ -247,6 +325,16 @@ export function OrdersPage() {
     setCourierName(selected?.courier_name ?? "");
     setTrackingNumber(selected?.tracking_number ?? "");
     setTrackingUrl(selected?.tracking_url ?? "");
+    // [CUSTOM EDIT] Payment Status: reset the record form per order.
+    setPayKind("payment");
+    setPayMethod(selected?.payment_method ?? "cod");
+    setPayReference("");
+    setPayNote("");
+    setPayDate(todayInput());
+    if (selected) {
+      const entries = payments.filter((e) => e.order_id === selected.id);
+      setPayAmount(amountDue(selected.total, effectivePaid(selected, entries)));
+    }
   }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const counts = useMemo(() => {
@@ -262,12 +350,47 @@ export function OrdersPage() {
     [orders],
   );
 
+  // [CUSTOM EDIT] Payment Status (roadmap #4) derived data.
+  const entriesByOrder = useMemo(() => {
+    const map = new Map<string, OrderPayment[]>();
+    for (const e of payments) {
+      const list = map.get(e.order_id) ?? [];
+      list.push(e);
+      map.set(e.order_id, list);
+    }
+    return map;
+  }, [payments]);
+
+  const paymentCounts = useMemo(() => {
+    const map = new Map<PaymentFilter, number>();
+    for (const f of PAYMENT_FILTERS) {
+      map.set(
+        f,
+        orders.filter((o) =>
+          matchesPaymentFilter(o, entriesByOrder.get(o.id) ?? [], f),
+        ).length,
+      );
+    }
+    return map;
+  }, [orders, entriesByOrder]);
+
+  const paymentSummary = useMemo(
+    () => summarizePayments(orders, payments),
+    [orders, payments],
+  );
+
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     return orders.filter((o) => {
       if (statusFilter === "in-transit") {
         if (!isInTransit(o)) return false;
       } else if (statusFilter !== "all" && o.status !== statusFilter) {
+        return false;
+      }
+      // [CUSTOM EDIT] Payment Status filter chips.
+      if (
+        !matchesPaymentFilter(o, entriesByOrder.get(o.id) ?? [], paymentFilter)
+      ) {
         return false;
       }
       if (!q) return true;
@@ -282,7 +405,13 @@ export function OrdersPage() {
         .toLowerCase()
         .includes(q);
     });
-  }, [orders, search, statusFilter]);
+  }, [orders, search, statusFilter, paymentFilter, entriesByOrder]);
+
+  // [CUSTOM EDIT] Payment Status: totals bar for the filtered view.
+  const visibleTotals = useMemo(
+    () => totalsByCurrency(visible, entriesByOrder),
+    [visible, entriesByOrder],
+  );
 
   function resetForm() {
     setContactId("");
@@ -384,6 +513,38 @@ export function OrdersPage() {
         await supabase.from("orders").delete().eq("id", order.id);
         throw itemsError;
       }
+      // [CUSTOM EDIT] Payment Status: an order created as "paid"
+      // gets its opening ledger entry so the ledger stays truth.
+      if (
+        paymentStatus === "paid" &&
+        !paymentPending &&
+        finalTotals.total > 0
+      ) {
+        const { error: payError } = await supabase
+          .from("order_payments")
+          .insert({
+            account_id: accountId,
+            order_id: order.id,
+            kind: "payment",
+            amount: finalTotals.total,
+            method: paymentMethod,
+            source: "manual",
+            paid_at: new Date().toISOString(),
+            created_by: user.id,
+          });
+        if (payError) {
+          if (isMissingPaymentsTable(payError)) setPaymentPending(true);
+          else toast.error(tp("saveFailed"));
+        } else {
+          await supabase
+            .from("orders")
+            .update({
+              amount_paid: finalTotals.total,
+              paid_at: new Date().toISOString(),
+            })
+            .eq("id", order.id);
+        }
+      }
       toast.success(t("created", { number: order.order_number }));
       setCreateOpen(false);
       resetForm();
@@ -469,6 +630,165 @@ export function OrdersPage() {
       tracking_url: trackingUrl.trim() || null,
     });
     if (ok) toast.success(tc("saved"));
+  }
+
+
+  // [CUSTOM EDIT] Payment Status (roadmap #4) helpers. The ledger
+  // (order_payments) is the truth; orders.amount_paid / paid_at /
+  // payment_status are refreshed from it after every change.
+  async function refreshPaymentCache(order: Order, entries: OrderPayment[]) {
+    // Empty ledger after a delete means nothing collected — do not
+    // fall back to the stale stored status (legacy fallback in the
+    // logic helpers is only for orders that never had entries).
+    const patch: Partial<Order> =
+      entries.length === 0
+        ? { amount_paid: 0, paid_at: null, payment_status: "unpaid" }
+        : {
+            amount_paid: effectivePaid(order, entries),
+            paid_at: derivePaidAt(order, entries),
+            payment_status: derivePaymentStatus(order, entries),
+          };
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("orders")
+      .update(patch)
+      .eq("id", order.id);
+    if (error) {
+      toast.error(tp("saveFailed"));
+      return;
+    }
+    setOrders((prev) =>
+      prev.map((o) => (o.id === order.id ? { ...o, ...patch } : o)),
+    );
+    setSelected((prev) =>
+      prev && prev.id === order.id ? { ...prev, ...patch } : prev,
+    );
+  }
+
+  async function recordPayment(
+    order: Order,
+    input: {
+      kind: PaymentKind;
+      amount: number;
+      method: PaymentMethod;
+      reference: string;
+      note: string;
+      paidAt: string;
+      source: OrderPayment["source"];
+    },
+  ): Promise<boolean> {
+    if (!accountId || paymentPending) {
+      toast.error(tp("pendingNote"));
+      return false;
+    }
+    const entries = entriesByOrder.get(order.id) ?? [];
+    const check = validatePayment({
+      total: order.total,
+      currentNet: effectivePaid(order, entries),
+      kind: input.kind,
+      amount: input.amount,
+    });
+    if (!check.ok) {
+      toast.error(
+        check.error === "overpay"
+          ? tp("overpay")
+          : check.error === "refund_exceeds_paid"
+            ? tp("refundExceeds")
+            : tp("amountRequired"),
+      );
+      return false;
+    }
+    setPaySaving(true);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("order_payments")
+        .insert({
+          account_id: accountId,
+          order_id: order.id,
+          kind: input.kind,
+          amount: check.amount,
+          method: input.method,
+          reference: input.reference.trim() || null,
+          note: input.note.trim() || null,
+          source: input.source,
+          paid_at: input.paidAt,
+          created_by: user?.id ?? null,
+        })
+        .select("*")
+        .single();
+      if (error) throw error;
+      const created = coercePayment(data as Record<string, unknown>);
+      const nextEntries = [...entries, created];
+      setPayments((prev) => [created, ...prev]);
+      await refreshPaymentCache(order, nextEntries);
+      return true;
+    } catch (error) {
+      if (isMissingPaymentsTable(error)) setPaymentPending(true);
+      toast.error(tp("saveFailed"));
+      return false;
+    } finally {
+      setPaySaving(false);
+    }
+  }
+
+  async function handleRecordForm(order: Order) {
+    const ok = await recordPayment(order, {
+      kind: payKind,
+      amount: payAmount,
+      method: payMethod,
+      reference: payReference,
+      note: payNote,
+      // Noon local time: the picked calendar day never shifts.
+      paidAt: new Date(`${payDate || todayInput()}T12:00:00`).toISOString(),
+      source: "manual",
+    });
+    if (ok) {
+      toast.success(tp("saved"));
+      setPayReference("");
+      setPayNote("");
+      const entries = [
+        ...(entriesByOrder.get(order.id) ?? []),
+        {
+          kind: payKind,
+          amount: roundMoney(payAmount),
+        } as OrderPayment,
+      ];
+      setPayAmount(amountDue(order.total, effectivePaid(order, entries)));
+    }
+  }
+
+  /** One-tap: courier/customer handed over the COD cash. */
+  async function collectCod(order: Order) {
+    const amount = codCollectAmount(order, entriesByOrder.get(order.id) ?? []);
+    if (amount <= 0) return;
+    const ok = await recordPayment(order, {
+      kind: "payment",
+      amount,
+      method: "cod",
+      reference: "",
+      note: "",
+      paidAt: new Date().toISOString(),
+      source: "cod_collection",
+    });
+    if (ok) toast.success(tp("codCollected"));
+  }
+
+  async function deletePayment(order: Order, entry: OrderPayment) {
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("order_payments")
+      .delete()
+      .eq("id", entry.id);
+    if (error) {
+      toast.error(tp("saveFailed"));
+      return;
+    }
+    setPayments((prev) => prev.filter((e) => e.id !== entry.id));
+    await refreshPaymentCache(
+      order,
+      (entriesByOrder.get(order.id) ?? []).filter((e) => e.id !== entry.id),
+    );
   }
 
   async function changeStatus(order: Order, to: OrderStatus) {
@@ -593,6 +913,37 @@ export function OrdersPage() {
         )}
       </div>
 
+      {/* [CUSTOM EDIT] Payment Status: summary cards, per currency */}
+      {paymentSummary.length > 0 && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {paymentSummary.map((row) => (
+            <div key={row.currency} className="rounded-lg border p-3">
+              <p className="mb-2 flex items-center gap-2 text-sm font-medium">
+                <Wallet className="size-4 text-primary" /> {row.currency}
+              </p>
+              <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+                <div>
+                  <p className="text-xs text-muted-foreground">{tp("summaryToday")}</p>
+                  <p className="font-semibold">{formatCurrency(row.collectedToday, row.currency)}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">{tp("summaryMonth")}</p>
+                  <p className="font-semibold">{formatCurrency(row.collectedThisMonth, row.currency)}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">{tp("summaryOutstanding")}</p>
+                  <p className="font-semibold">{formatCurrency(row.outstanding, row.currency)}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">{tp("summaryCodInTransit")}</p>
+                  <p className="font-semibold">{formatCurrency(row.codInTransit, row.currency)}</p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-56 flex-1 sm:max-w-sm">
           <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
@@ -629,6 +980,40 @@ export function OrdersPage() {
           <Truck className="size-4" /> {tc("inTransit")} ({inTransitCount})
         </Button>
       </div>
+
+      {/* [CUSTOM EDIT] Payment Status filter chips + totals bar */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Wallet className="size-4 text-muted-foreground" />
+        {PAYMENT_FILTERS.map((f) => (
+          <Button
+            key={f}
+            size="sm"
+            variant={paymentFilter === f ? "default" : "outline"}
+            onClick={() => setPaymentFilter(f)}
+          >
+            {f === "all"
+              ? t("all")
+              : f === "cod"
+                ? tp("filterCod")
+                : f === "unpaid"
+                  ? tp("filterUnpaid")
+                  : tp("filterPartial")}{" "}
+            ({paymentCounts.get(f) ?? 0})
+          </Button>
+        ))}
+      </div>
+      {visibleTotals.length > 0 && (
+        <div className="flex flex-wrap gap-x-6 gap-y-1 rounded-lg bg-muted/50 px-3 py-2 text-sm">
+          {visibleTotals.map((row) => (
+            <span key={row.currency} className="flex flex-wrap gap-x-4">
+              <span className="font-medium">{row.currency}</span>
+              <span>{tp("totalsSales")}: {formatCurrency(row.sales, row.currency)}</span>
+              <span>{tp("totalsCollected")}: {formatCurrency(row.collected, row.currency)}</span>
+              <span>{tp("totalsOutstanding")}: {formatCurrency(row.outstanding, row.currency)}</span>
+            </span>
+          ))}
+        </div>
+      )}
 
       {loading ? (
         <div className="flex items-center gap-2 py-12 text-muted-foreground">
@@ -701,9 +1086,34 @@ export function OrdersPage() {
                   <TableCell className="text-right">
                     {formatCurrency(order.cod_amount, order.currency)}
                   </TableCell>
+                  {/* [CUSTOM EDIT] Payment Status badge + paid/due */}
                   <TableCell>
-                    {t(`paymentMethod.${order.payment_method}`)} ·{" "}
-                    {t(`paymentStatus.${order.payment_status}`)}
+                    {(() => {
+                      const entries = entriesByOrder.get(order.id) ?? [];
+                      const badge = paymentBadge(order, entries);
+                      const paid = effectivePaid(order, entries);
+                      const due = amountDue(order.total, paid);
+                      return (
+                        <div>
+                          <Badge
+                            variant="secondary"
+                            className={PAYMENT_BADGE_CLASSES[badge]}
+                          >
+                            {badge === "cod_due"
+                              ? tp("codDue")
+                              : t(`paymentStatus.${badge}`)}
+                          </Badge>
+                          <div className="mt-0.5 text-xs text-muted-foreground">
+                            {t(`paymentMethod.${order.payment_method}`)}
+                            {paid > 0 &&
+                              ` · ${tp("amountPaid")} ${formatCurrency(paid, order.currency)}`}
+                            {due > 0 &&
+                              badge !== "unpaid" &&
+                              ` · ${tp("amountDue")} ${formatCurrency(due, order.currency)}`}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </TableCell>
                   <TableCell>
                     <Badge className={STATUS_CLASSES[order.status]} variant="secondary">
@@ -934,26 +1344,199 @@ export function OrdersPage() {
                   <div className="flex justify-between"><span>{t("codAmount")}</span><span>{formatCurrency(selected.cod_amount, selected.currency)}</span></div>
                 </div>
 
-                <div>
-                  <Label>{t("paymentStatusLabel")}</Label>
-                  <Select
-                    value={selected.payment_status}
-                    disabled={!canEdit}
-                    onValueChange={(v) =>
-                      v && void updateOrder(selected, { payment_status: v as PaymentStatus })
-                    }
-                  >
-                    <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {PAYMENT_STATUSES.map((s) => (
-                        <SelectItem key={s} value={s}>{t(`paymentStatus.${s}`)}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {t("paymentMethodLabel")}: {t(`paymentMethod.${selected.payment_method}`)}
-                  </p>
-                </div>
+                {/* [CUSTOM EDIT] Payment Status (roadmap #4) section:
+                    ledger is truth; status is derived, not picked. */}
+                {(() => {
+                  const entries = [...(entriesByOrder.get(selected.id) ?? [])].sort(
+                    (a, b) => b.paid_at.localeCompare(a.paid_at),
+                  );
+                  const paid = effectivePaid(selected, entries);
+                  const due = amountDue(selected.total, paid);
+                  const badge = paymentBadge(selected, entries);
+                  const codAmount = codCollectAmount(selected, entries);
+                  return (
+                    <div className="space-y-3 rounded-lg border p-3">
+                      <p className="flex items-center gap-2 text-sm font-medium">
+                        <Wallet className="size-4 text-primary" /> {tp("title")}
+                        <Badge
+                          variant="secondary"
+                          className={PAYMENT_BADGE_CLASSES[badge]}
+                        >
+                          {badge === "cod_due"
+                            ? tp("codDue")
+                            : t(`paymentStatus.${badge}`)}
+                        </Badge>
+                      </p>
+                      {paymentPending && (
+                        <p className="rounded-md bg-amber-500/10 px-2 py-1.5 text-xs text-amber-700 dark:text-amber-400">
+                          {tp("pendingNote")}
+                        </p>
+                      )}
+                      <div className="grid grid-cols-3 gap-2 text-sm">
+                        <div>
+                          <p className="text-xs text-muted-foreground">{t("totalLabel")}</p>
+                          <p className="font-semibold">{formatCurrency(selected.total, selected.currency)}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">{tp("amountPaid")}</p>
+                          <p className="font-semibold">{formatCurrency(paid, selected.currency)}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">{tp("amountDue")}</p>
+                          <p className="font-semibold">{formatCurrency(due, selected.currency)}</p>
+                        </div>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {t("paymentMethodLabel")}: {t(`paymentMethod.${selected.payment_method}`)}
+                        {selected.paid_at &&
+                          ` · ${t("paymentStatus.paid")}: ${new Date(selected.paid_at).toLocaleDateString(locale)}`}
+                      </p>
+                      {canEdit && !paymentPending && codAmount > 0 && (
+                        <Button
+                          size="sm"
+                          className="w-full"
+                          disabled={paySaving}
+                          onClick={() => void collectCod(selected)}
+                        >
+                          <Wallet className="size-4" />
+                          {tp("collectCod", {
+                            amount: formatCurrency(codAmount, selected.currency),
+                          })}
+                        </Button>
+                      )}
+                      {canEdit && !paymentPending && (
+                        <div className="space-y-2">
+                          <p className="text-sm font-medium">{tp("recordPayment")}</p>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <Label className="text-xs">{tp("kindPayment")}</Label>
+                              <Select
+                                value={payKind}
+                                onValueChange={(v) => v && setPayKind(v as PaymentKind)}
+                              >
+                                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="payment">{tp("kindPayment")}</SelectItem>
+                                  <SelectItem value="refund">{tp("kindRefund")}</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <Label className="text-xs">{tp("amount")}</Label>
+                              <Input
+                                type="number"
+                                min={0}
+                                step="0.01"
+                                value={payAmount}
+                                onChange={(e) => setPayAmount(Number(e.target.value) || 0)}
+                              />
+                            </div>
+                            <div>
+                              <Label className="text-xs">{tp("method")}</Label>
+                              <Select
+                                value={payMethod}
+                                onValueChange={(v) => v && setPayMethod(v as PaymentMethod)}
+                              >
+                                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  {PAYMENT_METHODS.map((m) => (
+                                    <SelectItem key={m} value={m}>
+                                      {t(`paymentMethod.${m}`)}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <Label className="text-xs">{tp("date")}</Label>
+                              <Input
+                                type="date"
+                                value={payDate}
+                                onChange={(e) => setPayDate(e.target.value)}
+                              />
+                            </div>
+                          </div>
+                          <div>
+                            <Label className="text-xs">{tp("reference")}</Label>
+                            <Input
+                              value={payReference}
+                              placeholder={tp("referencePlaceholder")}
+                              onChange={(e) => setPayReference(e.target.value)}
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-xs">{tp("note")}</Label>
+                            <Input
+                              value={payNote}
+                              onChange={(e) => setPayNote(e.target.value)}
+                            />
+                          </div>
+                          <Button
+                            size="sm"
+                            disabled={paySaving}
+                            onClick={() => void handleRecordForm(selected)}
+                          >
+                            {paySaving && <Loader2 className="size-4 animate-spin" />}
+                            {tp("save")}
+                          </Button>
+                        </div>
+                      )}
+                      <div className="space-y-1.5">
+                        <p className="text-sm font-medium">{tp("history")}</p>
+                        {entries.length === 0 ? (
+                          <p className="text-xs text-muted-foreground">{tp("noHistory")}</p>
+                        ) : (
+                          entries.map((entry) => (
+                            <div
+                              key={entry.id}
+                              className="flex items-start justify-between gap-2 rounded-md bg-muted/50 px-2 py-1.5 text-sm"
+                            >
+                              <div>
+                                <span
+                                  className={
+                                    entry.kind === "refund"
+                                      ? "font-medium text-orange-700 dark:text-orange-400"
+                                      : "font-medium text-emerald-700 dark:text-emerald-400"
+                                  }
+                                >
+                                  {entry.kind === "refund" ? "-" : "+"}
+                                  {formatCurrency(entry.amount, selected.currency)}
+                                </span>{" "}
+                                <span className="text-muted-foreground">
+                                  {entry.kind === "refund" ? tp("kindRefund") : tp("kindPayment")}
+                                  {" · "}
+                                  {t(`paymentMethod.${entry.method}`)}
+                                  {" · "}
+                                  {entry.source === "cod_collection"
+                                    ? tp("sourceCod")
+                                    : entry.source === "woocommerce"
+                                      ? tp("sourceWoo")
+                                      : tp("sourceManual")}
+                                </span>
+                                <div className="text-xs text-muted-foreground">
+                                  {new Date(entry.paid_at).toLocaleDateString(locale)}
+                                  {entry.reference && ` · ${entry.reference}`}
+                                  {entry.note && ` · ${entry.note}`}
+                                </div>
+                              </div>
+                              {canEdit && !paymentPending && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  aria-label={tp("deleteEntry")}
+                                  onClick={() => void deletePayment(selected, entry)}
+                                >
+                                  <Trash2 className="size-4" />
+                                </Button>
+                              )}
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
                 {/* [CUSTOM EDIT] Courier Tracking (roadmap #3) section */}
                 <div className="space-y-3 rounded-lg border p-3">
                   <p className="flex items-center gap-2 text-sm font-medium">
