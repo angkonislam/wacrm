@@ -19,6 +19,7 @@ import {
   Settings,
   Package, // [CUSTOM EDIT] Products nav icon (product catalog)
   MessagesSquare, // [CUSTOM EDIT] Facebook channel nav icon (Phase 2 #1)
+  Camera, // [CUSTOM EDIT] Instagram channel nav icon (Phase 2 #2)
   ShoppingBag, // [CUSTOM EDIT] Orders nav icon (order management)
   Shield,
   User,
@@ -103,6 +104,8 @@ const navItems: NavItem[] = [
   { href: "/products", labelKey: "products", icon: Package },
   // [CUSTOM EDIT] Facebook channel (Phase 2 #1)
   { href: "/facebook", labelKey: "facebook", icon: MessagesSquare },
+  // [CUSTOM EDIT] Instagram channel (Phase 2 #2)
+  { href: "/instagram", labelKey: "instagram", icon: Camera },
   { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
   { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
   { href: "/automations", labelKey: "automations", icon: Zap },

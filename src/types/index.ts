@@ -116,6 +116,10 @@ export interface Contact {
   /** WhatsApp username without the leading @. Display only: usernames
    *  are user-changeable, so they must never key a contact. */
   wa_username?: string | null;
+  // [CUSTOM EDIT] Instagram channel (Phase 2 #2, migration 083).
+  // IG-only contacts key on instagram_id with phone ''.
+  instagram_id?: string | null;
+  instagram_username?: string | null;
   name?: string;
   email?: string;
   company?: string;
