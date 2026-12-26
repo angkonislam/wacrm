@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { countAudience, type AudienceConfig } from '@/lib/broadcast-audience';
+import { countAudienceDetailed, type AudienceConfig } from '@/lib/broadcast-audience';
 import { phoneCountryOptions } from '@/lib/contacts/phone-country';
 import { createClient } from '@/lib/supabase/client';
 import { MessageTemplate } from '@/types';
@@ -43,16 +43,24 @@ export function Step4ScheduleSend({
   progress,
 }: Step4Props) {
   const t = useTranslations('Broadcasts.wizard');
+  const tOpt = useTranslations('OptInOut'); // [CUSTOM EDIT] roadmap #6
   const locale = useLocale();
   const [showConfirm, setShowConfirm] = useState(false);
   const [estimatedReach, setEstimatedReach] = useState<number>(0);
+  const [excludedOptedOut, setExcludedOptedOut] = useState(0); // [CUSTOM EDIT]
   const [loadingReach, setLoadingReach] = useState(true);
 
   useEffect(() => {
     async function calculateReach() {
       setLoadingReach(true);
       try {
-        setEstimatedReach((await countAudience(createClient(), audience)) ?? 0);
+        // [CUSTOM EDIT] Opt-in/Opt-out detailed count (roadmap #6).
+        const detailed = await countAudienceDetailed(createClient(), {
+          ...audience,
+          templateCategory: template.category,
+        });
+        setEstimatedReach(detailed.count ?? 0);
+        setExcludedOptedOut(detailed.excludedOptedOut);
       } catch {
         setEstimatedReach(0);
       } finally {
@@ -61,7 +69,7 @@ export function Step4ScheduleSend({
     }
 
     calculateReach();
-  }, [audience]);
+  }, [audience, template.category]);
 
   const audienceLabel =
     audience.type === 'all'
@@ -134,6 +142,18 @@ export function Step4ScheduleSend({
           </div>
         </div>
       </div>
+
+      {/* [CUSTOM EDIT] Opt-in/Opt-out excluded count (roadmap #6) */}
+      {excludedOptedOut > 0 && (
+        <p className="text-xs text-rose-600 dark:text-rose-400">
+          {tOpt('excludedFromBroadcast', { count: excludedOptedOut })}
+        </p>
+      )}
+      {template.category === 'Utility' && (
+        <p className="text-xs text-muted-foreground">
+          {tOpt('utilityNotBlocked')}
+        </p>
+      )}
 
       {/* Processing overlay */}
       {isProcessing && (

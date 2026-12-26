@@ -5,6 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
   countAudience,
+  countAudienceDetailed,
   resolveAudienceContacts,
   type AudienceConfig,
 } from './broadcast-audience';
@@ -426,7 +427,11 @@ describe('countAudience', () => {
   it('counts "all" with a head request', async () => {
     const { db, requests } = cappedPostgrest({ contacts: contacts(2812) });
     expect(await countAudience(db, { type: 'all' })).toBe(2812);
-    expect(requests).toEqual([{ table: 'contacts', inValues: 0, head: true }]);
+    // [CUSTOM EDIT] Opt-in/Opt-out: one extra opted-out-ids lookup.
+    expect(requests).toEqual([
+      { table: 'contacts', inValues: 0, head: false },
+      { table: 'contacts', inValues: 0, head: true },
+    ]);
   });
 
   it('subtracts a large exclude list from "all"', async () => {
@@ -479,14 +484,16 @@ describe('countAudience', () => {
     ).toBe(1500);
   });
 
-  it('counts CSV rows without a query', async () => {
+  // [CUSTOM EDIT] Opt-in/Opt-out: CSV count now looks up opted-out
+  // numbers among existing contacts (one query).
+  it('counts CSV rows with one opt-out lookup query', async () => {
     const { db, requests } = cappedPostgrest({});
     const audience: AudienceConfig = {
       type: 'csv',
       csvContacts: [{ phone: '+1' }, { phone: '+2' }],
     };
     expect(await countAudience(db, audience)).toBe(2);
-    expect(requests).toHaveLength(0);
+    expect(requests).toHaveLength(1);
   });
 
   it('returns null for a partially configured audience', async () => {
@@ -572,5 +579,108 @@ describe('manual audience', () => {
     ).toEqual([]);
     expect(await countAudience(db, { type: 'manual', contactIds: [] })).toBeNull();
     expect(await countAudience(db, { type: 'manual' })).toBeNull();
+  });
+});
+
+
+// [CUSTOM EDIT] Opt-in/Opt-out (roadmap #6): opted-out contacts are
+// always excluded from marketing broadcasts, every audience type.
+describe('opt-out exclusion', () => {
+  function mixed() {
+    const all = contacts(4);
+    all[0].marketing_opt_in = 'opted_in';
+    all[1].marketing_opt_in = 'opted_out';
+    all[2].marketing_opt_in = 'unknown';
+    // all[3]: no column value (pre-merge shape) -> unknown
+    return all;
+  }
+
+  it('excludes opted-out from "all" at count and send, reports excluded', async () => {
+    const all = mixed();
+    const { db } = cappedPostgrest({ contacts: all });
+    const audience: AudienceConfig = { type: 'all', templateCategory: 'Marketing' };
+    const resolved = await resolveAudienceContacts(db, audience, noCsv);
+    expect(resolved.map((c) => c.id)).not.toContain(all[1].id);
+    expect(resolved).toHaveLength(3);
+    expect(await countAudience(db, audience)).toBe(3);
+    expect(await countAudienceDetailed(db, audience)).toEqual({
+      count: 3,
+      excludedOptedOut: 1,
+    });
+  });
+
+  it('excludes opted-out even from a manual pick (hard rule)', async () => {
+    const all = mixed();
+    const { db } = cappedPostgrest({ contacts: all });
+    const audience: AudienceConfig = {
+      type: 'manual',
+      contactIds: all.map((c) => c.id as string),
+      templateCategory: 'Marketing',
+    };
+    const resolved = await resolveAudienceContacts(db, audience, noCsv);
+    expect(resolved.map((c) => c.id)).not.toContain(all[1].id);
+    expect(resolved).toHaveLength(3);
+    expect(await countAudienceDetailed(db, audience)).toEqual({
+      count: 3,
+      excludedOptedOut: 1,
+    });
+  });
+
+  it('excludes opted-out from tag audiences', async () => {
+    const all = mixed();
+    const { db } = cappedPostgrest({
+      contacts: all,
+      contact_tags: tagRows(all, 'tag-vip', 't'),
+    });
+    const audience: AudienceConfig = {
+      type: 'tags',
+      tagIds: ['tag-vip'],
+      templateCategory: 'Marketing',
+    };
+    const resolved = await resolveAudienceContacts(db, audience, noCsv);
+    expect(resolved).toHaveLength(3);
+    expect(await countAudienceDetailed(db, audience)).toEqual({
+      count: 3,
+      excludedOptedOut: 1,
+    });
+  });
+
+  it('unknown template category still excludes (safe default)', async () => {
+    const all = mixed();
+    const { db } = cappedPostgrest({ contacts: all });
+    const resolved = await resolveAudienceContacts(db, { type: 'all' }, noCsv);
+    expect(resolved).toHaveLength(3);
+  });
+
+  it('utility templates are not blocked by opt-out', async () => {
+    const all = mixed();
+    const { db } = cappedPostgrest({ contacts: all });
+    const audience: AudienceConfig = { type: 'all', templateCategory: 'Utility' };
+    const resolved = await resolveAudienceContacts(db, audience, noCsv);
+    expect(resolved).toHaveLength(4);
+    expect(await countAudienceDetailed(db, audience)).toEqual({
+      count: 4,
+      excludedOptedOut: 0,
+    });
+  });
+
+  it('csv audience count excludes opted-out numbers already in contacts', async () => {
+    const existing = contactsWithPhones(['+15550000001', '+15550000002']);
+    existing[0].marketing_opt_in = 'opted_out';
+    existing[1].marketing_opt_in = 'opted_in';
+    const { db } = cappedPostgrest({ contacts: existing });
+    const audience: AudienceConfig = {
+      type: 'csv',
+      csvContacts: [
+        { phone: '+15550000001' },
+        { phone: '+15550000002' },
+        { phone: '+15550000003' },
+      ],
+      templateCategory: 'Marketing',
+    };
+    expect(await countAudienceDetailed(db, audience)).toEqual({
+      count: 2,
+      excludedOptedOut: 1,
+    });
   });
 });

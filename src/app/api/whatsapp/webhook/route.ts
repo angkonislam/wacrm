@@ -37,6 +37,8 @@ import {
   isTemplateWebhookField,
 } from '@/lib/whatsapp/template-webhook'
 import { applyMessageStatus } from '@/lib/whatsapp/message-status-sync'
+// [CUSTOM EDIT] Opt-in/Opt-out keywords (roadmap #6).
+import { applyOptKeyword } from '@/features/opt-in-out/keyword'
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -880,6 +882,13 @@ async function processMessage(
   // Fire-and-forget: a slow or failing automation must not block the
   // webhook's 200 OK response to Meta.
   const inboundText = contentText ?? message.text?.body ?? ''
+
+  // [CUSTOM EDIT] Opt-in/Opt-out (roadmap #6): a whole-message
+  // STOP/UNSUBSCRIBE/বন্ধ opts the contact out of marketing
+  // broadcasts; START/YES/হ্যাঁ opts back in. Runs regardless of
+  // flow/automation consumption (compliance first), never sends a
+  // reply, and never throws. See src/features/opt-in-out/README.md.
+  await applyOptKeyword(supabaseAdmin(), contactRecord.id, inboundText)
 
   // An automation parked at a "wait for reply" Send Buttons / Send List
   // step takes this message as its reply — a tap or typed text — and

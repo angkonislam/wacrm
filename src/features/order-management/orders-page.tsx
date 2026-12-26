@@ -31,6 +31,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+// [CUSTOM EDIT] Opt-in/Opt-out (roadmap #6): agreed checkbox.
+import { Checkbox } from "@/components/ui/checkbox";
+import { setContactOptIn } from "../opt-in-out/opt-in-ui";
+import { normalizeOptInStatus } from "../opt-in-out/logic";
 import {
   Table,
   TableBody,
@@ -186,6 +190,7 @@ export function OrdersPage() {
   const tc = useTranslations("Courier");
   // [CUSTOM EDIT] Payment Status (roadmap #4)
   const tp = useTranslations("Payment");
+  const tOpt = useTranslations("OptInOut"); // [CUSTOM EDIT] roadmap #6
   const locale = useLocale();
   const searchParams = useSearchParams();
   const { accountId, user, defaultCurrency } = useAuth();
@@ -225,6 +230,7 @@ export function OrdersPage() {
   const [contactId, setContactId] = useState<string>("");
   const [newName, setNewName] = useState("");
   const [newPhone, setNewPhone] = useState("");
+  const [agreedMarketing, setAgreedMarketing] = useState(false); // [CUSTOM EDIT] roadmap #6
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
   const [items, setItems] = useState<OrderItemInput[]>([emptyItem()]);
@@ -417,6 +423,7 @@ export function OrdersPage() {
     setContactId("");
     setNewName("");
     setNewPhone("");
+    setAgreedMarketing(false); // [CUSTOM EDIT] roadmap #6
     setAddress("");
     setNote("");
     setItems([emptyItem()]);
@@ -471,6 +478,31 @@ export function OrdersPage() {
         }
         customerName = contact.name ?? "";
         customerPhone = contact.phone;
+      }
+
+      // [CUSTOM EDIT] Opt-in/Opt-out: only when staff ticked that
+      // the customer agreed (ordering alone is NOT consent, and
+      // WooCommerce-synced customers stay 'unknown'). Best-effort:
+      // pre-merge DB has no column yet, order still saves.
+      if (agreedMarketing && finalContactId) {
+        const { data: current } = await supabase
+          .from("contacts")
+          .select("marketing_opt_in")
+          .eq("id", finalContactId)
+          .single();
+        const status = normalizeOptInStatus(
+          (current as { marketing_opt_in?: string | null } | null)
+            ?.marketing_opt_in,
+        );
+        if (status !== "opted_in") {
+          const result = await setContactOptIn(
+            finalContactId,
+            status,
+            "opt_in",
+            "order",
+          );
+          if (result === "pending") toast.warning(tOpt("toastPending"));
+        }
       }
 
       const finalTotals = computeTotals(validItems, delivery, discount);
@@ -1208,6 +1240,20 @@ export function OrdersPage() {
               <Label>{t("address")}</Label>
               <Textarea value={address} onChange={(e) => setAddress(e.target.value)} rows={2} />
             </div>
+            {/* [CUSTOM EDIT] Opt-in/Opt-out agreed checkbox (roadmap #6) */}
+            <label className="flex items-start gap-2 text-sm">
+              <Checkbox
+                checked={agreedMarketing}
+                onCheckedChange={(v) => setAgreedMarketing(v === true)}
+                className="mt-0.5"
+              />
+              <span>
+                {tOpt("agreedCheckbox")}
+                <span className="block text-xs text-muted-foreground">
+                  {tOpt("agreedHint")}
+                </span>
+              </span>
+            </label>
 
             {itemRows(items, setItems, currency)}
 

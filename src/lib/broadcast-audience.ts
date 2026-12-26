@@ -6,6 +6,15 @@ import {
   phoneMatchesCountry,
 } from '@/lib/contacts/phone-country';
 import { fetchAllInChunks, fetchAllPages } from '@/lib/supabase/paged-query';
+// [CUSTOM EDIT] Opt-in/Opt-out (roadmap #6): opted-out contacts are
+// always excluded from marketing broadcasts (see
+// src/features/opt-in-out/README.md).
+import {
+  filterBroadcastAudience,
+  isMarketingTemplateCategory,
+  isMissingOptInColumn,
+  shouldExcludeFromBroadcast,
+} from '@/features/opt-in-out/logic';
 import type { Contact } from '@/types';
 
 export type CustomFieldOperator = 'is' | 'is_not' | 'contains';
@@ -34,6 +43,10 @@ export interface AudienceConfig {
   contactIds?: string[];
   excludeTagIds?: string[];
   countryCode?: string;
+  // [CUSTOM EDIT] Opt-in/Opt-out: Meta template category. Marketing
+  // (and unknown/missing, the safe default) excludes opted-out
+  // contacts; Utility/Authentication do not.
+  templateCategory?: string;
 }
 
 async function withContext<T>(label: string, run: () => Promise<T>): Promise<T> {
@@ -200,6 +213,60 @@ async function fetchAudienceContactIds(
   return null;
 }
 
+// [CUSTOM EDIT] Opt-in/Opt-out helpers. Pre-merge (migration 079 not
+// applied) the column is missing: treat as "nobody opted out yet" so
+// the preview behaves exactly like before instead of erroring.
+export async function fetchOptedOutContactIds(
+  db: SupabaseClient,
+): Promise<Set<string>> {
+  try {
+    const rows = await fetchAllPages<{ id: string }>((from, to) =>
+      db
+        .from('contacts')
+        .select('id')
+        .eq('marketing_opt_in', 'opted_out')
+        .order('id')
+        .range(from, to),
+    );
+    return new Set(rows.map((row) => row.id));
+  } catch (err) {
+    if (isMissingOptInColumn(err)) return new Set();
+    throw err;
+  }
+}
+
+async function fetchOptedOutCsvCount(
+  db: SupabaseClient,
+  rows: CsvAudienceRow[],
+): Promise<number> {
+  const keys = [
+    ...new Set(rows.map((r) => r.phone.replace(/\D/g, '')).filter(Boolean)),
+  ];
+  if (keys.length === 0) return 0;
+  try {
+    const existing = await fetchAllInChunks<
+      { phone_normalized: string | null; marketing_opt_in?: string | null },
+      string
+    >(keys, (slice, from, to) =>
+      db
+        .from('contacts')
+        .select('phone_normalized, marketing_opt_in')
+        .in('phone_normalized', slice)
+        .order('id')
+        .range(from, to),
+    );
+    const optedOutKeys = new Set(
+      existing
+        .filter((c) => c.marketing_opt_in === 'opted_out')
+        .map((c) => c.phone_normalized),
+    );
+    return keys.filter((k) => optedOutKeys.has(k)).length;
+  } catch (err) {
+    if (isMissingOptInColumn(err)) return 0;
+    throw err;
+  }
+}
+
 export async function resolveAudienceContacts(
   db: SupabaseClient,
   audience: AudienceConfig,
@@ -207,7 +274,12 @@ export async function resolveAudienceContacts(
 ): Promise<Contact[]> {
   if (hasUnknownCountry(audience)) return [];
   const excluded = await fetchExcludedIds(db, audience);
-  const keep = (contact: Contact) => !excluded.has(contact.id);
+  // [CUSTOM EDIT] Opt-in/Opt-out hard rule: marketing broadcasts
+  // never include opted-out contacts, whatever the audience type
+  // (all/tags/custom-field/CSV/manual-select alike).
+  const keep = (contact: Contact) =>
+    !excluded.has(contact.id) &&
+    !shouldExcludeFromBroadcast(contact, audience.templateCategory);
 
   if (audience.type === 'all') {
     const pattern = phoneCountryLikePattern(audience.countryCode);
@@ -226,27 +298,59 @@ export async function resolveAudienceContacts(
     (id) => !excluded.has(id) && (!inCountry || inCountry.has(id)),
   );
   if (wanted.length === 0) return [];
-  return fetchContactsByIds(db, wanted);
+  const contacts = await fetchContactsByIds(db, wanted);
+  // [CUSTOM EDIT] Opt-in/Opt-out: drop opted-out (manual picks too).
+  return filterBroadcastAudience(contacts, audience.templateCategory)
+    .included;
 }
 
-export async function countAudience(
+export interface AudienceCount {
+  /** Contacts who will actually receive the broadcast. */
+  count: number | null;
+  /** [CUSTOM EDIT] Opted-out contacts held back from this marketing
+   *  broadcast (0 for Utility/Authentication templates). */
+  excludedOptedOut: number;
+}
+
+// [CUSTOM EDIT] Opt-in/Opt-out: detailed count so the wizard can show
+// "N will receive · M opted-out excluded". countAudience() below
+// keeps its original number-only shape for existing callers/tests.
+export async function countAudienceDetailed(
   db: SupabaseClient,
   audience: AudienceConfig,
-): Promise<number | null> {
-  if (hasUnknownCountry(audience)) return 0;
+): Promise<AudienceCount> {
+  if (hasUnknownCountry(audience)) return { count: 0, excludedOptedOut: 0 };
+  const marketing = isMarketingTemplateCategory(audience.templateCategory);
 
   if (audience.type === 'csv') {
-    return audience.csvContacts && audience.csvContacts.length > 0
-      ? csvRowsInCountry(audience).length
-      : null;
+    if (!audience.csvContacts || audience.csvContacts.length === 0) {
+      return { count: null, excludedOptedOut: 0 };
+    }
+    const rows = csvRowsInCountry(audience);
+    const excludedOptedOut = marketing
+      ? await fetchOptedOutCsvCount(db, rows)
+      : 0;
+    return {
+      count: Math.max(0, rows.length - excludedOptedOut),
+      excludedOptedOut,
+    };
   }
+
+  const optedOut = marketing
+    ? await fetchOptedOutContactIds(db)
+    : new Set<string>();
 
   if (audience.type === 'all' && phoneCountryLikePattern(audience.countryCode)) {
     const inCountry = await fetchCountryFilter(db, audience);
     const excluded = await fetchExcludedIds(db, audience);
     let size = 0;
-    for (const id of inCountry ?? []) if (!excluded.has(id)) size++;
-    return size;
+    let excludedOptedOut = 0;
+    for (const id of inCountry ?? []) {
+      if (excluded.has(id)) continue;
+      if (optedOut.has(id)) excludedOptedOut++;
+      else size++;
+    }
+    return { count: size, excludedOptedOut };
   }
 
   if (audience.type === 'all') {
@@ -256,15 +360,22 @@ export async function countAudience(
     if (error) throw new Error(`Failed to count contacts: ${error.message}`);
     const total = count ?? 0;
     const excluded = await fetchExcludedIds(db, audience);
-    return Math.max(0, total - excluded.size);
+    // Opted-out contacts already removed by an exclude-tag are not
+    // double-counted as opt-out exclusions.
+    let excludedOptedOut = 0;
+    for (const id of optedOut) if (!excluded.has(id)) excludedOptedOut++;
+    return {
+      count: Math.max(0, total - excluded.size - excludedOptedOut),
+      excludedOptedOut,
+    };
   }
 
   if (audience.type === 'custom_field' && !audience.customField?.value) {
-    return null;
+    return { count: null, excludedOptedOut: 0 };
   }
 
   const ids = await fetchAudienceContactIds(db, audience);
-  if (!ids) return null;
+  if (!ids) return { count: null, excludedOptedOut: 0 };
   // Manual ids are client-supplied; count only ones that resolve to a
   // real, account-visible contact so the estimate matches the send.
   const verified =
@@ -274,8 +385,18 @@ export async function countAudience(
   const excluded = await fetchExcludedIds(db, audience);
   const inCountry = await fetchCountryFilter(db, audience);
   let size = 0;
+  let excludedOptedOut = 0;
   for (const id of verified) {
-    if (!excluded.has(id) && (!inCountry || inCountry.has(id))) size++;
+    if (excluded.has(id) || (inCountry && !inCountry.has(id))) continue;
+    if (optedOut.has(id)) excludedOptedOut++;
+    else size++;
   }
-  return size;
+  return { count: size, excludedOptedOut };
+}
+
+export async function countAudience(
+  db: SupabaseClient,
+  audience: AudienceConfig,
+): Promise<number | null> {
+  return (await countAudienceDetailed(db, audience)).count;
 }

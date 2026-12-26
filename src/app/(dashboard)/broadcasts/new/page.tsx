@@ -76,6 +76,9 @@ function NewBroadcastPageInner() {
           contactIds: audience.contactIds,
           excludeTagIds: audience.excludeTagIds,
           countryCode: audience.countryCode,
+          // [CUSTOM EDIT] Opt-in/Opt-out: marketing templates exclude
+          // opted-out contacts at resolve time (roadmap #6).
+          templateCategory: template.category,
         },
         variables,
         headerMediaUrl,
@@ -132,6 +135,7 @@ function NewBroadcastPageInner() {
         tagIds: audience.tagIds,
         contactIds: audience.contactIds,
         countryCode: audience.countryCode,
+        templateCategory: template.category, // [CUSTOM EDIT] roadmap #6
       },
       status: 'draft',
       total_recipients: 0,
@@ -219,6 +223,7 @@ function NewBroadcastPageInner() {
           )}
           {currentStep === 1 && (
             <Step2SelectAudience
+              templateCategory={template?.category}
               audience={audience}
               onUpdate={setAudience}
               onNext={() => setCurrentStep(2)}

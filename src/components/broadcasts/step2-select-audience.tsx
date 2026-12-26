@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import {
-  countAudience,
+  countAudienceDetailed,
   type AudienceConfig,
   type AudienceType,
   type CustomFieldFilter,
@@ -32,6 +32,8 @@ import {
 import { useTranslations } from 'next-intl';
 
 interface Step2Props {
+  // [CUSTOM EDIT] Opt-in/Opt-out (roadmap #6): template category.
+  templateCategory?: string;
   audience: AudienceConfig;
   onUpdate: (audience: AudienceConfig) => void;
   onNext: () => void;
@@ -39,12 +41,14 @@ interface Step2Props {
 }
 
 export function Step2SelectAudience({
+  templateCategory,
   audience,
   onUpdate,
   onNext,
   onBack,
 }: Step2Props) {
   const t = useTranslations('Broadcasts.wizard');
+  const tOpt = useTranslations('OptInOut'); // [CUSTOM EDIT] roadmap #6
 
   const OPERATOR_OPTIONS = useMemo<{ value: CustomFieldOperator; label: string }[]>(() => [
     { value: 'is', label: t('selectAudience.operatorIs') },
@@ -94,6 +98,7 @@ export function Step2SelectAudience({
   const [loadingTags, setLoadingTags] = useState(false);
   const [loadingFields, setLoadingFields] = useState(false);
   const [estimatedCount, setEstimatedCount] = useState<number | null>(null);
+  const [excludedOptedOut, setExcludedOptedOut] = useState(0); // [CUSTOM EDIT]
   const [loadingCount, setLoadingCount] = useState(false);
   // The picked file's name, shown back to the user. The parsed rows
   // themselves live on `audience.csvContacts` (owned by the wizard) so
@@ -146,8 +151,10 @@ export function Step2SelectAudience({
     const seq = ++estimateSeq.current;
     setLoadingCount(true);
     let count: number | null;
+    let excluded = 0;
     try {
-      count = await countAudience(createClient(), {
+      // [CUSTOM EDIT] Opt-in/Opt-out: detailed count (roadmap #6).
+      const detailed = await countAudienceDetailed(createClient(), {
         type: audience.type,
         tagIds: audience.tagIds,
         customField: audience.customField,
@@ -155,12 +162,16 @@ export function Step2SelectAudience({
         contactIds: audience.contactIds,
         excludeTagIds: audience.excludeTagIds,
         countryCode: audience.countryCode,
+        templateCategory,
       });
+      count = detailed.count;
+      excluded = detailed.excludedOptedOut;
     } catch {
       count = null;
     }
     if (seq !== estimateSeq.current) return;
     setEstimatedCount(count);
+    setExcludedOptedOut(excluded);
     setLoadingCount(false);
   }, [
     audience.type,
@@ -170,6 +181,7 @@ export function Step2SelectAudience({
     audience.contactIds,
     audience.excludeTagIds,
     audience.countryCode,
+    templateCategory,
   ]);
 
   useEffect(() => {
@@ -516,6 +528,17 @@ export function Step2SelectAudience({
         ) : (
           <p className="text-xs text-muted-foreground">
             {t('selectAudience.selectTypeForEstimate')}
+          </p>
+        )}
+        {/* [CUSTOM EDIT] Opt-in/Opt-out excluded count (roadmap #6) */}
+        {excludedOptedOut > 0 && (
+          <p className="mt-2 text-xs text-rose-600 dark:text-rose-400">
+            {tOpt('excludedFromBroadcast', { count: excludedOptedOut })}
+          </p>
+        )}
+        {templateCategory === 'Utility' && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            {tOpt('utilityNotBlocked')}
           </p>
         )}
       </div>

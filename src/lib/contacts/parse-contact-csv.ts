@@ -3,6 +3,12 @@
  * tag-column handling stays aligned with phone/name/email/company.
  */
 
+// [CUSTOM EDIT] Opt-in/Opt-out (roadmap #6): marketing_opt_in column.
+import {
+  parseCsvOptInValue,
+  type MarketingOptInStatus,
+} from '@/features/opt-in-out/logic';
+
 export interface ParsedContactRow {
   phone: string;
   name?: string;
@@ -10,6 +16,9 @@ export interface ParsedContactRow {
   company?: string;
   /** Tag names from the optional `tags` column (comma/semicolon separated). */
   tagNames: string[];
+  // [CUSTOM EDIT] From optional `marketing_opt_in`/`opt_in` column
+  // (yes/no/...). 'unknown' when absent/unrecognised — never guess.
+  marketingOptIn: MarketingOptInStatus;
 }
 
 /** Split a CSV cell into unique tag names (case-insensitive de-dupe). */
@@ -44,6 +53,8 @@ export interface ParseContactCsvResult {
   hasTagsColumn: boolean;
   /** True when the CSV header includes a `company` column. */
   hasCompanyColumn: boolean;
+  // [CUSTOM EDIT] True when a marketing_opt_in/opt_in column exists.
+  hasOptInColumn: boolean;
 }
 
 export function parseContactCsv(text: string): ParseContactCsvResult {
@@ -56,6 +67,7 @@ export function parseContactCsv(text: string): ParseContactCsvResult {
       hasPhoneColumn: false,
       hasTagsColumn: false,
       hasCompanyColumn: false,
+      hasOptInColumn: false,
     };
   }
 
@@ -71,6 +83,7 @@ export function parseContactCsv(text: string): ParseContactCsvResult {
       hasPhoneColumn: false,
       hasTagsColumn: false,
       hasCompanyColumn: false,
+      hasOptInColumn: false,
     };
   }
 
@@ -78,6 +91,11 @@ export function parseContactCsv(text: string): ParseContactCsvResult {
   const emailIdx = headers.indexOf('email');
   const companyIdx = headers.indexOf('company');
   const tagsIdx = headers.indexOf('tags');
+  // [CUSTOM EDIT] Opt-in/Opt-out column (roadmap #6).
+  const optInIdx = Math.max(
+    headers.indexOf('marketing_opt_in'),
+    headers.indexOf('opt_in'),
+  );
 
   const rows: ParsedContactRow[] = [];
 
@@ -110,6 +128,10 @@ export function parseContactCsv(text: string): ParseContactCsvResult {
           : undefined,
       tagNames:
         tagsIdx >= 0 ? parseTagCell(values[tagsIdx]?.replace(/["']/g, '')) : [],
+      marketingOptIn:
+        optInIdx >= 0
+          ? parseCsvOptInValue(values[optInIdx]?.replace(/["']/g, ''))
+          : 'unknown',
     });
   }
 
@@ -118,6 +140,7 @@ export function parseContactCsv(text: string): ParseContactCsvResult {
     hasPhoneColumn: true,
     hasTagsColumn: tagsIdx >= 0,
     hasCompanyColumn: companyIdx >= 0,
+    hasOptInColumn: optInIdx >= 0,
   };
 }
 

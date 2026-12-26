@@ -340,6 +340,9 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
             contactIds: payload.audience.contactIds,
             excludeTagIds: payload.audience.excludeTagIds,
             countryCode: payload.audience.countryCode,
+            // [CUSTOM EDIT] Opt-in/Opt-out: record category used for
+            // the opted-out exclusion (roadmap #6).
+            templateCategory: payload.template.category,
           },
           status: 'sending',
           total_recipients: contacts.length,

@@ -942,6 +942,43 @@
     "sourceCod": "COD তোলা",
     "sourceWoo": "WooCommerce"
   },
+  "OptInOut": {
+    "column": "Marketing",
+    "badge": {
+      "opted_in": "Opt-in আছে",
+      "opted_out": "Opt-out",
+      "unknown": "জানা নেই"
+    },
+    "filterLabel": "Marketing opt-in",
+    "filterAll": "সব opt-in অবস্থা",
+    "stats": "{optedIn} জন opt-in · {optedOut} জন opt-out · {unknown} জন জানা নেই",
+    "markOptedIn": "Opt-in হিসেবে রাখুন",
+    "markOptedOut": "Opt-out হিসেবে রাখুন",
+    "bulkMarkOptedIn": "বাছাই করা সবাইকে opt-in",
+    "bulkMarkOptedOut": "বাছাই করা সবাইকে opt-out",
+    "toastUpdated": "Marketing opt-in আপডেট হয়েছে",
+    "toastBulkUpdated": "{count} জন contact আপডেট হয়েছে",
+    "toastPending": "এই আপডেট merge হলে opt-in চালু হবে",
+    "toastFailed": "Opt-in অবস্থা আপডেট করা যায়নি",
+    "detailTitle": "Marketing message",
+    "detailHint": "Opt-out করা contact কখনো marketing Broadcast পাবে না। Order/utility আপডেট বন্ধ হবে না।",
+    "sourceLabel": "সম্মতির উৎস",
+    "source": {
+      "manual": "Manual",
+      "import": "Import",
+      "keyword": "Keyword (STOP/START)",
+      "order": "Order",
+      "website": "Website"
+    },
+    "optInAt": "Opt-in করেছেন",
+    "optOutAt": "Opt-out করেছেন",
+    "optOutReason": "Opt-out-এর কারণ",
+    "agreedCheckbox": "Customer marketing message পেতে রাজি হয়েছেন",
+    "agreedHint": "সত্যিই রাজি হলেই tick দিন। শুধু order করলেই marketing-এর সম্মতি হয় না।",
+    "excludedFromBroadcast": "{count} জন opt-out contact এই marketing Broadcast থেকে বাদ গেছেন",
+    "utilityNotBlocked": "Utility Template: opt-out থাকলেও order/service আপডেট যাবে।",
+    "importHint": "চাইলে marketing_opt_in (yes/no) column দিয়ে নতুন contact-এর সম্মতি বসানো যায়।"
+  },
   "WooCommerce": {
     "title": "WooCommerce",
     "subtitle": "Store-এর Order নিজে নিজে CRM-এ Sync করুন — Customer, item, মোট আর Status সবসময় update থাকবে।",
