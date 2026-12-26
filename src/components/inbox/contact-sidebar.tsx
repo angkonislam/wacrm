@@ -36,6 +36,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { getDateLocale } from "@/i18n/date-locale";
 import { contactHandle } from "@/lib/whatsapp/wa-identity";
 import { addContactTag, deleteContactTag } from "@/lib/contacts/tag-api";
+// [CUSTOM EDIT] Customer History panel (roadmap #8).
+import { InboxHistoryPanel } from "@/features/customer-history/customer-history-ui";
 
 interface ContactSidebarProps {
   contact: Contact | null;
@@ -233,6 +235,9 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
               </>
             </Button>
           )}
+
+          {/* [CUSTOM EDIT] Customer History: segments + history sheet (roadmap #8) */}
+          <InboxHistoryPanel contact={contact} />
 
           {/* Divider */}
           <div className="my-4 border-t border-border" />
