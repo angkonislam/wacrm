@@ -149,6 +149,18 @@ point; every commit after that is Angkon's.
     Backend connect deferred with Facebook (Angkon, 2026-12-26)
     — code only, no real account connected. See
     `src/features/instagram-channel/README.md`.
+18. **TikTok channel (2026-12-26, Phase 2 #4)** — TikTok DM
+    inbox + DM keyword auto-reply (NO comment-to-DM — TikTok
+    does not offer it for our region; customer must DM first,
+    48h reply window), reusing migration 082 channel tables +
+    migration 084 (contacts.tiktok_id, phone '';
+    external_conversation_id for replies). Settings → TikTok
+    connects a Verified Business account (token encrypted).
+    Webhook `/api/tiktok/webhook/*`, signature vs
+    `TIKTOK_APP_SECRET` fail-closed. Backend connect deferred
+    until TikTok grants Business Messaging API access
+    (security review, approval uncertain) — code only. See
+    `src/features/tiktok-channel/README.md`.
 
 ## Architecture in brief
 
@@ -251,6 +263,8 @@ Set in Hostinger Environment Variables for the live site (and previews):
   Cloudflare so rate limiting sees the real client IP
 - `META_APP_SECRET` — only needed once WhatsApp/Meta is connected
   (not set yet)
+- `TIKTOK_APP_SECRET` — only needed once TikTok Business
+  Messaging is approved + connected (not set yet)
 
 GitHub Actions secrets (used by the migrations workflow):
 `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID`.

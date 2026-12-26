@@ -120,6 +120,10 @@ export interface Contact {
   // IG-only contacts key on instagram_id with phone ''.
   instagram_id?: string | null;
   instagram_username?: string | null;
+  // [CUSTOM EDIT] TikTok channel (Phase 2 #4): TikTok-only
+  // contacts key on tiktok_id with phone ''.
+  tiktok_id?: string | null;
+  tiktok_username?: string | null;
   name?: string;
   email?: string;
   company?: string;

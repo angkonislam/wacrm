@@ -45,7 +45,8 @@
     "menuSettings": "Settings",
     "menuSignOut": "Logout",
     "facebook": "Facebook",
-    "instagram": "Instagram"
+    "instagram": "Instagram",
+    "tiktok": "TikTok"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -66,7 +67,8 @@
     "menuSettings": "Settings",
     "menuSignOut": "Logout",
     "facebook": "Facebook",
-    "instagram": "Instagram"
+    "instagram": "Instagram",
+    "tiktok": "TikTok"
   },
   "ModeToggle": {
     "switchMode": "{mode} mode চালু করুন"
@@ -2394,7 +2396,8 @@
       "woocommerce": "WooCommerce",
       "backup": "ব্যাকআপ",
       "facebook": "Facebook",
-      "instagram": "Instagram"
+      "instagram": "Instagram",
+      "tiktok": "TikTok"
     },
     "groups": {
       "account": "অ্যাকাউন্ট",
@@ -3568,5 +3571,60 @@
     "addRule": "Rule যোগ করুন",
     "noRules": "এখনো rule নেই।",
     "delete": "মুছুন"
+  },
+  "TikTok": {
+    "pageTitle": "TikTok inbox",
+    "settingsTitle": "TikTok account",
+    "settingsDescription": "TikTok Business account connect করুন: customer-এর DM CRM-এ আসবে, keyword DM-এ auto reply যাবে। TikTok-এ comment-to-DM নেই — customer-কে আগে DM করতে হবে। API access-এর জন্য TikTok-এর approval (security review) লাগবে; code তৈরি, approval-এর পর connect।",
+    "connected": "Connected",
+    "notConnected": "Connect হয়নি",
+    "pendingMigration": "এই update merge হওয়ার পর TikTok চালু হবে (database migration বাকি)।",
+    "appSecretMissing": "Hostinger environment variable-এ TIKTOK_APP_SECRET এখনো বসানো হয়নি — বসিয়ে redeploy না করা পর্যন্ত webhook reject হবে।",
+    "businessId": "Business ID (open_id)",
+    "username": "TikTok username",
+    "appId": "Developer app ID",
+    "appIdHelp": "TikTok API for Business developer app থেকে (My Apps → App Detail)।",
+    "accessToken": "Access token",
+    "tokenSaved": "Token save আছে — বদলাতে নতুনটা paste করুন",
+    "tokenHelp": "Encrypted save থাকে, আর দেখানো হয় না। TikTok account-এর Business Messaging OAuth authorization থেকে পাওয়া।",
+    "connect": "TikTok connect করুন",
+    "disconnect": "Disconnect",
+    "enabled": "চালু",
+    "webhookUrl": "Webhook URL (TikTok app-এ register করুন)",
+    "verifyToken": "Verify token (reference)",
+    "lastEvent": "শেষ event",
+    "never": "কখনো না",
+    "copy": "Copy",
+    "copied": "Copy হয়েছে",
+    "regenerate": "নতুন বানান",
+    "loading": "Loading…",
+    "adminOnly": "শুধু owner/admin TikTok connection manage করতে পারবে।",
+    "saved": "Save হয়েছে",
+    "saveFailed": "Save হয়নি",
+    "loadFailed": "Load হয়নি",
+    "setupTitle": "TikTok approval + setup (backend, পরে)",
+    "setupStep1": "TikTok account হতে হবে Verified Business Account / Advanced Access, আর সবার DM accept করার setting চালু থাকতে হবে।",
+    "setupStep2": "business-api.tiktok.com → developer register করে app বানান, Business Messaging API-র জন্য apply করুন — TikTok data security ও privacy review করবে (সপ্তাহখানেক লাগতে পারে, approval নিশ্চিত না)।",
+    "setupStep3": "Approval-এর পর: account authorize (OAuth) করে business_id + access token + app ID উপরে বসান।",
+    "setupStep4": "Webhook register করুন: POST /business/webhook/update/ — event_type DIRECT_MESSAGE, callback URL উপরের webhook URL।",
+    "setupStep5": "Hostinger env: TIKTOK_APP_SECRET-এ app secret বসিয়ে redeploy করুন। Cloudflare Access: অন্য webhook-এর মতো /api/tiktok/webhook/* bypass যোগ করুন। তারপর test DM পাঠান।",
+    "conversations": "Conversation",
+    "conversationsHelp": "TikTok customer DM। Customer-কে আগে message করতে হবে; reply 48h-এর মধ্যে।",
+    "noConversations": "এখনো কোনো TikTok conversation নেই। Settings → TikTok থেকে connect করুন (TikTok approval-এর পর)।",
+    "selectConversation": "একটা conversation বাছাই করুন",
+    "withinWindow": "48h reply window-এর ভেতরে — reply দিতে পারবেন।",
+    "outsideWindow": "48h window-এর বাইরে — customer আবার message না দিলে TikTok reply দিতে দেয় না।",
+    "noMessages": "এখনো message নেই।",
+    "replyPlaceholder": "Reply লিখুন…",
+    "send": "পাঠান",
+    "sendFailed": "পাঠানো যায়নি",
+    "failed": "failed",
+    "rulesTitle": "DM keyword auto-reply",
+    "rulesHelp": "Customer-এর DM-এ keyword থাকলেই এই reply auto যাবে (যেমন keyword দাম → দাম জানিয়ে দেওয়া)। TikTok comment থেকে DM trigger হয় না।",
+    "keyword": "Keyword",
+    "dmReply": "Auto-reply-এর লেখা",
+    "addRule": "Rule যোগ করুন",
+    "noRules": "এখনো কোনো rule নেই।",
+    "delete": "Delete"
   }
 }
