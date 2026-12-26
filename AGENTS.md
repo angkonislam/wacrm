@@ -115,6 +115,15 @@ point; every commit after that is Angkon's.
     the safety net; weekly routine + Supabase Pro option in
     `src/features/backup-export/README.md`.
 
+15. **Security Hardening (2026-12-26, after roadmap)** —
+    invite-only signup by default (`NEXT_PUBLIC_ALLOW_SIGNUP=true`
+    re-opens; invited staff created server-side after token
+    validation so Supabase signups can stay OFF), password floor
+    10, extra headers, `/orders`+`/products` middleware gating fix.
+    Full layers + dashboard checklist + incident steps:
+    `docs/SECURITY.md`. Cloudflare Access + Supabase signup-off are
+    dashboard steps for Angkon (not code).
+
 ## Architecture in brief
 
 - **App:** Next.js (App Router) + React + TypeScript, Tailwind,
@@ -210,6 +219,10 @@ Set in Hostinger Environment Variables for the live site (and previews):
 - `ENCRYPTION_KEY` — encrypts stored WhatsApp/Meta tokens
 - `NEXT_PUBLIC_SITE_URL` — public site URL
 - `NEXT_PUBLIC_APP_LOCALE` — default UI locale
+- `NEXT_PUBLIC_ALLOW_SIGNUP` — leave UNSET (invite-only signup;
+  `true` only for first-owner bootstrap)
+- `TRUSTED_CLIENT_IP_HEADER` — set `cf-connecting-ip` behind
+  Cloudflare so rate limiting sees the real client IP
 - `META_APP_SECRET` — only needed once WhatsApp/Meta is connected
   (not set yet)
 

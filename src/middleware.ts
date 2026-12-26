@@ -69,10 +69,31 @@ export async function middleware(request: NextRequest) {
     return withRefreshedCookies(NextResponse.redirect(url))
   }
 
+  // [CUSTOM EDIT] Invite-only signup (security hardening): without an
+  // invite token, /signup is closed unless the operator explicitly
+  // re-opened public signup (NEXT_PUBLIC_ALLOW_SIGNUP=true, e.g.
+  // first-owner bootstrap). Server-side guard — the signup page also
+  // hides the form, and Supabase signups should be OFF (docs/SECURITY.md).
+  if (
+    !user &&
+    request.nextUrl.pathname === '/signup' &&
+    process.env.NEXT_PUBLIC_ALLOW_SIGNUP !== 'true' &&
+    !request.nextUrl.searchParams.get('invite')
+  ) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/login'
+    url.search = ''
+    return withRefreshedCookies(NextResponse.redirect(url))
+  }
+
   // Protected pages - redirect to login if not authenticated
   // Every top-level route under src/app/(dashboard)/ belongs here —
   // middleware.test.ts reads that directory and fails on a missing one.
-  const protectedPaths = ['/dashboard', '/inbox', '/contacts', '/pipelines', '/broadcasts', '/automations', '/flows', '/agents', '/notifications', '/settings']
+  // [CUSTOM EDIT] '/orders' + '/products' are custom dashboard pages
+  // (roadmap #1/#7) — they were missing here, so signed-out visitors
+  // got the app shell instead of a /login redirect (data was still
+  // RLS-protected). Found in the 2026-12-26 security audit.
+  const protectedPaths = ['/dashboard', '/inbox', '/contacts', '/pipelines', '/broadcasts', '/automations', '/flows', '/agents', '/notifications', '/settings', '/orders', '/products']
   if (!user && protectedPaths.some(path => request.nextUrl.pathname.startsWith(path))) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'

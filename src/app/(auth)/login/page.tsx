@@ -16,6 +16,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { MessageSquare, UsersRound } from "lucide-react";
+// [CUSTOM EDIT] Hide public signup entry when invite-only.
+import {
+  canAccessSignup,
+  isPublicSignupAllowed,
+} from "@/features/security-hardening/logic";
 
 // `useSearchParams` opts the component out of static prerendering
 // unless it sits under a Suspense boundary. We split the form into
@@ -162,6 +167,12 @@ function LoginPageInner() {
             </Button>
           </form>
 
+          {/* [CUSTOM EDIT] Only offer account creation when public
+              signup is on or this visitor carries an invite. */}
+          {canAccessSignup({
+            publicSignupAllowed: isPublicSignupAllowed(),
+            inviteToken,
+          }) && (
           <p className="mt-6 text-center text-sm text-muted-foreground">
             {t('noAccount')}{" "}
             <Link
@@ -175,6 +186,7 @@ function LoginPageInner() {
               {t('createAccount')}
             </Link>
           </p>
+          )}
         </CardContent>
       </Card>
     </div>

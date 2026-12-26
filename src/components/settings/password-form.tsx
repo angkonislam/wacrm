@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/card';
 import { useTranslations } from 'next-intl';
 
-const MIN_PASSWORD = 8;
+const MIN_PASSWORD = 10 // [CUSTOM EDIT] raised from 8 (security hardening);
 
 export function PasswordForm() {
   const t = useTranslations('Settings.profile');

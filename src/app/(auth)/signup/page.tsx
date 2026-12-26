@@ -15,7 +15,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { MessageSquare, CheckCircle, UsersRound } from "lucide-react";
+import { MessageSquare, CheckCircle, UsersRound, Lock } from "lucide-react";
+// [CUSTOM EDIT] Invite-only signup (security hardening).
+import {
+  canAccessSignup,
+  isPublicSignupAllowed,
+  MIN_PASSWORD_LENGTH,
+} from "@/features/security-hardening/logic";
 
 // `useSearchParams` opts the component out of static prerendering
 // unless wrapped in Suspense — same pattern as /login.
@@ -55,12 +61,58 @@ function SignupPageInner() {
       return;
     }
 
-    if (password.length < 6) {
+    // [CUSTOM EDIT] Raised floor for new accounts (was 6).
+    if (password.length < MIN_PASSWORD_LENGTH) {
       setError(t("passwordTooShort"));
       return;
     }
 
     setLoading(true);
+
+    // [CUSTOM EDIT] Invited visitors: create the account server-side
+    // after invite validation, so this keeps working even when public
+    // signups are turned OFF in Supabase. Then sign in and continue to
+    // the join/redeem step.
+    if (inviteToken) {
+      const res = await fetch("/api/auth/invite-signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token: inviteToken,
+          email,
+          password,
+          fullName,
+        }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        setError(
+          data?.error === "email_exists"
+            ? t("emailExists")
+            : data?.error === "invalid_invitation"
+              ? t("inviteInvalid")
+              : t("signupFailed"),
+        );
+        setLoading(false);
+        return;
+      }
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (signInError) {
+        setError(t("signupFailed"));
+        setLoading(false);
+        return;
+      }
+      // Full-page navigation so middleware sees the fresh session
+      // cookies (same reason as /login).
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign(`/join/${encodeURIComponent(inviteToken)}`);
+      return;
+    }
 
     // Always name our own origin as the place the confirmation link
     // returns to. Previously this was left unset unless an invite was
@@ -126,6 +178,42 @@ function SignupPageInner() {
                   : "/login"
               }
             >
+              <Button
+                variant="outline"
+                className="w-full border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                {t("backToSignIn")}
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // [CUSTOM EDIT] Public signup off + no invite = no form at all.
+  if (
+    !canAccessSignup({
+      publicSignupAllowed: isPublicSignupAllowed(),
+      inviteToken,
+    })
+  ) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+        <Card className="w-full max-w-md border-border bg-card">
+          <CardHeader className="items-center text-center">
+            <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+              <Lock className="h-6 w-6 text-primary" />
+            </div>
+            <CardTitle className="text-xl text-foreground">
+              {t("inviteOnlyTitle")}
+            </CardTitle>
+            <CardDescription className="text-muted-foreground">
+              {t("inviteOnlyDesc")}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link href="/login">
               <Button
                 variant="outline"
                 className="w-full border-border text-muted-foreground hover:bg-muted hover:text-foreground"
