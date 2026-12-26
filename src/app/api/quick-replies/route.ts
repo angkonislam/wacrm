@@ -3,6 +3,8 @@ import { getCurrentAccount, requireRole, toErrorResponse } from '@/lib/auth/acco
 import { supabaseAdmin } from '@/lib/automations/admin-client'
 import { validateInteractivePayload } from '@/lib/whatsapp/interactive'
 import { getT } from '@/lib/i18n/translate'
+// [CUSTOM EDIT] canned-responses: optional /shortcut on text snippets.
+import { isValidShortcut, normalizeShortcut } from '@/features/canned-responses/logic'
 
 const t = getT('Api')
 
@@ -63,6 +65,12 @@ export async function POST(request: Request) {
     content_text = text
   }
 
+  // [CUSTOM EDIT] canned-responses shortcut (text kind only).
+  if (!isValidShortcut(body.shortcut)) {
+    return NextResponse.json({ error: 'Invalid shortcut' }, { status: 400 })
+  }
+  const shortcut = kind === 'text' ? normalizeShortcut(body.shortcut) : null
+
   const { data, error } = await supabaseAdmin()
     .from('quick_replies')
     .insert({
@@ -72,6 +80,7 @@ export async function POST(request: Request) {
       kind,
       content_text,
       interactive_payload,
+      shortcut,
     })
     .select()
     .single()

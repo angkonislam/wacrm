@@ -1,5 +1,7 @@
 import { validateInteractivePayload } from '@/lib/whatsapp/interactive'
 import { getT } from '@/lib/i18n/translate'
+// [CUSTOM EDIT] canned-responses shortcut patching.
+import { isValidShortcut, normalizeShortcut } from '@/features/canned-responses/logic'
 
 const t = getT('Api')
 
@@ -46,6 +48,15 @@ export function resolveQuickReplyPatch(
     if ('interactive_payload' in body) {
       update.interactive_payload = body.interactive_payload ?? null
     }
+  }
+
+  // [CUSTOM EDIT] canned-responses: shortcut only on text kind.
+  if ('shortcut' in body) {
+    if (!isValidShortcut(body.shortcut)) {
+      return { ok: false, error: 'Invalid shortcut' }
+    }
+    update.shortcut =
+      kind === 'text' ? normalizeShortcut(body.shortcut) : null
   }
 
   const merged = { ...stored, ...update }

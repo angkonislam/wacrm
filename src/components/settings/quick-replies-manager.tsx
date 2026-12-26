@@ -29,6 +29,8 @@ import type { QuickReply, QuickReplyKind } from "@/types";
 interface DraftState {
   id?: string;
   title: string;
+  // [CUSTOM EDIT] canned-responses /shortcut.
+  shortcut: string;
   kind: QuickReplyKind;
   content_text: string;
   interactive_payload: InteractiveMessagePayload;
@@ -37,6 +39,7 @@ interface DraftState {
 function emptyDraft(): DraftState {
   return {
     title: "",
+    shortcut: "",
     kind: "text",
     content_text: "",
     interactive_payload: blankButtonsPayload(),
@@ -45,6 +48,8 @@ function emptyDraft(): DraftState {
 
 export function QuickRepliesManager() {
   const t = useTranslations("Settings.quickReplies");
+  // [CUSTOM EDIT] canned-responses strings.
+  const tc = useTranslations("CannedResponses");
   const [items, setItems] = useState<QuickReply[]>([]);
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState<DraftState | null>(null);
@@ -70,6 +75,7 @@ export function QuickRepliesManager() {
     setDraft({
       id: qr.id,
       title: qr.title,
+      shortcut: qr.shortcut ?? "",
       kind: qr.kind,
       content_text: qr.content_text ?? "",
       interactive_payload:
@@ -85,7 +91,7 @@ export function QuickRepliesManager() {
     const payload =
       draft.kind === "interactive"
         ? { title: draft.title, kind: "interactive", interactive_payload: draft.interactive_payload }
-        : { title: draft.title, kind: "text", content_text: draft.content_text };
+        : { title: draft.title, kind: "text", content_text: draft.content_text, shortcut: draft.shortcut || null };
 
     setSaving(true);
     try {
@@ -131,10 +137,24 @@ export function QuickRepliesManager() {
         title={t("title")}
         description={t("description")}
         action={
+          <div className="flex gap-2">
+            {/* [CUSTOM EDIT] canned-responses seed examples */}
+            <Button
+              variant="outline"
+              onClick={async () => {
+                const res = await fetch("/api/canned-responses", { method: "POST" });
+                const data = await res.json().catch(() => ({}));
+                toast.success(tc("seeded", { count: data.seeded ?? 0 }));
+                await load();
+              }}
+            >
+              {tc("addExamples")}
+            </Button>
           <Button onClick={openCreate}>
             <Plus className="mr-1 h-4 w-4" />
             {t("new")}
           </Button>
+          </div>
         }
       />
 
@@ -159,7 +179,15 @@ export function QuickRepliesManager() {
                 <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
               )}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-foreground">{qr.title}</p>
+                <p className="truncate text-sm font-medium text-foreground">
+                  {qr.shortcut ? `/${qr.shortcut} · ` : ""}{qr.title}
+                  {/* [CUSTOM EDIT] canned-responses usage count */}
+                  {(qr.usage_count ?? 0) > 0 && (
+                    <span className="ml-2 text-xs text-muted-foreground">
+                      {tc("usedTimes", { count: qr.usage_count ?? 0 })}
+                    </span>
+                  )}
+                </p>
                 <p className="truncate text-xs text-muted-foreground">
                   {qr.kind === "interactive" && qr.interactive_payload
                     ? interactivePayloadPreviewText(qr.interactive_payload)
@@ -212,6 +240,18 @@ export function QuickRepliesManager() {
                   onClick={() => setDraft({ ...draft, kind: "interactive" })}
                 />
               </div>
+              {draft.kind === "text" && (
+                <div>
+                  {/* [CUSTOM EDIT] canned-responses shortcut field */}
+                  <label className="mb-1 block text-xs text-muted-foreground">{tc("shortcutLabel")}</label>
+                  <Input
+                    value={draft.shortcut}
+                    onChange={(e) => setDraft({ ...draft, shortcut: e.target.value })}
+                    placeholder={tc("shortcutPlaceholder")}
+                    className="bg-muted text-foreground"
+                  />
+                </div>
+              )}
               {draft.kind === "text" ? (
                 <Textarea
                   value={draft.content_text}

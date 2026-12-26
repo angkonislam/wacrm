@@ -176,6 +176,17 @@ point; every commit after that is Angkon's.
     `/chat-widget.js` and `/api/website/widget/*`. See
     `src/features/website-chat/README.md`.
 
+20. **Canned Responses (2026-12-26, Chatwoot-gap #1)** — saved
+    replies with `/shortcut` in every inbox (WhatsApp/Facebook/
+    Instagram/TikTok/Website), searchable picker, click inserts
+    editable text (never auto-sends), usage count, Bangla+English
+    seed examples in Settings → Quick replies. Extends upstream
+    `quick_replies` via migration 086 (shortcut + usage_count) —
+    no duplicate table. First of six Chatwoot-gap features
+    (then labels/assign, automation rules, reports, email,
+    mobile PWA), one by one. See
+    `src/features/canned-responses/README.md`.
+
 ## Architecture in brief
 
 - **App:** Next.js (App Router) + React + TypeScript, Tailwind,

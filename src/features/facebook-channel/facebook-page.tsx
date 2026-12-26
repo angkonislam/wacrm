@@ -26,6 +26,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { isWithinReplyWindow } from "./window";
+// [CUSTOM EDIT] canned-responses "/" picker.
+import { CannedPicker } from "@/features/canned-responses/picker";
 
 interface Conversation {
   id: string;
@@ -263,6 +265,9 @@ export function FacebookPage() {
             </div>
             {selected && (
               <div className="flex gap-2">
+                {/* [CUSTOM EDIT] canned-responses "/" picker */}
+                <div className="relative flex-1">
+                  <CannedPicker value={reply} onInsert={setReply} />
                 <Input
                   value={reply}
                   onChange={(e) => setReply(e.target.value)}
@@ -272,6 +277,7 @@ export function FacebookPage() {
                     if (e.key === "Enter") void sendReply();
                   }}
                 />
+                </div>
                 <Button
                   onClick={() => void sendReply()}
                   disabled={!withinWindow || busy || !reply.trim()}

@@ -32,6 +32,8 @@ change with files, how it works, and how to test.
 | [tiktok-channel](tiktok-channel/README.md) | TikTok DM inbox + DM keyword auto-reply, TikTok contacts; NO comment-to-DM, approval-gated (Phase 2 #4) | [tiktok-channel/README.md](tiktok-channel/README.md) |
 | [website-chat](website-chat/README.md) | Website live-chat widget (one-line snippet) + Website inbox + FAQ auto-reply + name/phone contact capture; self-built, no approval (Phase 2 #3) | [website-chat/README.md](website-chat/README.md) |
 
+| [canned-responses](canned-responses/README.md) | Saved replies with /shortcut in every inbox (WhatsApp/FB/IG/TikTok/Website), usage count, Bangla+English seed examples; extends upstream quick_replies (Chatwoot-gap #1) | [canned-responses/README.md](canned-responses/README.md) |
+
 Small custom changes that live as marked edits inside upstream files
 (not folders here): MYR/BDT currencies (`src/lib/currency.ts`),
 dependency security update (`package.json`), Miya'R Dokan logo/branding

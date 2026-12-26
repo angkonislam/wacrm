@@ -3680,5 +3680,14 @@
     "addRule": "Rule যোগ করো",
     "noRules": "এখনো rule নেই।",
     "delete": "Delete"
+  },
+  "CannedResponses": {
+    "pickerTitle": "তৈরি উত্তর — click করলেই বসবে",
+    "pickerEmpty": "মিললো না। Settings → Quick replies থেকে যোগ করুন।",
+    "shortcutLabel": "Shortcut (যেকোনো inbox-এ /shortcut লিখুন)",
+    "shortcutPlaceholder": "যেমন: দাম বা price",
+    "addExamples": "উদাহরণ যোগ করুন",
+    "seeded": "{count}টি উদাহরণ যোগ হয়েছে।",
+    "usedTimes": "{count} বার ব্যবহৃত"
   }
 }

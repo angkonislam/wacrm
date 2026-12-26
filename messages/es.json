@@ -3680,5 +3680,14 @@
     "addRule": "Add rule",
     "noRules": "No rules yet.",
     "delete": "Delete"
+  },
+  "CannedResponses": {
+    "pickerTitle": "Saved replies — click to insert",
+    "pickerEmpty": "No saved reply matches. Add one in Settings → Quick replies.",
+    "shortcutLabel": "Shortcut (type /shortcut in any inbox)",
+    "shortcutPlaceholder": "e.g. price or দাম",
+    "addExamples": "Add examples",
+    "seeded": "{count} example(s) added.",
+    "usedTimes": "used {count}×"
   }
 }
