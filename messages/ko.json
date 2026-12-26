@@ -3404,5 +3404,38 @@
       "metaApiStatus": "Meta API 오류: {status}",
       "syncFailed": "템플릿을 동기화하지 못했습니다"
     }
+  },
+  "Backup": {
+    "title": "Backup / Export",
+    "desc": "Your safety net: download all CRM data in one click. The free database plan has no automatic backup, so keep a weekly copy somewhere safe.",
+    "adminOnly": "Only the owner/admin can export or import data.",
+    "loadFailed": "Could not load backup status",
+    "lastExport": "Last export",
+    "never": "Never",
+    "dueBadge": "Backup due",
+    "dueWarning": "No backup in the last 7 days. Download the full backup now and keep it in a safe place (Google Drive / PC).",
+    "pendingNote": "Backup reminder activates after this feature is merged; exports already work.",
+    "fullTitle": "Full backup (JSON)",
+    "fullDesc": "Contacts (with opt-in), orders + items, payments, products, tags, templates, broadcasts and automations. Secrets (WhatsApp token, WooCommerce secret, API keys) are never included.",
+    "downloadFull": "Download full backup",
+    "csvTitle": "CSV downloads (Excel)",
+    "csv_contacts": "Contacts CSV",
+    "csv_orders": "Orders CSV",
+    "csv_products": "Products CSV",
+    "csv_payments": "Payments CSV",
+    "downloaded": "Backup downloaded — keep it somewhere safe",
+    "downloadFailed": "Download failed, try again",
+    "importTitle": "Import / restore",
+    "importDesc": "Upload a full backup JSON, or a contacts/products/orders CSV from here. You will see a preview first. Import only adds missing rows — it never deletes or overwrites.",
+    "importButton": "Choose file to import",
+    "importInvalid": "That file is not a valid backup/CSV from this CRM",
+    "importSummary": "Will add {contacts} contacts, {products} products, {orders} orders. {skipped} already exist and will be skipped.",
+    "importConfirmTitle": "Import this file?",
+    "importConfirmDesc": "Existing data stays untouched; only missing rows are added.",
+    "importConfirm": "Yes, import",
+    "importDone": "Import complete",
+    "importFailed": "Import failed — nothing was deleted, safe to retry",
+    "cancel": "Cancel",
+    "routine": "Routine: download the full backup once a week and keep the last few copies. For automatic daily backups, Supabase Pro is the paid option."
   }
 }
