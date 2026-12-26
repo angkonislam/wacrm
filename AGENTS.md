@@ -187,6 +187,16 @@ point; every commit after that is Angkon's.
     mobile PWA), one by one. See
     `src/features/canned-responses/README.md`.
 
+21. **Labels + Team Assign (2026-12-27, Chatwoot-gap #2)** — colored
+    conversation labels (Urgent, Payment pending, Complaint, VIP
+    seeds) attachable in every inbox via polymorphic
+    `conversation_labels` (channel + conversation id, migration
+    087); Settings → Labels CRUD; assign/unassign team member
+    (WhatsApp reuses upstream `assigned_agent_id`, channels get the
+    same column); filters mine/unassigned/by label/by assignee in
+    WhatsApp + channel lists. Viewer read-only, agent+ edit. See
+    `src/features/labels-team-assign/README.md`.
+
 ## Architecture in brief
 
 - **App:** Next.js (App Router) + React + TypeScript, Tailwind,

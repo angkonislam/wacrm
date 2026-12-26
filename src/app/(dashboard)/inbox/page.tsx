@@ -14,6 +14,9 @@ import { ConversationList } from "@/components/inbox/conversation-list";
 import { parseInboxFilter } from "@/lib/inbox/inbox-filters";
 import { MessageThread } from "@/components/inbox/message-thread";
 import { ContactSidebar } from "@/components/inbox/contact-sidebar";
+// [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2)
+import { useLabels } from "@/features/labels-team-assign/use-labels";
+import { LabelsAssignBar } from "@/features/labels-team-assign/components";
 import { NewConversationDialog } from "@/components/inbox/new-conversation-dialog";
 import { toast } from "sonner";
 import { WifiOff } from "lucide-react";
@@ -57,6 +60,8 @@ function InboxPageInner() {
   const deepLinkConvId = searchParams.get("c");
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  // [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2)
+  const labelsState = useLabels("whatsapp");
   const [activeConversation, setActiveConversation] =
     useState<Conversation | null>(null);
   const [activeContact, setActiveContact] = useState<Contact | null>(null);
@@ -667,8 +672,21 @@ function InboxPageInner() {
           className={cn(
             "flex h-full min-w-0 flex-1 lg:flex",
             hasActiveConv ? "flex" : "hidden lg:flex",
+            // [CUSTOM EDIT] Labels + team assign bar above thread
+            "flex-col",
           )}
         >
+          {/* [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2) */}
+          {activeConversation && (
+            <LabelsAssignBar
+              state={labelsState}
+              conversationId={activeConversation.id}
+              assignedAgentId={activeConversation.assigned_agent_id ?? null}
+              onAssigned={(assigneeId) =>
+                handleAssignChange(activeConversation.id, assigneeId)
+              }
+            />
+          )}
           <MessageThread
             conversation={activeConversation}
             contact={activeContact}
