@@ -64,7 +64,7 @@ export default function ResetPasswordPage() {
       return;
     }
     // Same floor as /signup.
-    if (password.length < 6) {
+    if (password.length < 10) { // [CUSTOM EDIT] floor raised to 10 (security hardening)
       setError(t("passwordTooShort"));
       return;
     }

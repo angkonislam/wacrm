@@ -26,6 +26,10 @@ const SECURITY_HEADERS = [
   },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
+  // [CUSTOM EDIT] Extra hardening (security hardening): isolate the
+  // browsing context group and refuse legacy cross-domain policy files.
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     // Microphone is allowed for same-origin (`self`) so the inbox
@@ -57,6 +61,10 @@ const SECURITY_HEADERS = [
       // server-side, so graph.facebook.com does not belong here.
       "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
       "frame-ancestors 'none'",
+      // [CUSTOM EDIT] No plugins/objects, no <base> hijack (base-uri
+      // below), force HTTPS subresources when CSP is enforced.
+      "object-src 'none'",
+      "upgrade-insecure-requests",
       "base-uri 'self'",
       "form-action 'self'",
     ].join("; "),

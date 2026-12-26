@@ -23,6 +23,10 @@
 # misc
 .DS_Store
 *.pem
+# [CUSTOM EDIT] key material (security hardening)
+*.key
+*.p12
+*.pfx
 
 # debug
 npm-debug.log*
