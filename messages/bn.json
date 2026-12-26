@@ -43,7 +43,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Logout"
+    "menuSignOut": "Logout",
+    "facebook": "Facebook"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -62,7 +63,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Logout"
+    "menuSignOut": "Logout",
+    "facebook": "Facebook"
   },
   "ModeToggle": {
     "switchMode": "{mode} mode চালু করুন"
@@ -2388,7 +2390,8 @@
       "members": "Team-এর সদস্যরা",
       "api": "API কী",
       "woocommerce": "WooCommerce",
-      "backup": "ব্যাকআপ"
+      "backup": "ব্যাকআপ",
+      "facebook": "Facebook"
     },
     "groups": {
       "account": "অ্যাকাউন্ট",
@@ -3446,5 +3449,62 @@
     "importFailed": "Import হয়নি — কিছু delete হয়নি, আবার চেষ্টা করা নিরাপদ",
     "cancel": "বাতিল",
     "routine": "নিয়ম: সপ্তাহে একবার full backup download করে শেষ কয়েকটা copy রেখে দিন। Automatic daily backup চাইলে Supabase Pro paid option আছে।"
+  },
+  "Facebook": {
+    "pageTitle": "Facebook inbox",
+    "settingsTitle": "Facebook Page",
+    "settingsDescription": "Facebook Page connect করুন: Messenger message আর post comment CRM-এ আসবে, keyword comment-এ auto DM যাবে। Meta API free।",
+    "connected": "Connected",
+    "notConnected": "Connect হয়নি",
+    "pendingMigration": "এই update merge হওয়ার পর Facebook চালু হবে (database migration বাকি)।",
+    "appSecretMissing": "Hostinger environment variable-এ META_APP_SECRET এখনো বসানো হয়নি — বসিয়ে redeploy না করা পর্যন্ত webhook reject হবে।",
+    "pageId": "Page ID",
+    "pageName": "Page-এর নাম",
+    "accessToken": "Page access token (long-lived)",
+    "tokenSaved": "Token save আছে — বদলাতে নতুনটা paste করুন",
+    "tokenHelp": "Encrypted save থাকে, আর দেখানো হয় না। Meta app থেকে long-lived Page token ব্যবহার করুন।",
+    "connect": "Page connect করুন",
+    "disconnect": "Disconnect",
+    "enabled": "চালু",
+    "webhookUrl": "Webhook URL (Meta app-এ paste করুন)",
+    "verifyToken": "Verify token (Meta app-এ paste করুন)",
+    "lastEvent": "শেষ event",
+    "never": "কখনো না",
+    "copy": "Copy",
+    "copied": "Copy হয়েছে",
+    "regenerate": "নতুন বানান",
+    "loading": "Loading…",
+    "adminOnly": "শুধু owner/admin Facebook connection manage করতে পারবে।",
+    "saved": "Save হয়েছে",
+    "saveFailed": "Save হয়নি",
+    "loadFailed": "Load হয়নি",
+    "setupTitle": "Meta app setup (একবারই)",
+    "setupStep1": "developers.facebook.com → Create app (type: Business) → Messenger + Webhooks product যোগ করুন।",
+    "setupStep2": "Messenger → Settings: Page-এর long-lived access token বানিয়ে Page ID সহ উপরে paste করুন।",
+    "setupStep3": "Webhooks → Page: উপরের webhook URL + verify token paste করে messages আর feed field subscribe করুন।",
+    "setupStep4": "Hostinger env: META_APP_SECRET-এ app secret বসিয়ে redeploy করুন। Cloudflare Access: অন্য webhook-এর মতো /api/facebook/webhook/* bypass যোগ করুন।",
+    "setupStep5": "নিজের Page Standard Access-এই চলবে। Client-এর Page-এর জন্য Meta App Review + Business Verification লাগবে (pages_messaging, pages_manage_engagement, pages_read_engagement)।",
+    "conversations": "Conversation",
+    "conversationsHelp": "Page-এর Messenger DM আর post comment।",
+    "noConversations": "এখনো কোনো Facebook conversation নেই। Settings → Facebook থেকে Page connect করুন।",
+    "selectConversation": "একটা conversation বাছাই করুন",
+    "withinWindow": "24h reply window-এর ভেতরে — reply দিতে পারবেন।",
+    "outsideWindow": "24h window-এর বাইরে — customer আবার message না দিলে Meta free-form reply দিতে দেয় না।",
+    "noMessages": "এখনো message নেই।",
+    "replyPlaceholder": "Reply লিখুন…",
+    "send": "পাঠান",
+    "sendFailed": "পাঠানো যায়নি",
+    "failed": "failed",
+    "rulesTitle": "Comment automation",
+    "rulesHelp": "Comment-এ keyword থাকলেই customer auto DM পাবে (প্রতি comment-এ একটা private reply, 7 দিনের মধ্যে)। Post ID দিলে প্রতি post/video-তে আলাদা keyword ব্যবহার করা যাবে।",
+    "anyPost": "যেকোনো post",
+    "postId": "Post ID",
+    "keyword": "Keyword",
+    "postIdOptional": "Post/video ID (optional — ফাঁকা = যেকোনো post)",
+    "dmReply": "DM reply-এর লেখা",
+    "publicReplyOptional": "Public comment reply (optional)",
+    "addRule": "Rule যোগ করুন",
+    "noRules": "এখনো rule নেই।",
+    "delete": "মুছুন"
   }
 }

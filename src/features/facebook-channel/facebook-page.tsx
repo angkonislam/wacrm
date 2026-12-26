@@ -1,0 +1,387 @@
+// [CUSTOM — Angkon's fork] Phase 2 #1: Facebook inbox page.
+// Channel inbox (Messenger + comment threads) with 24h-window
+// aware reply box, plus comment-automation rule CRUD. WhatsApp
+// inbox stays untouched upstream; this is the Facebook channel
+// surface (Instagram/Website/TikTok get siblings in Phase 2).
+
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { Loader2, MessagesSquare, Plus, Send, Trash2 } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { isWithinReplyWindow } from "./window";
+
+interface Conversation {
+  id: string;
+  external_user_id: string;
+  display_name: string | null;
+  last_message_text: string | null;
+  last_message_at: string | null;
+  last_customer_message_at: string | null;
+  unread_count: number;
+}
+interface Message {
+  id: string;
+  direction: "inbound" | "outbound";
+  sender_type: string;
+  content_text: string | null;
+  source: string;
+  status: string;
+  created_at: string;
+}
+interface Rule {
+  id: string;
+  keyword: string;
+  post_id: string | null;
+  dm_reply_text: string;
+  public_reply_text: string | null;
+  enabled: boolean;
+}
+
+export function FacebookPage() {
+  const t = useTranslations("Facebook");
+  const locale = useLocale();
+  const { canManageMembers } = useAuth();
+  const [pendingMigration, setPendingMigration] = useState(false);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [selected, setSelected] = useState<Conversation | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [reply, setReply] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [rules, setRules] = useState<Rule[]>([]);
+  const [ruleForm, setRuleForm] = useState({
+    keyword: "",
+    postId: "",
+    dmReplyText: "",
+    publicReplyText: "",
+  });
+
+  const loadConversations = useCallback(async () => {
+    const res = await fetch("/api/facebook/conversations");
+    if (!res.ok) return;
+    const data = await res.json();
+    setPendingMigration(Boolean(data.pendingMigration));
+    setConversations(data.conversations ?? []);
+  }, []);
+  const loadRules = useCallback(async () => {
+    const res = await fetch("/api/facebook/rules");
+    if (!res.ok) return;
+    const data = await res.json();
+    setRules(data.rules ?? []);
+  }, []);
+
+  useEffect(() => {
+    void loadConversations();
+    void loadRules();
+  }, [loadConversations, loadRules]);
+
+  const openConversation = async (conversation: Conversation) => {
+    setSelected(conversation);
+    const res = await fetch(
+      `/api/facebook/conversations?conversationId=${conversation.id}`,
+    );
+    if (res.ok) {
+      const data = await res.json();
+      setMessages(data.messages ?? []);
+      void loadConversations();
+    }
+  };
+
+  const sendReply = async () => {
+    if (!selected || !reply.trim()) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/facebook/reply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ conversationId: selected.id, text: reply }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(
+          data.error === "outside_24h_window"
+            ? t("outsideWindow")
+            : t("sendFailed"),
+        );
+        return;
+      }
+      setReply("");
+      await openConversation(selected);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const addRule = async () => {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/facebook/rules", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(ruleForm),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      setRuleForm({ keyword: "", postId: "", dmReplyText: "", publicReplyText: "" });
+      toast.success(t("saved"));
+      await loadRules();
+    } catch {
+      toast.error(t("saveFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleRule = async (rule: Rule, enabled: boolean) => {
+    await fetch("/api/facebook/rules", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: rule.id,
+        keyword: rule.keyword,
+        postId: rule.post_id ?? "",
+        dmReplyText: rule.dm_reply_text,
+        publicReplyText: rule.public_reply_text ?? "",
+        enabled,
+      }),
+    });
+    await loadRules();
+  };
+
+  const deleteRule = async (rule: Rule) => {
+    await fetch(`/api/facebook/rules?id=${rule.id}`, { method: "DELETE" });
+    await loadRules();
+  };
+
+  const withinWindow = selected
+    ? isWithinReplyWindow(selected.last_customer_message_at)
+    : false;
+
+  return (
+    <div className="space-y-4 p-4">
+      <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
+        <MessagesSquare className="h-6 w-6" /> {t("pageTitle")}
+        <Badge variant="secondary">Facebook</Badge>
+      </h1>
+      {pendingMigration && (
+        <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+          {t("pendingMigration")}
+        </p>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("conversations")}</CardTitle>
+            <CardDescription>{t("conversationsHelp")}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-1">
+            {conversations.length === 0 && (
+              <p className="text-sm text-muted-foreground">{t("noConversations")}</p>
+            )}
+            {conversations.map((conversation) => (
+              <button
+                key={conversation.id}
+                onClick={() => void openConversation(conversation)}
+                className={cn(
+                  "w-full rounded-md px-3 py-2 text-left hover:bg-muted",
+                  selected?.id === conversation.id && "bg-muted",
+                )}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className="truncate font-medium">
+                    {conversation.display_name ?? conversation.external_user_id}
+                  </span>
+                  {conversation.unread_count > 0 && (
+                    <Badge>{conversation.unread_count}</Badge>
+                  )}
+                </span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {conversation.last_message_text ?? ""}
+                </span>
+                {conversation.last_message_at && (
+                  <span className="block text-xs text-muted-foreground">
+                    {new Date(conversation.last_message_at).toLocaleString(locale)}
+                  </span>
+                )}
+              </button>
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {selected
+                ? (selected.display_name ?? selected.external_user_id)
+                : t("selectConversation")}
+            </CardTitle>
+            {selected && (
+              <CardDescription>
+                {withinWindow ? t("withinWindow") : t("outsideWindow")}
+              </CardDescription>
+            )}
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="max-h-[50vh] space-y-2 overflow-y-auto">
+              {messages.map((message) => (
+                <div
+                  key={message.id}
+                  className={cn(
+                    "max-w-[80%] rounded-lg px-3 py-2 text-sm",
+                    message.direction === "outbound"
+                      ? "ml-auto bg-primary text-primary-foreground"
+                      : "bg-muted",
+                  )}
+                >
+                  <p className="whitespace-pre-wrap">{message.content_text}</p>
+                  <p className="mt-1 text-[11px] opacity-70">
+                    {message.source} ·{" "}
+                    {new Date(message.created_at).toLocaleString(locale)}
+                    {message.status === "failed" ? ` · ${t("failed")}` : ""}
+                  </p>
+                </div>
+              ))}
+              {selected && messages.length === 0 && (
+                <p className="text-sm text-muted-foreground">{t("noMessages")}</p>
+              )}
+            </div>
+            {selected && (
+              <div className="flex gap-2">
+                <Input
+                  value={reply}
+                  onChange={(e) => setReply(e.target.value)}
+                  placeholder={t("replyPlaceholder")}
+                  disabled={!withinWindow || busy}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") void sendReply();
+                  }}
+                />
+                <Button
+                  onClick={() => void sendReply()}
+                  disabled={!withinWindow || busy || !reply.trim()}
+                >
+                  {busy ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4" />
+                  )}
+                  {t("send")}
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("rulesTitle")}</CardTitle>
+          <CardDescription>{t("rulesHelp")}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {rules.map((rule) => (
+            <div
+              key={rule.id}
+              className="flex flex-wrap items-center gap-3 rounded-md border p-3"
+            >
+              <Badge>{rule.keyword}</Badge>
+              <span className="text-xs text-muted-foreground">
+                {rule.post_id ? `${t("postId")}: ${rule.post_id}` : t("anyPost")}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm">
+                {rule.dm_reply_text}
+              </span>
+              <Switch
+                checked={rule.enabled}
+                disabled={!canManageMembers}
+                onCheckedChange={(checked) => void toggleRule(rule, checked)}
+              />
+              {canManageMembers && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => void deleteRule(rule)}
+                  aria-label={t("delete")}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          ))}
+          {rules.length === 0 && (
+            <p className="text-sm text-muted-foreground">{t("noRules")}</p>
+          )}
+          {canManageMembers && (
+            <div className="grid gap-3 border-t pt-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="rule-keyword">{t("keyword")}</Label>
+                <Input
+                  id="rule-keyword"
+                  value={ruleForm.keyword}
+                  onChange={(e) =>
+                    setRuleForm({ ...ruleForm, keyword: e.target.value })
+                  }
+                  placeholder="ORDER"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="rule-post">{t("postIdOptional")}</Label>
+                <Input
+                  id="rule-post"
+                  value={ruleForm.postId}
+                  onChange={(e) =>
+                    setRuleForm({ ...ruleForm, postId: e.target.value })
+                  }
+                  placeholder="1234567890_987654321"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="rule-dm">{t("dmReply")}</Label>
+                <Textarea
+                  id="rule-dm"
+                  value={ruleForm.dmReplyText}
+                  onChange={(e) =>
+                    setRuleForm({ ...ruleForm, dmReplyText: e.target.value })
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="rule-public">{t("publicReplyOptional")}</Label>
+                <Textarea
+                  id="rule-public"
+                  value={ruleForm.publicReplyText}
+                  onChange={(e) =>
+                    setRuleForm({ ...ruleForm, publicReplyText: e.target.value })
+                  }
+                />
+              </div>
+              <Button
+                className="sm:col-span-2"
+                disabled={busy || !ruleForm.keyword.trim() || !ruleForm.dmReplyText.trim()}
+                onClick={() => void addRule()}
+              >
+                <Plus className="h-4 w-4" /> {t("addRule")}
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
