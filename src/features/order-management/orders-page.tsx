@@ -10,18 +10,22 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
+  Copy,
+  ExternalLink,
   Loader2,
+  MessageSquareText,
   Package,
   Plus,
   Search,
   ShoppingBag,
   Trash2,
+  Truck,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useCan } from "@/hooks/use-can";
 import { CURRENCIES, formatCurrency } from "@/lib/currency";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -52,7 +56,9 @@ import {
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -75,6 +81,17 @@ import {
   type PaymentMethod,
   type PaymentStatus,
 } from "./logic";
+// [CUSTOM EDIT] Courier Tracking (roadmap #3)
+import {
+  COURIER_PRESETS,
+  buildTrackingUrl,
+  daysInTransit,
+  findPreset,
+  isInTransit,
+  isMissingCourierColumn,
+  isOverdue,
+  trackingMessage,
+} from "../courier-tracking/logic";
 
 interface ContactOption {
   id: string;
@@ -121,6 +138,8 @@ const emptyItem = (): OrderItemInput => ({
 
 export function OrdersPage() {
   const t = useTranslations("Orders");
+  // [CUSTOM EDIT] Courier Tracking (roadmap #3)
+  const tc = useTranslations("Courier");
   const locale = useLocale();
   const searchParams = useSearchParams();
   const { accountId, user, defaultCurrency } = useAuth();
@@ -131,7 +150,14 @@ export function OrdersPage() {
   const [loading, setLoading] = useState(true);
   const [pendingMigration, setPendingMigration] = useState(false);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
+  // [CUSTOM EDIT] Courier Tracking: extra "in-transit" filter chip.
+  const [statusFilter, setStatusFilter] = useState<
+    OrderStatus | "all" | "in-transit"
+  >("all");
+  const [courierPending, setCourierPending] = useState(false);
+  const [courierName, setCourierName] = useState("");
+  const [trackingNumber, setTrackingNumber] = useState("");
+  const [trackingUrl, setTrackingUrl] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [selected, setSelected] = useState<Order | null>(null);
   const [confirmStatus, setConfirmStatus] = useState<OrderStatus | null>(null);
@@ -190,9 +216,11 @@ export function OrdersPage() {
       return;
     }
     setPendingMigration(false);
-    setOrders(
-      ((ordersRes.data ?? []) as Record<string, unknown>[]).map(coerceOrder),
-    );
+    const rows = (ordersRes.data ?? []) as Record<string, unknown>[];
+    // [CUSTOM EDIT] Courier Tracking: rows without courier columns
+    // mean migration 077 has not applied yet (preview/deploy window).
+    setCourierPending(rows.length > 0 && !("courier_name" in rows[0]));
+    setOrders(rows.map(coerceOrder));
     setContacts((contactsRes.data ?? []) as ContactOption[]);
     setLoading(false);
   }, [accountId, t]);
@@ -213,18 +241,43 @@ export function OrdersPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
+  // [CUSTOM EDIT] Courier Tracking: load the courier form from the
+  // order opened in the detail sheet.
+  useEffect(() => {
+    setCourierName(selected?.courier_name ?? "");
+    setTrackingNumber(selected?.tracking_number ?? "");
+    setTrackingUrl(selected?.tracking_url ?? "");
+  }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const counts = useMemo(() => {
     const map = new Map<OrderStatus, number>();
     for (const o of orders) map.set(o.status, (map.get(o.status) ?? 0) + 1);
     return map;
   }, [orders]);
 
+  // [CUSTOM EDIT] Courier Tracking: in-transit count + filter,
+  // tracking number/courier included in search.
+  const inTransitCount = useMemo(
+    () => orders.filter(isInTransit).length,
+    [orders],
+  );
+
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     return orders.filter((o) => {
-      if (statusFilter !== "all" && o.status !== statusFilter) return false;
+      if (statusFilter === "in-transit") {
+        if (!isInTransit(o)) return false;
+      } else if (statusFilter !== "all" && o.status !== statusFilter) {
+        return false;
+      }
       if (!q) return true;
-      return [o.order_number, o.customer_name ?? "", o.customer_phone ?? ""]
+      return [
+        o.order_number,
+        o.customer_name ?? "",
+        o.customer_phone ?? "",
+        o.tracking_number ?? "",
+        o.courier_name ?? "",
+      ]
         .join(" ")
         .toLowerCase()
         .includes(q);
@@ -350,6 +403,24 @@ export function OrdersPage() {
       .update(patch)
       .eq("id", order.id);
     if (error) {
+      // [CUSTOM EDIT] Courier Tracking: migration 077 not applied
+      // yet — retry without courier fields so status/payment saves
+      // still work; a courier-only save shows the pending note.
+      if (isMissingCourierColumn(error)) {
+        setCourierPending(true);
+        const rest: Partial<Order> = { ...patch };
+        delete rest.courier_name;
+        delete rest.tracking_number;
+        delete rest.tracking_url;
+        delete rest.shipped_at;
+        delete rest.delivered_at;
+        if (Object.keys(rest).length === 0) {
+          toast.error(tc("pendingNote"));
+          return false;
+        }
+        toast.error(tc("pendingNote"));
+        return updateOrder(order, rest);
+      }
       toast.error(t("updateFailed"));
       return false;
     }
@@ -362,13 +433,59 @@ export function OrdersPage() {
     return true;
   }
 
+  // [CUSTOM EDIT] Courier Tracking (roadmap #3) helpers.
+  async function copyText(text: string, successMsg: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(successMsg);
+    } catch {
+      toast.error(tc("copyFailed"));
+    }
+  }
+
+  function onPresetChange(presetId: string) {
+    if (presetId === "custom") return; // keep free-text name as typed
+    const preset = COURIER_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    setCourierName(preset.name);
+    const auto = buildTrackingUrl(preset.name, trackingNumber);
+    if (auto) setTrackingUrl(auto);
+  }
+
+  function onTrackingNumberChange(value: string) {
+    const previousAuto = buildTrackingUrl(courierName, trackingNumber);
+    setTrackingNumber(value);
+    const auto = buildTrackingUrl(courierName, value);
+    // Refresh the auto-built URL, but never overwrite a manual edit.
+    if (auto && (!trackingUrl || trackingUrl === previousAuto)) {
+      setTrackingUrl(auto);
+    }
+  }
+
+  async function saveCourier(order: Order) {
+    const ok = await updateOrder(order, {
+      courier_name: courierName.trim() || null,
+      tracking_number: trackingNumber.trim() || null,
+      tracking_url: trackingUrl.trim() || null,
+    });
+    if (ok) toast.success(tc("saved"));
+  }
+
   async function changeStatus(order: Order, to: OrderStatus) {
     if (!canTransition(order.status, to)) return;
     if (needsConfirm(to)) {
       setConfirmStatus(to);
       return;
     }
-    if (await updateOrder(order, { status: to })) {
+    // [CUSTOM EDIT] Courier Tracking: stamp shipped/delivered times.
+    const patch: Partial<Order> = { status: to };
+    if (to === "shipped" && !order.shipped_at) {
+      patch.shipped_at = new Date().toISOString();
+    }
+    if (to === "delivered" && !order.delivered_at) {
+      patch.delivered_at = new Date().toISOString();
+    }
+    if (await updateOrder(order, patch)) {
       toast.success(t("statusUpdated", { status: t(`status.${to}`) }));
     }
   }
@@ -503,6 +620,14 @@ export function OrdersPage() {
             {t(`status.${s}`)} ({counts.get(s) ?? 0})
           </Button>
         ))}
+        {/* [CUSTOM EDIT] Courier Tracking: in-transit filter chip */}
+        <Button
+          size="sm"
+          variant={statusFilter === "in-transit" ? "default" : "outline"}
+          onClick={() => setStatusFilter("in-transit")}
+        >
+          <Truck className="size-4" /> {tc("inTransit")} ({inTransitCount})
+        </Button>
       </div>
 
       {loading ? (
@@ -534,7 +659,12 @@ export function OrdersPage() {
               {visible.map((order) => (
                 <TableRow
                   key={order.id}
-                  className="cursor-pointer"
+                  // [CUSTOM EDIT] Courier Tracking: overdue highlight
+                  className={
+                    isOverdue(order)
+                      ? "cursor-pointer bg-red-500/5 hover:bg-red-500/10"
+                      : "cursor-pointer"
+                  }
                   onClick={() => setSelected(order)}
                 >
                   <TableCell className="font-medium">
@@ -551,6 +681,14 @@ export function OrdersPage() {
                     <div className="text-xs text-muted-foreground">
                       {order.customer_phone}
                     </div>
+                    {/* [CUSTOM EDIT] Courier Tracking: tracking under customer */}
+                    {order.tracking_number && (
+                      <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                        <Truck className="size-3" />
+                        {order.courier_name ? `${order.courier_name} · ` : ""}
+                        {order.tracking_number}
+                      </div>
+                    )}
                   </TableCell>
                   <TableCell>
                     {t("itemsCount", {
@@ -571,6 +709,26 @@ export function OrdersPage() {
                     <Badge className={STATUS_CLASSES[order.status]} variant="secondary">
                       {t(`status.${order.status}`)}
                     </Badge>
+                    {/* [CUSTOM EDIT] Courier Tracking: days-in-transit / overdue badge */}
+                    {isInTransit(order) &&
+                      daysInTransit(order.shipped_at) !== null && (
+                        <Badge
+                          variant="secondary"
+                          className={
+                            isOverdue(order)
+                              ? "ml-1 bg-red-500/15 text-red-700 dark:text-red-400"
+                              : "ml-1"
+                          }
+                        >
+                          {isOverdue(order)
+                            ? tc("overdue", {
+                                count: daysInTransit(order.shipped_at) ?? 0,
+                              })
+                            : tc("daysInTransit", {
+                                count: daysInTransit(order.shipped_at) ?? 0,
+                              })}
+                        </Badge>
+                      )}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
                     {new Date(order.created_at).toLocaleDateString(locale)}
@@ -796,6 +954,142 @@ export function OrdersPage() {
                     {t("paymentMethodLabel")}: {t(`paymentMethod.${selected.payment_method}`)}
                   </p>
                 </div>
+                {/* [CUSTOM EDIT] Courier Tracking (roadmap #3) section */}
+                <div className="space-y-3 rounded-lg border p-3">
+                  <p className="flex items-center gap-2 text-sm font-medium">
+                    <Truck className="size-4 text-primary" /> {tc("title")}
+                  </p>
+                  {courierPending && (
+                    <p className="rounded-md bg-amber-500/10 px-2 py-1.5 text-xs text-amber-700 dark:text-amber-400">
+                      {tc("pendingNote")}
+                    </p>
+                  )}
+                  <div>
+                    <Label>{tc("selectCourier")}</Label>
+                    <Select
+                      value={findPreset(courierName)?.id ?? "custom"}
+                      disabled={!canEdit}
+                      onValueChange={(v) => v && onPresetChange(v)}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder={tc("selectCourier")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="custom">{tc("otherCourier")}</SelectItem>
+                        {(["MY", "BD"] as const).map((country) => (
+                          <SelectGroup key={country}>
+                            <SelectLabel>
+                              {country === "MY" ? tc("malaysia") : tc("bangladesh")}
+                            </SelectLabel>
+                            {COURIER_PRESETS.filter((p) => p.country === country).map(
+                              (p) => (
+                                <SelectItem key={p.id} value={p.id}>
+                                  {p.name}
+                                </SelectItem>
+                              ),
+                            )}
+                          </SelectGroup>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>{tc("courier")}</Label>
+                    <Input
+                      value={courierName}
+                      disabled={!canEdit}
+                      placeholder={tc("customCourier")}
+                      onChange={(e) => setCourierName(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <Label>{tc("trackingNumber")}</Label>
+                    <Input
+                      value={trackingNumber}
+                      disabled={!canEdit}
+                      onChange={(e) => onTrackingNumberChange(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <Label>{tc("trackingUrl")}</Label>
+                    <Input
+                      value={trackingUrl}
+                      disabled={!canEdit}
+                      placeholder="https://…"
+                      onChange={(e) => setTrackingUrl(e.target.value)}
+                    />
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {tc("trackingUrlHint")}
+                    </p>
+                  </div>
+                  {(selected.shipped_at || selected.delivered_at) && (
+                    <div className="space-y-0.5 text-xs text-muted-foreground">
+                      {selected.shipped_at && (
+                        <p>
+                          {tc("shippedAt")}:{" "}
+                          {new Date(selected.shipped_at).toLocaleString(locale)}
+                        </p>
+                      )}
+                      {selected.delivered_at && (
+                        <p>
+                          {tc("deliveredAt")}:{" "}
+                          {new Date(selected.delivered_at).toLocaleString(locale)}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {canEdit && (
+                      <Button size="sm" onClick={() => void saveCourier(selected)}>
+                        {tc("save")}
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={!trackingUrl.trim()}
+                      onClick={() =>
+                        void copyText(trackingUrl.trim(), tc("linkCopied"))
+                      }
+                    >
+                      <Copy className="size-4" /> {tc("copyLink")}
+                    </Button>
+                    {(trackingUrl.trim() ||
+                      findPreset(courierName)?.trackingPage) && (
+                      <a
+                        href={
+                          trackingUrl.trim() ||
+                          findPreset(courierName)?.trackingPage ||
+                          "#"
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={buttonVariants({ size: "sm", variant: "outline" })}
+                      >
+                        <ExternalLink className="size-4" /> {tc("openTracking")}
+                      </a>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        void copyText(
+                          trackingMessage({
+                            orderNumber: selected.order_number,
+                            courier: courierName,
+                            trackingNumber,
+                            trackingUrl,
+                            customerName: selected.customer_name,
+                          }),
+                          tc("messageCopied"),
+                        )
+                      }
+                    >
+                      <MessageSquareText className="size-4" /> {tc("copyMessage")}
+                    </Button>
+                  </div>
+                </div>
+
                 <div>
                   <Label>{t("address")}</Label>
                   <Textarea
