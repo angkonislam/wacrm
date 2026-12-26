@@ -16,6 +16,7 @@ import {
   DollarSign,
   StickyNote,
   Plus,
+  ShoppingBag, // [CUSTOM EDIT] Create-order button icon
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -222,6 +223,16 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
               </div>
             )}
           </div>
+
+          {/* [CUSTOM EDIT] Create order for this contact (order management) */}
+          {canManageContactTags && (
+            <Button className="mt-4 w-full" size="sm" render={<a href={`/orders?contact=${contact.id}`} />}>
+              <>
+                <ShoppingBag className="h-4 w-4" />
+                {tSidebar("createOrder")}
+              </>
+            </Button>
+          )}
 
           {/* Divider */}
           <div className="my-4 border-t border-border" />

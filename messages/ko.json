@@ -23,6 +23,7 @@
     "inbox": "인박스",
     "notifications": "알림",
     "contacts": "연락처",
+    "orders": "주문",
     "pipelines": "파이프라인",
     "broadcasts": "브로드캐스트",
     "automations": "자동화",
@@ -545,7 +546,8 @@
       "removeTag": "{tag} 태그 제거",
       "tagUpdateFailed": "연락처 태그를 업데이트하지 못했습니다.",
       "noDeals": "딜 없음",
-      "addNotePlaceholder": "메모 추가..."
+      "addNotePlaceholder": "메모 추가...",
+      "createOrder": "주문 만들기"
     },
     "aiBanner": {
       "pausedTitle": "이 대화에서 AI 어시스턴트가 일시 중지됨",
@@ -609,7 +611,8 @@
       "toastBulkDeleted": "연락처 {count}개가 삭제되었습니다",
       "filterByTag": "{name}(으)로 필터링",
       "removeTagFilter": "{name} 필터 제거",
-      "selectContact": "{name} 선택"
+      "selectContact": "{name} 선택",
+      "createOrder": "주문 만들기"
     },
     "form": {
       "addTitle": "연락처 추가",
@@ -787,6 +790,90 @@
       "toastRenameFailed": "필드 이름을 변경할 수 없습니다.",
       "toastDeleteFailed": "필드를 삭제할 수 없습니다.",
       "toastDeleted": "\"{name}\"을(를) 삭제했습니다."
+    }
+  },
+  "Orders": {
+    "title": "주문",
+    "subtitle": "고객 주문, COD, 결제 상태를 한곳에서",
+    "newOrder": "새 주문",
+    "searchPlaceholder": "주문 번호, 이름 또는 전화번호 검색…",
+    "all": "전체",
+    "loading": "주문 불러오는 중…",
+    "empty": "아직 주문이 없습니다",
+    "emptyHint": "첫 주문을 만들거나 연락처/채팅에서 시작하세요.",
+    "pendingMigrationTitle": "주문은 병합 후 활성화됩니다",
+    "pendingMigrationBody": "주문 데이터베이스 업데이트가 아직 대기 중입니다. 이 변경 사항이 병합되면 데이터베이스가 자동으로 업데이트되고 이 페이지가 작동합니다.",
+    "loadFailed": "주문을 불러오지 못했습니다",
+    "createTitle": "주문 만들기",
+    "createHint": "고객을 선택하고 상품을 추가한 뒤 합계를 확인하세요.",
+    "contactExisting": "기존 고객",
+    "contactNew": "새 고객",
+    "selectContact": "고객 선택",
+    "customerName": "고객 이름",
+    "customerPhone": "전화번호",
+    "address": "배송 주소",
+    "note": "메모",
+    "productName": "상품",
+    "variant": "옵션",
+    "qty": "수량",
+    "unitPrice": "단가",
+    "addItem": "상품 추가",
+    "removeItem": "상품 삭제",
+    "subtotal": "소계",
+    "deliveryCharge": "배송비",
+    "discount": "할인",
+    "totalLabel": "합계",
+    "codAmount": "COD 금액",
+    "currency": "통화",
+    "sourceLabel": "출처",
+    "paymentMethodLabel": "결제 방법",
+    "paymentStatusLabel": "결제 상태",
+    "cancel": "취소",
+    "create": "주문 만들기",
+    "confirm": "확인",
+    "created": "주문 {number} 생성됨",
+    "createFailed": "주문을 만들지 못했습니다",
+    "updateFailed": "주문을 업데이트하지 못했습니다",
+    "namePhoneRequired": "고객을 선택하거나 전화번호를 입력하세요",
+    "itemRequired": "상품을 하나 이상 추가하세요",
+    "confirmStatusTitle": "확실합니까?",
+    "confirmStatusBody": "이 주문은 {status} 상태로 표시됩니다. 되돌릴 수 없습니다.",
+    "statusUpdated": "상태가 {status}(으)로 업데이트됨",
+    "itemsCount": "{count}개",
+    "colOrder": "주문",
+    "colCustomer": "고객",
+    "colItems": "상품",
+    "colTotal": "합계",
+    "colCod": "COD",
+    "colPayment": "결제",
+    "colStatus": "상태",
+    "colDate": "날짜",
+    "status": {
+      "pending": "대기 중",
+      "confirmed": "확인됨",
+      "shipped": "배송 중",
+      "delivered": "배송 완료",
+      "cancelled": "취소됨",
+      "returned": "반품됨"
+    },
+    "source": {
+      "manual": "수동",
+      "whatsapp": "WhatsApp",
+      "woocommerce": "WooCommerce",
+      "website": "웹사이트"
+    },
+    "paymentMethod": {
+      "cod": "COD",
+      "duitnow": "DuitNow",
+      "bkash": "bKash",
+      "bank": "은행 이체",
+      "other": "기타"
+    },
+    "paymentStatus": {
+      "unpaid": "미결제",
+      "partial": "부분 결제",
+      "paid": "결제 완료",
+      "refunded": "환불됨"
     }
   },
   "Pipelines": {

@@ -51,6 +51,7 @@ import {
   Filter,
   X,
   Send,
+  ShoppingBag, // [CUSTOM EDIT] Create-order action icon
 } from 'lucide-react';
 import { ContactForm } from '@/components/contacts/contact-form';
 import { ContactDetailView } from '@/components/contacts/contact-detail-view';
@@ -716,6 +717,17 @@ export default function ContactsPage() {
                         align="end"
                         className="bg-popover border-border"
                       >
+                        {/* [CUSTOM EDIT] Create order for this contact (order management) */}
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            router.push(`/orders?contact=${contact.id}`);
+                          }}
+                          className="text-popover-foreground focus:bg-muted focus:text-foreground"
+                        >
+                          <ShoppingBag className="size-4" />
+                          {t('createOrder')}
+                        </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={(e) => {
                             e.stopPropagation();
