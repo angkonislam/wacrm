@@ -59,6 +59,12 @@ point; every commit after that is Angkon's.
    #5 Bangla UI, #6 opt-in/opt-out, #7 product catalog,
    #8 customer history, #9 backup/export. Each is its own
    branch/PR/preview/merge-approval cycle.
+7. **WooCommerce Sync (2026-12-26, roadmap #2)** — signed
+   order.created/order.updated webhooks sync store orders into
+   Orders (migration 076, dedupe on external id, secret encrypted
+   + shown once, Settings → WooCommerce). No real store connected
+   yet; no WhatsApp send. See
+   `src/features/woocommerce-sync/README.md`.
 
 ## Architecture in brief
 

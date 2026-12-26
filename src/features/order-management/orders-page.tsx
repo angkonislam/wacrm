@@ -537,7 +537,15 @@ export function OrdersPage() {
                   className="cursor-pointer"
                   onClick={() => setSelected(order)}
                 >
-                  <TableCell className="font-medium">{order.order_number}</TableCell>
+                  <TableCell className="font-medium">
+                    <div>{order.order_number}</div>
+                    {/* [CUSTOM EDIT] WooCommerce Sync (roadmap #2): source badge */}
+                    {order.source !== "manual" && (
+                      <Badge variant="outline" className="mt-1">
+                        {t(`source.${order.source}`)}
+                      </Badge>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <div>{order.customer_name || "—"}</div>
                     <div className="text-xs text-muted-foreground">

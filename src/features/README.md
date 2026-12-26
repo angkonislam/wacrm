@@ -16,6 +16,7 @@ change with files, how it works, and how to test.
 | Feature | Purpose | Details |
 |---|---|---|
 | [order-management](order-management/README.md) | Orders next to the customer: items, totals, COD, payment status, pending→delivered flow (roadmap #1) | [order-management/README.md](order-management/README.md) |
+| [woocommerce-sync](woocommerce-sync/README.md) | WooCommerce store orders sync into CRM Orders via signed webhooks (roadmap #2) | [woocommerce-sync/README.md](woocommerce-sync/README.md) |
 | [manual-select-broadcast](manual-select-broadcast/README.md) | Pick individual contacts by checkbox (wizard "Pick Contacts" or Contacts page "Message selected") and broadcast to exactly them | [manual-select-broadcast/README.md](manual-select-broadcast/README.md) |
 
 Small custom changes that live as marked edits inside upstream files
