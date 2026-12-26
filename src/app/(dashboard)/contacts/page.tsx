@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from 'sonner';
 import type { Contact, Tag, ContactTag } from '@/types';
@@ -49,6 +50,7 @@ import {
   SlidersHorizontal,
   Filter,
   X,
+  Send,
 } from 'lucide-react';
 import { ContactForm } from '@/components/contacts/contact-form';
 import { ContactDetailView } from '@/components/contacts/contact-detail-view';
@@ -72,6 +74,7 @@ interface ContactWithTags extends Contact {
 }
 
 export default function ContactsPage() {
+  const router = useRouter();
   const t = useTranslations('Contacts.page');
   const locale = useLocale();
   const tGate = useTranslations('GatedButton');
@@ -549,6 +552,20 @@ export default function ContactsPage() {
             >
               {t('clearSelection')}
             </Button>
+            <GatedButton
+              size="sm"
+              canAct={canEdit}
+              gateReason={tGate('reasons.createBroadcasts')}
+              onClick={() =>
+                router.push(
+                  `/broadcasts/new?contacts=${[...selected].join(',')}`,
+                )
+              }
+              className="bg-primary hover:bg-primary/90 text-primary-foreground"
+            >
+              <Send className="size-4" />
+              {t('messageSelected', { count: selected.size })}
+            </GatedButton>
             <GatedButton
               variant="destructive"
               size="sm"

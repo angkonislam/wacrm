@@ -46,6 +46,8 @@ export const CURRENCIES: CurrencyOption[] = [
   { code: "ZAR", label: t("ZAR"), symbol: "R" },
   { code: "NGN", label: t("NGN"), symbol: "₦" },
   { code: "SGD", label: t("SGD"), symbol: "S$" },
+  { code: "MYR", label: t("MYR"), symbol: "RM" },
+  { code: "BDT", label: t("BDT"), symbol: "৳" },
   { code: "MXN", label: t("MXN"), symbol: "$" },
   { code: "COP", label: t("COP"), symbol: "$" },
 ];

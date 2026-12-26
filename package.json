@@ -2,7 +2,7 @@
   "name": "wacrm",
   "version": "0.8.0",
   "private": true,
-  "description": "Self-hostable CRM template for WhatsApp built on Next.js and Supabase — shared inbox, contacts, sales pipelines, broadcasts, and no-code automations.",
+  "description": "Self-hostable CRM template for WhatsApp built on Next.js and Supabase \u2014 shared inbox, contacts, sales pipelines, broadcasts, and no-code automations.",
   "license": "MIT",
   "author": "Arnas Donauskas",
   "homepage": "https://github.com/ArnasDon/wacrm",
@@ -55,11 +55,11 @@
     "linkify-react": "^4.4.0",
     "linkifyjs": "^4.4.0",
     "lucide-react": "^1.77.0",
-    "next": "16.4.6",
+    "next": "^16.5.3",
     "next-intl": "^4.14.9",
     "opus-recorder": "^8.0.5",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "recharts": "^3.11.0",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.1",
@@ -94,6 +94,7 @@
     "proxy-addr": "^2.0.8",
     "undici": "^7.29.1",
     "source-map-js": "^1.2.2",
-    "cross-spawn": "^7.1.2"
+    "cross-spawn": "^7.1.2",
+    "eslint-plugin-react-hooks": "7.0.1"
   }
 }
