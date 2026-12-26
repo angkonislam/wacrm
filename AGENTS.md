@@ -70,6 +70,12 @@ point; every commit after that is Angkon's.
    in-transit/overdue views, copy-ready customer message. No
    courier API keys, no WhatsApp send. See
    `src/features/courier-tracking/README.md`.
+9. **Payment Status (2026-12-26, roadmap #4)** — payment ledger
+   (migration 078): partial/advance, COD collection, refunds,
+   per-currency totals/summary (MYR/BDT never mixed), Woo ledger
+   reconcile (manual entries never clobbered). No payment
+   gateway, no WhatsApp send. See
+   `src/features/payment-status/README.md`.
 
 ## Architecture in brief
 
