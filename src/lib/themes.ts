@@ -14,6 +14,8 @@
  */
 
 export const THEME_IDS = [
+  // [CUSTOM EDIT] Miya'R Dokan deep-green accent, this fork's default.
+  "miyardokan",
   "violet",
   "emerald",
   "cobalt",
@@ -23,9 +25,13 @@ export const THEME_IDS = [
 
 export type ThemeId = (typeof THEME_IDS)[number];
 
-export const DEFAULT_THEME: ThemeId = "violet";
+// [CUSTOM EDIT] Was "violet" upstream; Miya'R Dokan green is the default.
+export const DEFAULT_THEME: ThemeId = "miyardokan";
 
-export const STORAGE_KEY = "wacrm.theme";
+// [CUSTOM EDIT] Key bumped from "wacrm.theme" so existing browsers
+// pick up the new miyardokan default once instead of staying on the
+// old violet default forever. Choices made after this persist here.
+export const STORAGE_KEY = "wacrm.theme.v2";
 
 /**
  * MODE — the light/dark dimension, orthogonal to the accent theme.
@@ -38,6 +44,9 @@ export const STORAGE_KEY = "wacrm.theme";
  *
  * Persisted under its own localStorage key so it composes freely
  * with the accent choice (you can run Violet-light or Violet-dark).
+ * [CUSTOM EDIT] With no saved choice, the boot script / provider
+ * follow the OS `prefers-color-scheme`; DEFAULT_MODE is only the
+ * fallback when that is unavailable.
  */
 export const MODES = ["light", "dark"] as const;
 
@@ -67,6 +76,13 @@ export interface ThemeMeta {
 }
 
 export const THEMES: ReadonlyArray<ThemeMeta> = [
+  {
+    // [CUSTOM EDIT] Fork default — matches miyardokan.com.
+    id: "miyardokan",
+    name: "Miya'R Dokan",
+    tagline: "Deep green + cream, like the shop. This fork's default.",
+    swatch: "#14663a",
+  },
   {
     id: "violet",
     name: "Violet",

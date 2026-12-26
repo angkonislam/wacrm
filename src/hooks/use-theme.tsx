@@ -73,6 +73,14 @@ function readInitialMode(): Mode {
   } catch {
     // localStorage can throw in private-browsing / sandboxed contexts.
   }
+  // [CUSTOM EDIT] No saved choice -> follow the OS preference,
+  // matching the boot script in layout.tsx.
+  if (
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-color-scheme: light)").matches
+  ) {
+    return "light";
+  }
   return DEFAULT_MODE;
 }
 

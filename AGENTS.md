@@ -45,6 +45,12 @@ point; every commit after that is Angkon's.
    Bangladeshi Taka (৳) added to the currency picker.
 4. **Dependency security update (2026-12-26)** — packages updated after
    a Hostinger vulnerability scan (Next.js, React, etc.).
+5. **Miya'R Dokan theme + branding (2026-12-26)** — deep-green/cream
+   palette matching miyardokan.com in light + dark (pink badge
+   accent), default accent `miyardokan`, corner heading reads
+   "Miya'R Dokan". Colors are hex tokens in `src/app/globals.css`
+   MODE + accent blocks — tweak there only. Details:
+   CUSTOM-FEATURES.md feature #6.
 
 ## Architecture in brief
 
