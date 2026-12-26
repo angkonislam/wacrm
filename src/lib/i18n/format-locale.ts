@@ -7,6 +7,7 @@ const BY_APP_LOCALE: Record<string, string> = {
   en: "en-US",
   es: "es",
   ko: "ko-KR",
+  bn: "bn-BD", // [CUSTOM EDIT] Bangla (roadmap #5)
 };
 
 export const APP_FORMAT_LOCALE: string | undefined =

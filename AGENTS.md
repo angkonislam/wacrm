@@ -76,11 +76,16 @@ point; every commit after that is Angkon's.
    reconcile (manual entries never clobbered). No payment
    gateway, no WhatsApp send. See
    `src/features/payment-status/README.md`.
+10. **Bangla UI (2026-12-26, roadmap #5)** — full `bn` locale
+    (`messages/bn.json`, mirrors en), bn-BD formatting, Hind
+    Siliguri font fallback. Default stays en; switch via
+    `NEXT_PUBLIC_APP_LOCALE=bn` + redeploy. See
+    `src/features/bangla-ui/README.md`.
 
 ## Architecture in brief
 
 - **App:** Next.js (App Router) + React + TypeScript, Tailwind,
-  next-intl (locales: en, ko, pt, es — keep all four in parity).
+  next-intl (locales: en, ko, pt, es, bn — keep all five in parity; bn is custom, roadmap #5).
 - **Database/Auth:** Supabase (Postgres + Row Level Security).
   Migrations in `supabase/migrations/`, numbered, applied in order.
 - **WhatsApp:** official WhatsApp Cloud API (Meta). One WhatsApp
@@ -120,9 +125,11 @@ point; every commit after that is Angkon's.
 5. **Secrets never go in code or docs.** They live only in Hostinger
    Environment Variables and GitHub Actions secrets. Never commit
    `.env.local` or any key value. This repo is public.
-6. **i18n parity:** any new UI string goes into all four files
+6. **i18n parity:** any new UI string goes into all five files
    `messages/en.json`, `messages/ko.json`, `messages/pt.json`,
-   `messages/es.json` (a test enforces parity).
+   `messages/es.json`, `messages/bn.json` (a test enforces parity).
+   Locale is build-time via `NEXT_PUBLIC_APP_LOCALE` (default en;
+   `bn` = Bangla UI, roadmap #5 — see `src/features/bangla-ui/`).
 7. **Verify before merging:** `npm run lint`, `npm run typecheck`,
    targeted tests for what you touched, `npm run build` — all must
    pass (see Known issues about the full test suite).
