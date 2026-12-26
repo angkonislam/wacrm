@@ -23,6 +23,8 @@ import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
 import { WooCommerceSettingsPanel } from '@/features/woocommerce-sync/settings-panel';
 // [CUSTOM EDIT] Backup / Export (roadmap #9)
 import { BackupSettingsPanel } from '@/features/backup-export/settings-panel';
+// [CUSTOM EDIT] Facebook channel (Phase 2 #1)
+import { FacebookSettingsPanel } from '@/features/facebook-channel/settings-panel';
 import {
   resolveSection,
   type SettingsSection,
@@ -91,6 +93,8 @@ function SettingsPageInner() {
     woocommerce: <WooCommerceSettingsPanel />,
     // [CUSTOM EDIT] Backup / Export (roadmap #9)
     backup: <BackupSettingsPanel />,
+    // [CUSTOM EDIT] Facebook channel (Phase 2 #1)
+    facebook: <FacebookSettingsPanel />,
   };
 
   return (

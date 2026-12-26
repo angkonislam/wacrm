@@ -128,6 +128,17 @@ point; every commit after that is Angkon's.
     admin@miyardokan.com, webhook/health bypass) + Supabase
     signup-off were DONE in the dashboard 2026-12-26.
 
+16. **Facebook channel (2026-12-26, Phase 2 #1)** — Messenger
+    inbox + comment-to-DM keyword automation (migration 082,
+    channel-agnostic tables for Instagram/Website/TikTok next).
+    Settings → Facebook connects a Page (token encrypted, never
+    shown again); webhook signature vs `META_APP_SECRET`
+    fail-closed; 24h reply window + 7-day private-reply rules
+    enforced. Needs `META_APP_SECRET` env + Cloudflare Access
+    bypass `/api/facebook/webhook/*`. No real Page connected
+    yet. See `src/features/facebook-channel/README.md`.
+    Phase 2 order: Facebook → Instagram → Website → TikTok.
+
 ## Architecture in brief
 
 - **App:** Next.js (App Router) + React + TypeScript, Tailwind,

@@ -43,7 +43,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "facebook": "Facebook"
   },
   "Header": {
     "dashboard": "Painel",
@@ -62,7 +63,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "facebook": "Facebook"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -2388,7 +2390,8 @@
       "members": "Membros da equipe",
       "api": "Chaves de API",
       "woocommerce": "WooCommerce",
-      "backup": "Backup"
+      "backup": "Backup",
+      "facebook": "Facebook"
     },
     "groups": {
       "account": "Conta",
@@ -3446,5 +3449,62 @@
     "importFailed": "Import failed — nothing was deleted, safe to retry",
     "cancel": "Cancel",
     "routine": "Routine: download the full backup once a week and keep the last few copies. For automatic daily backups, Supabase Pro is the paid option."
+  },
+  "Facebook": {
+    "pageTitle": "Facebook inbox",
+    "settingsTitle": "Facebook Page",
+    "settingsDescription": "Connect your Facebook Page: Messenger messages and post comments land in the CRM, keyword comments get an automatic DM. Meta API is free.",
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "pendingMigration": "Facebook will activate after this update is merged (database migration pending).",
+    "appSecretMissing": "META_APP_SECRET is not set in Hostinger environment variables yet — webhooks will be rejected until it is added and the app redeployed.",
+    "pageId": "Page ID",
+    "pageName": "Page name",
+    "accessToken": "Page access token (long-lived)",
+    "tokenSaved": "Token saved — paste a new one to replace",
+    "tokenHelp": "Stored encrypted, never shown again. Use a long-lived Page token from your Meta app.",
+    "connect": "Connect Page",
+    "disconnect": "Disconnect",
+    "enabled": "Enabled",
+    "webhookUrl": "Webhook URL (paste in Meta app)",
+    "verifyToken": "Verify token (paste in Meta app)",
+    "lastEvent": "Last event",
+    "never": "Never",
+    "copy": "Copy",
+    "copied": "Copied",
+    "regenerate": "Regenerate",
+    "loading": "Loading…",
+    "adminOnly": "Only the owner/admin can manage the Facebook connection.",
+    "saved": "Saved",
+    "saveFailed": "Could not save",
+    "loadFailed": "Could not load",
+    "setupTitle": "Meta app setup (one time)",
+    "setupStep1": "developers.facebook.com → Create app (type: Business) → add Messenger + Webhooks products.",
+    "setupStep2": "Messenger → Settings: generate a long-lived Page access token for your Page and paste it above with the Page ID.",
+    "setupStep3": "Webhooks → Page: paste the webhook URL + verify token above, subscribe to messages and feed fields.",
+    "setupStep4": "Hostinger env: set META_APP_SECRET to your app secret, redeploy. Cloudflare Access: add a bypass for /api/facebook/webhook/* like the other webhooks.",
+    "setupStep5": "Own Page works under Standard Access. Client Pages need Meta App Review + Business Verification (pages_messaging, pages_manage_engagement, pages_read_engagement).",
+    "conversations": "Conversations",
+    "conversationsHelp": "Messenger DMs and post comments from your Page.",
+    "noConversations": "No Facebook conversations yet. Connect the Page in Settings → Facebook.",
+    "selectConversation": "Select a conversation",
+    "withinWindow": "Within the 24h reply window — you can reply.",
+    "outsideWindow": "Outside the 24h window — Meta does not allow a free-form reply until the customer messages again.",
+    "noMessages": "No messages yet.",
+    "replyPlaceholder": "Type a reply…",
+    "send": "Send",
+    "sendFailed": "Could not send",
+    "failed": "failed",
+    "rulesTitle": "Comment automation",
+    "rulesHelp": "When a comment contains the keyword, the customer gets a DM automatically (one private reply per comment, within 7 days). Set a post ID to use a different keyword per post/video.",
+    "anyPost": "Any post",
+    "postId": "Post ID",
+    "keyword": "Keyword",
+    "postIdOptional": "Post/video ID (optional — blank = any post)",
+    "dmReply": "DM reply text",
+    "publicReplyOptional": "Public comment reply (optional)",
+    "addRule": "Add rule",
+    "noRules": "No rules yet.",
+    "delete": "Delete"
   }
 }

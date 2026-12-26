@@ -1,0 +1,217 @@
+// [CUSTOM — Angkon's fork] Phase 2 #1: Facebook channel.
+// Server-only DB ingest for verified Facebook webhook events +
+// comment automation. Called by
+// src/app/api/facebook/webhook/[accountId]/route.ts AFTER the
+// X-Hub-Signature-256 check. Service-role client (no user
+// session on a webhook), every query scoped by accountId —
+// same discipline as WooCommerce sync.
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  isWithinPrivateReplyWindow,
+  matchCommentRule,
+  type CommentRule,
+  type FacebookEvent,
+} from "./logic";
+import { sendPrivateReply, sendPublicCommentReply } from "./graph";
+
+export interface FacebookIntegration {
+  id: string;
+  enabled: boolean;
+  external_id: string | null;
+  display_name: string | null;
+  access_token_encrypted: string | null;
+  verify_token: string | null;
+  created_by: string | null;
+}
+
+async function upsertConversation(
+  db: SupabaseClient,
+  accountId: string,
+  integrationId: string,
+  externalUserId: string,
+  displayName: string | null,
+): Promise<string> {
+  const { data: existing } = await db
+    .from("channel_conversations")
+    .select("id, display_name")
+    .eq("account_id", accountId)
+    .eq("channel", "facebook")
+    .eq("external_user_id", externalUserId)
+    .maybeSingle();
+  if (existing) {
+    if (displayName && !existing.display_name) {
+      await db
+        .from("channel_conversations")
+        .update({ display_name: displayName })
+        .eq("id", existing.id)
+        .eq("account_id", accountId);
+    }
+    return existing.id as string;
+  }
+  const { data, error } = await db
+    .from("channel_conversations")
+    .insert({
+      account_id: accountId,
+      channel: "facebook",
+      integration_id: integrationId,
+      external_user_id: externalUserId,
+      display_name: displayName,
+    })
+    .select("id")
+    .single();
+  if (error || !data) {
+    // Unique race: another delivery created it first.
+    const { data: retry } = await db
+      .from("channel_conversations")
+      .select("id")
+      .eq("account_id", accountId)
+      .eq("channel", "facebook")
+      .eq("external_user_id", externalUserId)
+      .single();
+    if (!retry) throw error;
+    return retry.id as string;
+  }
+  return data.id as string;
+}
+
+async function recordMessage(
+  db: SupabaseClient,
+  accountId: string,
+  conversationId: string,
+  fields: {
+    direction: "inbound" | "outbound";
+    sender_type: "customer" | "agent" | "bot";
+    content_text: string | null;
+    source: string;
+    external_message_id: string | null;
+    post_id?: string | null;
+    comment_id?: string | null;
+    status?: string;
+  },
+): Promise<boolean> {
+  const { error } = await db.from("channel_messages").insert({
+    account_id: accountId,
+    conversation_id: conversationId,
+    channel: "facebook",
+    ...fields,
+  });
+  // 23505 = replay of an already-recorded message; treat as done.
+  if (error && error.code !== "23505") throw error;
+  return !error;
+}
+
+async function touchConversation(
+  db: SupabaseClient,
+  accountId: string,
+  conversationId: string,
+  text: string | null,
+  customerMessage: boolean,
+) {
+  const now = new Date().toISOString();
+  const { data } = await db
+    .from("channel_conversations")
+    .select("unread_count")
+    .eq("id", conversationId)
+    .eq("account_id", accountId)
+    .maybeSingle();
+  await db
+    .from("channel_conversations")
+    .update({
+      last_message_text: text?.slice(0, 200) ?? null,
+      last_message_at: now,
+      ...(customerMessage
+        ? {
+            last_customer_message_at: now,
+            unread_count: ((data?.unread_count as number) ?? 0) + 1,
+          }
+        : {}),
+    })
+    .eq("id", conversationId)
+    .eq("account_id", accountId);
+}
+
+export async function ingestFacebookEvent(
+  db: SupabaseClient,
+  accountId: string,
+  integration: FacebookIntegration,
+  pageToken: string | null,
+  event: FacebookEvent,
+): Promise<{ handled: string }> {
+  if (event.kind === "message") {
+    if (event.isEcho) return { handled: "echo_ignored" };
+    const conversationId = await upsertConversation(
+      db,
+      accountId,
+      integration.id,
+      event.psid,
+      null,
+    );
+    const inserted = await recordMessage(db, accountId, conversationId, {
+      direction: "inbound",
+      sender_type: "customer",
+      content_text: event.text,
+      source: "messenger",
+      external_message_id: event.messageId,
+    });
+    if (inserted) {
+      await touchConversation(db, accountId, conversationId, event.text, true);
+    }
+    return { handled: inserted ? "message" : "message_replay" };
+  }
+
+  // Post comment: record it, then run keyword automation.
+  const conversationId = await upsertConversation(
+    db,
+    accountId,
+    integration.id,
+    event.commenterId,
+    event.commenterName,
+  );
+  const inserted = await recordMessage(db, accountId, conversationId, {
+    direction: "inbound",
+    sender_type: "customer",
+    content_text: event.text,
+    source: "comment",
+    external_message_id: `comment:${event.commentId}`,
+    post_id: event.postId,
+    comment_id: event.commentId,
+  });
+  if (!inserted) return { handled: "comment_replay" };
+  await touchConversation(db, accountId, conversationId, event.text, true);
+
+  const { data: rules } = await db
+    .from("comment_automation_rules")
+    .select("id, keyword, post_id, dm_reply_text, public_reply_text, enabled")
+    .eq("account_id", accountId)
+    .eq("channel", "facebook")
+    .eq("enabled", true);
+  const rule = matchCommentRule(
+    (rules ?? []) as CommentRule[],
+    event.text,
+    event.postId,
+  );
+  if (!rule || !pageToken) return { handled: "comment" };
+
+  // Comment-to-DM private reply (one per comment, 7 days).
+  if (isWithinPrivateReplyWindow(event.createdTimeSec)) {
+    const dm = await sendPrivateReply(pageToken, event.commentId, rule.dm_reply_text);
+    await recordMessage(db, accountId, conversationId, {
+      direction: "outbound",
+      sender_type: "bot",
+      content_text: rule.dm_reply_text,
+      source: "comment_dm",
+      external_message_id: dm.messageId,
+      post_id: event.postId,
+      comment_id: event.commentId,
+      status: dm.ok ? "sent" : "failed",
+    });
+    if (dm.ok) {
+      await touchConversation(db, accountId, conversationId, rule.dm_reply_text, false);
+    }
+  }
+  if (rule.public_reply_text) {
+    await sendPublicCommentReply(pageToken, event.commentId, rule.public_reply_text);
+  }
+  return { handled: "comment_automation" };
+}

@@ -9,6 +9,7 @@ import {
   Shield,
   ShoppingCart, // [CUSTOM EDIT] WooCommerce Sync (roadmap #2)
   DatabaseBackup, // [CUSTOM EDIT] Backup / Export (roadmap #9)
+  MessagesSquare, // [CUSTOM EDIT] Facebook channel (Phase 2 #1)
   Tags,
   User,
   UsersRound,
@@ -39,6 +40,7 @@ export const SETTINGS_SECTIONS = [
   'api',
   'woocommerce', // [CUSTOM EDIT] WooCommerce Sync (roadmap #2)
   'backup', // [CUSTOM EDIT] Backup / Export (roadmap #9)
+  'facebook', // [CUSTOM EDIT] Facebook channel (Phase 2 #1)
 ] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
@@ -70,6 +72,8 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   woocommerce: { id: 'woocommerce', label: 'WooCommerce', icon: ShoppingCart, group: 'workspace' },
   // [CUSTOM EDIT] Backup / Export (roadmap #9)
   backup: { id: 'backup', label: 'Backup', icon: DatabaseBackup, group: 'workspace' },
+  // [CUSTOM EDIT] Facebook channel (Phase 2 #1)
+  facebook: { id: 'facebook', label: 'Facebook', icon: MessagesSquare, group: 'workspace' },
 };
 
 export const RAIL_GROUPS: { label: string | null; group: SectionMeta['group'] }[] = [

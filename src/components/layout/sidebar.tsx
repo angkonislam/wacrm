@@ -18,6 +18,7 @@ import {
   Radio,
   Settings,
   Package, // [CUSTOM EDIT] Products nav icon (product catalog)
+  MessagesSquare, // [CUSTOM EDIT] Facebook channel nav icon (Phase 2 #1)
   ShoppingBag, // [CUSTOM EDIT] Orders nav icon (order management)
   Shield,
   User,
@@ -100,6 +101,8 @@ const navItems: NavItem[] = [
   { href: "/orders", labelKey: "orders", icon: ShoppingBag },
   // [CUSTOM EDIT] Product Catalog (roadmap #7)
   { href: "/products", labelKey: "products", icon: Package },
+  // [CUSTOM EDIT] Facebook channel (Phase 2 #1)
+  { href: "/facebook", labelKey: "facebook", icon: MessagesSquare },
   { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
   { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
   { href: "/automations", labelKey: "automations", icon: Zap },
