@@ -1,3 +1,4 @@
+// [CUSTOM EDIT] Opt-in/Opt-out (roadmap #6): marketingOptIn field.
 import { describe, expect, it } from 'vitest';
 import { parseContactCsv, parseTagCell } from './parse-contact-csv';
 
@@ -34,6 +35,7 @@ describe('parseContactCsv', () => {
       hasPhoneColumn: true,
       hasTagsColumn: true,
       hasCompanyColumn: false,
+      hasOptInColumn: false,
       rows: [
         {
           phone: '+15551234567',
@@ -41,6 +43,7 @@ describe('parseContactCsv', () => {
           email: undefined,
           company: undefined,
           tagNames: ['VIP', 'Lead'],
+          marketingOptIn: 'unknown',
         },
         {
           phone: '+15559876543',
@@ -48,6 +51,7 @@ describe('parseContactCsv', () => {
           email: undefined,
           company: undefined,
           tagNames: ['Customer'],
+          marketingOptIn: 'unknown',
         },
       ],
     });
@@ -66,6 +70,7 @@ describe('parseContactCsv', () => {
       email: undefined,
       company: undefined,
       tagNames: [],
+      marketingOptIn: 'unknown',
     });
   });
 
@@ -77,6 +82,7 @@ describe('parseContactCsv', () => {
       hasPhoneColumn: true,
       hasTagsColumn: false,
       hasCompanyColumn: false,
+      hasOptInColumn: false,
       rows: [
         {
           phone: '+15551234567',
@@ -84,6 +90,7 @@ describe('parseContactCsv', () => {
           email: undefined,
           company: undefined,
           tagNames: [],
+          marketingOptIn: 'unknown',
         },
       ],
     });
@@ -94,12 +101,28 @@ describe('parseContactCsv', () => {
       hasPhoneColumn: true,
       hasTagsColumn: true,
       hasCompanyColumn: false,
+      hasOptInColumn: false,
       rows: [
-        { phone: '+5511999990000', name: 'Ana', email: undefined, company: undefined, tagNames: ['VIP', 'Lead'] },
+        { phone: '+5511999990000', name: 'Ana', email: undefined, company: undefined, tagNames: ['VIP', 'Lead'], marketingOptIn: 'unknown' },
       ],
     };
     expect(parseContactCsv('\uFEFFphone;name;tags\r\n+5511999990000;Ana;"VIP, Lead"')).toEqual(expected);
     expect(parseContactCsv('phone\tname\ttags\n+5511999990000\tAna\tVIP; Lead')).toEqual(expected);
     expect(parseContactCsv('\uFEFFphone,name,tags\n+5511999990000,Ana,"VIP, Lead"')).toEqual(expected);
+  });
+
+  // [CUSTOM EDIT] Opt-in/Opt-out marketing_opt_in column (roadmap #6).
+  it('parses the marketing_opt_in column, unknown when unrecognised', () => {
+    const csv = `phone,name,marketing_opt_in
++15551234567,Alice,yes
++15559876543,Bob,no
++15550000000,Carol,maybe`;
+    const result = parseContactCsv(csv);
+    expect(result.hasOptInColumn).toBe(true);
+    expect(result.rows.map((r) => r.marketingOptIn)).toEqual([
+      'opted_in',
+      'opted_out',
+      'unknown',
+    ]);
   });
 });

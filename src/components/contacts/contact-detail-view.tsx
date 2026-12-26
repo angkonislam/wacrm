@@ -46,6 +46,9 @@ import { planCustomValueWrites } from '@/lib/contacts/custom-value-writes';
 import { contactHandle } from '@/lib/whatsapp/wa-identity';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
 import { ContactReferralSourceLine } from '@/components/contacts/contact-referral-source';
+// [CUSTOM EDIT] Opt-in/Opt-out control (roadmap #6).
+import { OptInControl } from '@/features/opt-in-out/opt-in-ui';
+import { useCan } from '@/hooks/use-can';
 
 interface ContactDetailViewProps {
   open: boolean;
@@ -64,6 +67,7 @@ export function ContactDetailView({
   const locale = useLocale();
   const supabase = createClient();
   const { accountId, defaultCurrency } = useAuth();
+  const canEditOptIn = useCan('send-messages'); // [CUSTOM EDIT] agent+
 
   const [contact, setContact] = useState<Contact | null>(null);
   const [loading, setLoading] = useState(false);
@@ -430,6 +434,17 @@ export function ContactDetailView({
                     referralSource={contact.referral_source}
                     receivedAt={contact.referral_received_at}
                   />
+                  {/* [CUSTOM EDIT] Opt-in/Opt-out (roadmap #6) */}
+                  <div className="mt-3">
+                    <OptInControl
+                      contact={contact}
+                      canEdit={canEditOptIn}
+                      onChanged={() => {
+                        fetchContact();
+                        onUpdated();
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
               <div className="mt-3">

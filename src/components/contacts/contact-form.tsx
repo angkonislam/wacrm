@@ -27,6 +27,9 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+// [CUSTOM EDIT] Opt-in/Opt-out (roadmap #6): agreed checkbox on create.
+import { Checkbox } from '@/components/ui/checkbox';
+import { setContactOptIn } from '@/features/opt-in-out/opt-in-ui';
 
 interface ContactFormProps {
   open: boolean;
@@ -48,6 +51,7 @@ export function ContactForm({
   onViewExisting,
 }: ContactFormProps) {
   const t = useTranslations('Contacts.form');
+  const tOpt = useTranslations('OptInOut'); // [CUSTOM EDIT] roadmap #6
   const supabase = createClient();
   const { accountId } = useAuth();
   const isEdit = !!contact;
@@ -57,6 +61,7 @@ export function ContactForm({
   const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
   const [saving, setSaving] = useState(false);
+  const [agreedMarketing, setAgreedMarketing] = useState(false); // [CUSTOM EDIT]
 
   // Duplicate-phone detection for NEW contacts. `exact` (same digits)
   // hard-blocks the save; a fuzzy trunk-variant match only warns. The
@@ -78,6 +83,7 @@ export function ContactForm({
       setEmail(contact?.email ?? '');
       setCompany(contact?.company ?? '');
       setSelectedTagIds(contactTags.map((ct) => ct.tag_id));
+      setAgreedMarketing(false); // [CUSTOM EDIT]
       setDupMatch(null);
       fetchTags();
     }
@@ -189,6 +195,13 @@ export function ContactForm({
           .single();
         if (error) throw error;
         contactId = data.id;
+        // [CUSTOM EDIT] Opt-in/Opt-out: only when staff ticked that
+        // the customer agreed. Best-effort separate update so a
+        // pre-merge DB (no column yet) still creates the contact.
+        if (agreedMarketing && contactId) {
+          const result = await setContactOptIn(contactId, 'unknown', 'opt_in', 'manual');
+          if (result === 'pending') toast.warning(tOpt('toastPending'));
+        }
       }
 
       // Sync tags
@@ -374,6 +387,23 @@ export function ContactForm({
               </div>
             )}
           </div>
+
+          {/* [CUSTOM EDIT] Opt-in/Opt-out agreed checkbox (create only) */}
+          {!isEdit && (
+            <label className="flex items-start gap-2 text-sm text-foreground">
+              <Checkbox
+                checked={agreedMarketing}
+                onCheckedChange={(v) => setAgreedMarketing(v === true)}
+                className="mt-0.5"
+              />
+              <span>
+                {tOpt('agreedCheckbox')}
+                <span className="block text-xs text-muted-foreground">
+                  {tOpt('agreedHint')}
+                </span>
+              </span>
+            </label>
+          )}
 
           <DialogFooter className="bg-popover border-border">
             <Button

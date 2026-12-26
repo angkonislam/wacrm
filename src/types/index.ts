@@ -122,6 +122,13 @@ export interface Contact {
   avatar_url?: string;
   referral_source?: ContactReferralSource | null;
   referral_received_at?: string | null;
+  // [CUSTOM EDIT] Opt-in/Opt-out (roadmap #6, migration 079).
+  // Optional: absent pre-merge, read as 'unknown'.
+  marketing_opt_in?: 'unknown' | 'opted_in' | 'opted_out' | null;
+  opt_in_at?: string | null;
+  opt_out_at?: string | null;
+  opt_in_source?: 'manual' | 'import' | 'keyword' | 'order' | 'website' | null;
+  opt_out_reason?: string | null;
   created_at: string;
   updated_at: string;
   /** Hydrated by queries that embed `contact_tags(tags(*))` (e.g. the

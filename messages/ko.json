@@ -942,6 +942,43 @@
     "sourceCod": "COD 수금",
     "sourceWoo": "WooCommerce"
   },
+  "OptInOut": {
+    "column": "Marketing",
+    "badge": {
+      "opted_in": "Opted in",
+      "opted_out": "Opted out",
+      "unknown": "Unknown"
+    },
+    "filterLabel": "Marketing opt-in",
+    "filterAll": "All opt-in statuses",
+    "stats": "{optedIn} opted in · {optedOut} opted out · {unknown} unknown",
+    "markOptedIn": "Mark opted in",
+    "markOptedOut": "Mark opted out",
+    "bulkMarkOptedIn": "Opt in selected",
+    "bulkMarkOptedOut": "Opt out selected",
+    "toastUpdated": "Marketing opt-in updated",
+    "toastBulkUpdated": "Updated {count} contacts",
+    "toastPending": "Opt-in will activate after this update is merged",
+    "toastFailed": "Could not update opt-in status",
+    "detailTitle": "Marketing messages",
+    "detailHint": "Opted-out contacts never receive marketing broadcasts. Order/utility updates are not blocked.",
+    "sourceLabel": "Consent source",
+    "source": {
+      "manual": "Manual",
+      "import": "Import",
+      "keyword": "Keyword (STOP/START)",
+      "order": "Order",
+      "website": "Website"
+    },
+    "optInAt": "Opted in",
+    "optOutAt": "Opted out",
+    "optOutReason": "Opt-out reason",
+    "agreedCheckbox": "Customer agreed to marketing messages",
+    "agreedHint": "Only tick if they really agreed. Ordering alone is not marketing consent.",
+    "excludedFromBroadcast": "{count} opted-out contacts excluded from this marketing broadcast",
+    "utilityNotBlocked": "Utility template: opt-out does not block order/service updates.",
+    "importHint": "Optional column marketing_opt_in (yes/no) sets consent for new contacts."
+  },
   "WooCommerce": {
     "title": "WooCommerce",
     "subtitle": "스토어 주문을 CRM에 자동 동기화합니다 — 고객, 상품, 합계, 상태가 최신으로 유지됩니다.",

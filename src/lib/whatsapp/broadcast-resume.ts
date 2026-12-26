@@ -25,6 +25,10 @@ import { chunk } from '@/lib/supabase/paged-query';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body';
 import { sanitizePhoneForMeta, isValidE164 } from '@/lib/whatsapp/phone-utils';
+// [CUSTOM EDIT] Opt-in/Opt-out (roadmap #6): resume must not send a
+// marketing broadcast to someone who opted out after planning.
+import { fetchOptedOutContactIds } from '@/lib/broadcast-audience';
+import { isMarketingTemplateCategory } from '@/features/opt-in-out/logic';
 
 /** Which recipients a resume pass picks up. */
 export type ResumeScope = 'pending' | 'failed' | 'all';
@@ -116,6 +120,7 @@ export interface ResumePlan {
 
 interface RecipientRow {
   id: string;
+  contact_id?: string; // [CUSTOM EDIT] roadmap #6
   template_params: unknown;
   contact: { phone?: string | null } | { phone?: string | null }[] | null;
 }
@@ -172,7 +177,7 @@ export async function planBroadcastResume(
       error: recError,
     } = await db
       .from('broadcast_recipients')
-      .select('id, template_params, contact:contacts(phone)', { count: 'exact' })
+      .select('id, contact_id, template_params, contact:contacts(phone)', { count: 'exact' })
       .eq('broadcast_id', broadcastId)
       .in('status', statuses)
       // Oldest first, so repeated capped passes chew through the backlog
@@ -253,6 +258,42 @@ export async function planBroadcastResume(
     );
   }
 
+  // [CUSTOM EDIT] Opt-in/Opt-out hard rule on resume/retry: a
+  // marketing broadcast never goes to a contact who has since opted
+  // out. Stamp those recipients failed so the broadcast can finish.
+  // Utility/Authentication templates are not blocked. Pre-merge the
+  // opted-out lookup returns empty (column not applied yet).
+  let plannedRows = slice;
+  let optedOutCount = 0;
+  if (isMarketingTemplateCategory(resolvedTemplate.row?.category)) {
+    const optedOutIds = await fetchOptedOutContactIds(db);
+    if (optedOutIds.size > 0) {
+      const held = slice.filter(
+        (row) => row.contact_id && optedOutIds.has(row.contact_id),
+      );
+      if (held.length > 0) {
+        optedOutCount = held.length;
+        plannedRows = slice.filter((row) => !held.includes(row));
+        for (const ids of chunk(held.map((row) => row.id))) {
+          await db
+            .from('broadcast_recipients')
+            .update({
+              status: 'failed',
+              error_message: 'Opted out of marketing messages',
+            })
+            .in('id', ids);
+        }
+      }
+    }
+  }
+  if (plannedRows.length === 0 && remaining === 0) {
+    throw new BroadcastError(
+      'nothing_to_resume',
+      'This broadcast has no recipients left to send',
+      400
+    );
+  }
+
   const plan: BroadcastPlan = {
     broadcastId,
     accountId,
@@ -261,7 +302,7 @@ export async function planBroadcastResume(
     phoneNumberId: config.phone_number_id,
     accessToken: decrypt(config.access_token),
     templateRow: resolvedTemplate.row,
-    planned: slice.map((row) => ({
+    planned: plannedRows.map((row) => ({
       recipientRowId: row.id,
       phone: sanitizePhoneForMeta(contactPhone(row) ?? ''),
       params: Array.isArray(row.template_params)
@@ -271,7 +312,11 @@ export async function planBroadcastResume(
     rejected: 0,
   };
 
-  return { plan, remaining, unsendable: unsendable.length };
+  return {
+    plan,
+    remaining,
+    unsendable: unsendable.length + optedOutCount, // [CUSTOM EDIT]
+  };
 }
 
 /**

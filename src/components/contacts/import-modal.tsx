@@ -38,6 +38,8 @@ import {
   Tag,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+// [CUSTOM EDIT] Opt-in/Opt-out (roadmap #6): marketing_opt_in column.
+import { isMissingOptInColumn } from '@/features/opt-in-out/logic';
 
 const DEFAULT_TAG_COLOR = '#3b82f6';
 const PREVIEW_LIMIT = 5;
@@ -127,6 +129,7 @@ export function ImportModal({
   onImported,
 }: ImportModalProps) {
   const t = useTranslations('Contacts.importModal');
+  const tOpt = useTranslations('OptInOut'); // [CUSTOM EDIT] roadmap #6
   const supabase = createClient();
   const { accountId, canEditSettings } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -289,12 +292,48 @@ export function ImportModal({
           name: row.name || null,
           email: row.email || null,
           company: row.company || null,
+          // [CUSTOM EDIT] Opt-in/Opt-out: only set when the CSV said
+          // yes/no; unknown stays the DB default. Existing contacts
+          // are skipped above, so import never overwrites consent.
+          ...(row.marketingOptIn !== 'unknown'
+            ? {
+                marketing_opt_in: row.marketingOptIn,
+                ...(row.marketingOptIn === 'opted_in'
+                  ? {
+                      opt_in_at: new Date().toISOString(),
+                      opt_in_source: 'import',
+                    }
+                  : {
+                      opt_out_at: new Date().toISOString(),
+                      opt_out_reason: 'import',
+                    }),
+              }
+            : {}),
         }));
 
-        const { data, error } = await supabase
+        let { data, error } = await supabase
           .from('contacts')
           .insert(rows)
           .select('id');
+
+        // [CUSTOM EDIT] Pre-merge (migration 079 pending): retry the
+        // chunk without the opt-in fields so import still works.
+        if (error && isMissingOptInColumn(error)) {
+          const stripped = rows.map((row) => {
+            const copy = { ...row } as Record<string, unknown>;
+            delete copy.marketing_opt_in;
+            delete copy.opt_in_at;
+            delete copy.opt_in_source;
+            delete copy.opt_out_at;
+            delete copy.opt_out_reason;
+            return copy;
+          });
+          ({ data, error } = await supabase
+            .from('contacts')
+            .insert(stripped)
+            .select('id'));
+          if (!error) toast.warning(tOpt('toastPending'));
+        }
 
         if (error) {
           // Retry individually so one bad/duplicate row doesn't sink
@@ -447,6 +486,8 @@ export function ImportModal({
               }}
             />
           </DialogHeader>
+          {/* [CUSTOM EDIT] Opt-in/Opt-out import column hint */}
+          <p className="text-xs text-muted-foreground">{tOpt('importHint')}</p>
 
           <div
             role="button"

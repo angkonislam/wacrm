@@ -6,6 +6,12 @@ import { fetchAllPages } from '@/lib/supabase/paged-query';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Loader2, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+// [CUSTOM EDIT] Opt-in/Opt-out badge (roadmap #6).
+import { OptInBadge } from '../opt-in-out/opt-in-ui';
+import {
+  isMissingOptInColumn,
+  normalizeOptInStatus,
+} from '../opt-in-out/logic';
 
 /**
  * [CUSTOM — Angkon's fork] Manual audience picker: searchable
@@ -18,6 +24,7 @@ interface PickerContact {
   id: string;
   name: string | null;
   phone: string | null;
+  marketing_opt_in?: string | null; // [CUSTOM EDIT] roadmap #6
 }
 
 /** Rows rendered at once; search narrows the list beyond this. */
@@ -44,14 +51,28 @@ export function ManualContactPicker({
       setLoading(true);
       try {
         const supabase = createClient();
-        const rows = await fetchAllPages<PickerContact>((from, to) =>
-          supabase
-            .from('contacts')
-            .select('id, name, phone')
-            .order('name')
-            .order('id')
-            .range(from, to)
-        );
+        let rows: PickerContact[];
+        try {
+          rows = await fetchAllPages<PickerContact>((from, to) =>
+            supabase
+              .from('contacts')
+              .select('id, name, phone, marketing_opt_in')
+              .order('name')
+              .order('id')
+              .range(from, to)
+          );
+        } catch (err) {
+          // [CUSTOM EDIT] Pre-merge: column not applied yet.
+          if (!isMissingOptInColumn(err)) throw err;
+          rows = await fetchAllPages<PickerContact>((from, to) =>
+            supabase
+              .from('contacts')
+              .select('id, name, phone')
+              .order('name')
+              .order('id')
+              .range(from, to)
+          );
+        }
         if (!cancelled) setContacts(rows);
       } catch {
         if (!cancelled) setLoadError(true);
@@ -188,6 +209,10 @@ export function ManualContactPicker({
                         {contact.phone}
                       </span>
                     )}
+                    {/* [CUSTOM EDIT] Opted-out picks are excluded at
+                        send for marketing templates (roadmap #6). */}
+                    {normalizeOptInStatus(contact.marketing_opt_in) ===
+                      'opted_out' && <OptInBadge status="opted_out" />}
                   </label>
                 );
               })}

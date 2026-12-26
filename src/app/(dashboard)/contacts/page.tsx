@@ -67,6 +67,13 @@ import {
   contactSearchPattern,
 } from '@/lib/contacts/search-filter';
 import { pageAfterRangeError, pageAfterShrink } from '@/lib/contacts/page-bounds';
+// [CUSTOM EDIT] Opt-in/Opt-out (roadmap #6): badge/filter/stats/bulk.
+import { OptInBadge, setContactOptIn } from '@/features/opt-in-out/opt-in-ui';
+import {
+  contactOptInStatus,
+  isMissingOptInColumn,
+  type MarketingOptInStatus,
+} from '@/features/opt-in-out/logic';
 
 const PAGE_SIZE = 25;
 
@@ -77,6 +84,7 @@ interface ContactWithTags extends Contact {
 export default function ContactsPage() {
   const router = useRouter();
   const t = useTranslations('Contacts.page');
+  const tOpt = useTranslations('OptInOut'); // [CUSTOM EDIT] roadmap #6
   const locale = useLocale();
   const tGate = useTranslations('GatedButton');
   const supabase = createClient();
@@ -91,6 +99,13 @@ export default function ContactsPage() {
   // Tag filter — contacts shown must have ANY of these tags (OR).
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [countryCode, setCountryCode] = useState<string | null>(null);
+  // [CUSTOM EDIT] Opt-in/Opt-out filter + stats (roadmap #6).
+  const [optInFilter, setOptInFilter] = useState<'all' | MarketingOptInStatus>('all');
+  const [optInStats, setOptInStats] = useState<{
+    optedIn: number;
+    optedOut: number;
+    unknown: number;
+  } | null>(null);
 
   // Modals
   const [formOpen, setFormOpen] = useState(false);
@@ -169,6 +184,13 @@ export default function ContactsPage() {
       }
       const rows = (data ?? []) as { contact: Contact; total_count: number }[];
       contactRows = rows.map((r) => r.contact);
+      // [CUSTOM EDIT] Opt-in filter with tag filter: the tag RPC has
+      // no opt-in parameter, so filter the returned page here.
+      if (optInFilter !== 'all') {
+        contactRows = contactRows.filter(
+          (c) => contactOptInStatus(c) === optInFilter,
+        );
+      }
       count = rows.length > 0 ? Number(rows[0].total_count) : 0;
       countIsExact = rows.length > 0;
     } else {
@@ -181,6 +203,10 @@ export default function ContactsPage() {
       const searchFilter = contactSearchFilter(term, { includeEmail: true });
       if (searchFilter) query = query.or(searchFilter);
       if (phonePattern) query = query.like('phone_normalized', phonePattern);
+      // [CUSTOM EDIT] Opt-in/Opt-out filter (roadmap #6).
+      if (optInFilter !== 'all') {
+        query = query.eq('marketing_opt_in', optInFilter);
+      }
 
       const { data, count: exactCount, error } = await query;
       if (seq !== fetchSeq.current) return; // superseded by a newer fetch
@@ -192,7 +218,12 @@ export default function ContactsPage() {
         return;
       }
       if (error) {
-        toast.error(t('toastFailedLoad'));
+        // [CUSTOM EDIT] Pre-merge: opt-in column not applied yet.
+        toast.error(
+          isMissingOptInColumn(error)
+            ? tOpt('toastPending')
+            : t('toastFailedLoad'),
+        );
         setLoading(false);
         return;
       }
@@ -237,7 +268,7 @@ export default function ContactsPage() {
 
     setContacts(enriched);
     setLoading(false);
-  }, [supabase, page, search, selectedTagIds, countryCode, tagsMap, t]);
+  }, [supabase, page, search, selectedTagIds, countryCode, optInFilter, tagsMap, t, tOpt]);
 
   // Load-once-on-mount-ish data fetches. Each setter inside runs
   // inside an async promise completion (Supabase await), not
@@ -252,6 +283,81 @@ export default function ContactsPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchContacts();
   }, [fetchContacts]);
+
+  // [CUSTOM EDIT] Opt-in/Opt-out stats for broadcast planning.
+  const fetchOptInStats = useCallback(async () => {
+    const countFor = (status: MarketingOptInStatus) =>
+      supabase
+        .from('contacts')
+        .select('id', { count: 'exact', head: true })
+        .eq('marketing_opt_in', status);
+    const [inRes, outRes, unknownRes] = await Promise.all([
+      countFor('opted_in'),
+      countFor('opted_out'),
+      countFor('unknown'),
+    ]);
+    if (inRes.error || outRes.error || unknownRes.error) {
+      setOptInStats(null); // pre-merge: hide instead of erroring
+      return;
+    }
+    setOptInStats({
+      optedIn: inRes.count ?? 0,
+      optedOut: outRes.count ?? 0,
+      unknown: unknownRes.count ?? 0,
+    });
+  }, [supabase]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchOptInStats();
+  }, [fetchOptInStats, contacts.length]);
+
+  // [CUSTOM EDIT] Opt-in/Opt-out: row toggle + bulk set (agent+).
+  async function handleOptInToggle(contact: Contact) {
+    const status = contactOptInStatus(contact);
+    const result = await setContactOptIn(
+      contact.id,
+      status,
+      status === 'opted_in' ? 'opt_out' : 'opt_in',
+    );
+    if (result === 'ok') {
+      toast.success(tOpt('toastUpdated'));
+      fetchContacts();
+      fetchOptInStats();
+    } else {
+      toast.error(tOpt(result === 'pending' ? 'toastPending' : 'toastFailed'));
+    }
+  }
+
+  async function handleBulkOptIn(action: 'opt_in' | 'opt_out') {
+    const ids = [...selected];
+    if (ids.length === 0) return;
+    const now = new Date().toISOString();
+    const patch =
+      action === 'opt_in'
+        ? {
+            marketing_opt_in: 'opted_in',
+            opt_in_at: now,
+            opt_in_source: 'manual',
+            opt_out_reason: null,
+          }
+        : {
+            marketing_opt_in: 'opted_out',
+            opt_out_at: now,
+            opt_out_reason: 'manual',
+          };
+    const { error } = await supabase.from('contacts').update(patch).in('id', ids);
+    if (error) {
+      toast.error(
+        tOpt(isMissingOptInColumn(error) ? 'toastPending' : 'toastFailed'),
+      );
+      return;
+    }
+    toast.success(tOpt('toastBulkUpdated', { count: ids.length }));
+    setSelected(new Set());
+    fetchContacts();
+    fetchOptInStats();
+  }
 
   function openAddForm() {
     setEditContact(null);
@@ -354,7 +460,10 @@ export default function ContactsPage() {
     a.name.localeCompare(b.name)
   );
   const hasActiveFilters =
-    search.trim().length > 0 || selectedTagIds.length > 0 || countryCode !== null;
+    search.trim().length > 0 ||
+    selectedTagIds.length > 0 ||
+    countryCode !== null ||
+    optInFilter !== 'all'; // [CUSTOM EDIT] roadmap #6
 
   function toggleTagFilter(tagId: string) {
     setSelectedTagIds((prev) =>
@@ -500,7 +609,30 @@ export default function ContactsPage() {
             }}
             className="shrink-0 hover:bg-muted"
           />
+
+          {/* [CUSTOM EDIT] Opt-in/Opt-out filter (roadmap #6) */}
+          <select
+            value={optInFilter}
+            onChange={(e) => {
+              setOptInFilter(e.target.value as 'all' | MarketingOptInStatus);
+              setPage(0);
+            }}
+            aria-label={tOpt('filterLabel')}
+            className="h-9 shrink-0 rounded-md border border-border bg-card px-2 text-sm text-foreground"
+          >
+            <option value="all">{tOpt('filterAll')}</option>
+            <option value="opted_in">{tOpt('badge.opted_in')}</option>
+            <option value="opted_out">{tOpt('badge.opted_out')}</option>
+            <option value="unknown">{tOpt('badge.unknown')}</option>
+          </select>
         </div>
+
+        {/* [CUSTOM EDIT] Opt-in stats for broadcast planning */}
+        {optInStats && (
+          <p className="text-xs text-muted-foreground">
+            {tOpt('stats', optInStats)}
+          </p>
+        )}
 
         {/* Active tag-filter chips */}
         {selectedTagIds.length > 0 && (
@@ -568,6 +700,27 @@ export default function ContactsPage() {
               <Send className="size-4" />
               {t('messageSelected', { count: selected.size })}
             </GatedButton>
+            {/* [CUSTOM EDIT] Bulk opt-in/opt-out (roadmap #6) */}
+            <GatedButton
+              variant="outline"
+              size="sm"
+              canAct={canEdit}
+              gateReason={tGate('reasons.addOrImportContacts')}
+              onClick={() => handleBulkOptIn('opt_in')}
+              className="border-border text-muted-foreground hover:bg-muted"
+            >
+              {tOpt('bulkMarkOptedIn')}
+            </GatedButton>
+            <GatedButton
+              variant="outline"
+              size="sm"
+              canAct={canEdit}
+              gateReason={tGate('reasons.addOrImportContacts')}
+              onClick={() => handleBulkOptIn('opt_out')}
+              className="border-border text-muted-foreground hover:bg-muted"
+            >
+              {tOpt('bulkMarkOptedOut')}
+            </GatedButton>
             <GatedButton
               variant="destructive"
               size="sm"
@@ -601,6 +754,8 @@ export default function ContactsPage() {
               <TableHead className="text-muted-foreground hidden md:table-cell">{t('tableColumns.email')}</TableHead>
               <TableHead className="text-muted-foreground hidden lg:table-cell">{t('tableColumns.company')}</TableHead>
               <TableHead className="text-muted-foreground hidden md:table-cell">{t('tableColumns.tags')}</TableHead>
+              {/* [CUSTOM EDIT] Opt-in/Opt-out badge column (roadmap #6) */}
+              <TableHead className="text-muted-foreground hidden sm:table-cell">{tOpt('column')}</TableHead>
               <TableHead className="text-muted-foreground hidden lg:table-cell">{t('tableColumns.createdAt')}</TableHead>
               <TableHead className="text-muted-foreground w-12" />
             </TableRow>
@@ -608,7 +763,7 @@ export default function ContactsPage() {
           <TableBody>
             {loading ? (
               <TableRow className="border-border">
-                <TableCell colSpan={8} className="text-center py-12">
+                <TableCell colSpan={9} className="text-center py-12">
                   <div className="flex flex-col items-center gap-2">
                     <Loader2 className="size-6 animate-spin text-primary" />
                     <p className="text-sm text-muted-foreground">{t('loading')}</p>
@@ -617,7 +772,7 @@ export default function ContactsPage() {
               </TableRow>
             ) : contacts.length === 0 ? (
               <TableRow className="border-border">
-                <TableCell colSpan={8} className="text-center py-12">
+                <TableCell colSpan={9} className="text-center py-12">
                   <div className="flex flex-col items-center gap-2">
                     <Users className="size-8 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">
@@ -692,6 +847,10 @@ export default function ContactsPage() {
                       )}
                     </div>
                   </TableCell>
+                  {/* [CUSTOM EDIT] Opt-in/Opt-out badge (roadmap #6) */}
+                  <TableCell className="hidden sm:table-cell">
+                    <OptInBadge status={contactOptInStatus(contact)} />
+                  </TableCell>
                   <TableCell className="text-muted-foreground text-xs hidden lg:table-cell">
                     {new Date(contact.created_at).toLocaleDateString(locale, {
                       month: 'short',
@@ -728,6 +887,20 @@ export default function ContactsPage() {
                           <ShoppingBag className="size-4" />
                           {t('createOrder')}
                         </DropdownMenuItem>
+                        {/* [CUSTOM EDIT] Opt-in/Opt-out toggle (roadmap #6) */}
+                        {canEdit && (
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOptInToggle(contact);
+                            }}
+                            className="text-popover-foreground focus:bg-muted focus:text-foreground"
+                          >
+                            {contactOptInStatus(contact) === 'opted_in'
+                              ? tOpt('markOptedOut')
+                              : tOpt('markOptedIn')}
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem
                           onClick={(e) => {
                             e.stopPropagation();

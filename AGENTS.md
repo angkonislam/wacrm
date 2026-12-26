@@ -81,6 +81,12 @@ point; every commit after that is Angkon's.
     Siliguri font fallback. Default stays en; switch via
     `NEXT_PUBLIC_APP_LOCALE=bn` + redeploy. See
     `src/features/bangla-ui/README.md`.
+11. **Opt-in/Opt-out (2026-12-26, roadmap #6)** — marketing consent
+    on contacts (migration 079); opted-out contacts are ALWAYS
+    excluded from marketing broadcasts (every audience type incl.
+    manual-select + resume), Utility templates not blocked;
+    STOP/বন্ধ and START/হ্যাঁ keywords auto-update via the webhook.
+    See `src/features/opt-in-out/README.md`.
 
 ## Architecture in brief
 
