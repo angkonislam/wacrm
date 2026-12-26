@@ -725,6 +725,9 @@ export interface QuickReply {
   content_text?: string | null;
   /** Set when `kind === 'interactive'`. */
   interactive_payload?: InteractiveMessagePayload | null;
+  // [CUSTOM EDIT] canned-responses (migration 086).
+  shortcut?: string | null;
+  usage_count?: number;
   created_at: string;
   updated_at: string;
 }

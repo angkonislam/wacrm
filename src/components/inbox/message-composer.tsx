@@ -55,6 +55,8 @@ import {
 import { validateInteractivePayload } from "@/lib/whatsapp/interactive";
 import type { InteractiveMessagePayload, QuickReply } from "@/types";
 import { QuickReplyPicker } from "./quick-reply-picker";
+// [CUSTOM EDIT] canned-responses "/" picker.
+import { CannedPicker } from "@/features/canned-responses/picker";
 
 /** Media content types an agent can send from the composer. */
 export type ComposerMediaKind = "image" | "video" | "document" | "audio";
@@ -748,6 +750,9 @@ export function MessageComposer({
           </GatedButton>
           </div>
 
+          {/* [CUSTOM EDIT] canned-responses "/" picker */}
+          <div className="relative order-1 min-w-0 flex-1 sm:order-2">
+            <CannedPicker value={text} onInsert={setText} />
           <textarea
             ref={textareaRef}
             value={text}
@@ -767,10 +772,11 @@ export function MessageComposer({
             // The placeholder text also surfaces the read-only state.
             title={readOnly ? t("readOnlyTitle") : undefined}
             className={cn(
-              "order-1 min-w-0 flex-1 resize-none rounded-xl border border-border bg-muted px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors focus:border-primary/50 sm:order-2",
+              "w-full resize-none rounded-xl border border-border bg-muted px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors focus:border-primary/50 sm:order-2",
               (sessionExpired || readOnly) && "cursor-not-allowed opacity-50"
             )}
           />
+          </div>
 
           <GatedButton
             size="sm"
