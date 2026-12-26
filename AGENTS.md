@@ -58,13 +58,18 @@ point; every commit after that is Angkon's.
    #2 WooCommerce sync, #3 courier tracking, #4 payment status,
    #5 Bangla UI, #6 opt-in/opt-out, #7 product catalog,
    #8 customer history, #9 backup/export. Each is its own
-   branch/PR/preview/merge-approval cycle.
+   branch/PR/merge-approval cycle.
 7. **WooCommerce Sync (2026-12-26, roadmap #2)** — signed
    order.created/order.updated webhooks sync store orders into
    Orders (migration 076, dedupe on external id, secret encrypted
    + shown once, Settings → WooCommerce). No real store connected
    yet; no WhatsApp send. See
    `src/features/woocommerce-sync/README.md`.
+8. **Courier Tracking (2026-12-26, roadmap #3)** — courier +
+   tracking number/URL on orders (migration 077), MY + BD presets,
+   in-transit/overdue views, copy-ready customer message. No
+   courier API keys, no WhatsApp send. See
+   `src/features/courier-tracking/README.md`.
 
 ## Architecture in brief
 
@@ -75,7 +80,7 @@ point; every commit after that is Angkon's.
 - **WhatsApp:** official WhatsApp Cloud API (Meta). One WhatsApp
   number per account/dashboard. Roles: owner / admin / agent / viewer.
 - **Hosting:** Hostinger (managed Node.js). `main` branch auto-deploys
-  to the live site: https://snappy-pink-ant-12.hostingersite.com
+  to the live site: https://crm.miyardokan.com
   Every Pull Request gets a Hostinger preview URL.
 - **Database deploys:** merging to `main` runs
   `.github/workflows/deploy-migrations.yml`, which applies any new
@@ -88,8 +93,11 @@ point; every commit after that is Angkon's.
 ## Golden rules (do not break these)
 
 1. **`main` = live.** Never experiment directly on `main`. Every change:
-   branch `feature/<name>` → Pull Request → check Hostinger preview →
-   merge. Merging is the deploy.
+   branch `feature/<name>` → Pull Request → merge on Angkon's approval.
+   Merging is the deploy. **Angkon's standing process (2026-12-26):
+   NO preview showing — build it, bring the direct merge option,
+   merge on his tap, then it goes live.** (Previews still exist and
+   share the live DB; just don't make him review one.)
 2. **Custom code goes in `src/features/<feature-name>/`** (logic,
    components, hooks) with a thin page route in
    `src/app/(dashboard)/<feature-name>/page.tsx` importing from it.
@@ -126,9 +134,10 @@ Example: an Orders feature.
    marker, logged in CUSTOM-FEATURES.md
 6. Register the feature in CUSTOM-FEATURES.md (registry table) and
    `src/features/README.md` (index)
-7. Open PR, test on the Hostinger preview URL (dummy data only —
-   preview shares the live DB), merge. Site + database update
-   themselves.
+7. Open PR and bring Angkon the direct merge option (no preview
+   showing — his standing process, 2026-12-26). Merge on his tap;
+   site + database update themselves. Test after merge on the live
+   site with dummy data.
 
 ## Taking upstream updates (syncing the fork)
 
@@ -191,7 +200,7 @@ invite hosts, etc.) — search `process.env.` in `src/` for the list.
 
 | Thing | Where |
 |---|---|
-| Live site | https://snappy-pink-ant-12.hostingersite.com (Hostinger, deploys from `main`) |
+| Live site | https://crm.miyardokan.com (Hostinger, deploys from `main`) |
 | PR previews | Hostinger preview URL on each Pull Request (shares live DB!) |
 | Database | Supabase project (Singapore region, free plan) |
 | Migrations | `supabase/migrations/` → auto-applied by `.github/workflows/deploy-migrations.yml` on merge to `main` |

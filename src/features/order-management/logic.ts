@@ -76,6 +76,13 @@ export interface Order {
   external_source?: string | null;
   external_id?: string | null;
   external_updated_at?: string | null;
+  // [CUSTOM EDIT] Courier Tracking (roadmap #3, migration 077) —
+  // optional: absent until the migration applies (pre-merge rows).
+  courier_name?: string | null;
+  tracking_number?: string | null;
+  tracking_url?: string | null;
+  shipped_at?: string | null;
+  delivered_at?: string | null;
   created_at: string;
   updated_at: string;
   items?: OrderItem[];
