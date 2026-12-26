@@ -43,6 +43,10 @@ export interface OrderItemInput {
   variant: string;
   quantity: number;
   unit_price: number;
+  // [CUSTOM EDIT] Product Catalog (roadmap #7, migration 080):
+  // optional catalog link; name/price above stay snapshots.
+  // Null/absent = manual free-text item.
+  product_id?: string | null;
 }
 
 export interface OrderItem extends OrderItemInput {
@@ -88,6 +92,9 @@ export interface Order {
   // the migration applies (pre-merge rows).
   amount_paid?: number;
   paid_at?: string | null;
+  // [CUSTOM EDIT] Product Catalog (roadmap #7, migration 080)
+  stock_decremented_at?: string | null;
+  stock_restored_at?: string | null;
   created_at: string;
   updated_at: string;
   items?: OrderItem[];

@@ -1,5 +1,7 @@
 // [CUSTOM — Angkon's fork] WooCommerce webhook receiver
-// (roadmap #2). WooCommerce POSTs order.created / order.updated
+// (roadmap #2; product.* topics added roadmap #7). WooCommerce
+// POSTs order.created / order.updated / product.created /
+// product.updated / product.deleted
 // here, signed HMAC-SHA256 with the per-account secret generated
 // in Settings -> WooCommerce. The accountId in the path only
 // selects which secret to verify against — nothing is trusted
@@ -18,6 +20,12 @@ import {
 } from "@/features/woocommerce-sync/logic";
 import { verifyWooSignature } from "@/features/woocommerce-sync/signature";
 import { syncWooOrder } from "@/features/woocommerce-sync/sync";
+// [CUSTOM EDIT] Product Catalog (roadmap #7)
+import {
+  isWooProductTopic,
+  mapWooProduct,
+} from "@/features/product-catalog/logic";
+import { syncWooProduct } from "@/features/product-catalog/sync";
 
 export const maxDuration = 60;
 
@@ -104,8 +112,52 @@ export async function POST(
     await touch(false);
     return NextResponse.json({ ok: true, ping: true });
   }
+  // [CUSTOM EDIT] Product Catalog (roadmap #7): product webhooks
+  // upsert/archive catalog products on the same secret/signature.
+  if (isWooProductTopic(topic)) {
+    const { data: account } = await db
+      .from("accounts")
+      .select("default_currency")
+      .eq("id", accountId)
+      .maybeSingle();
+    const mappedProduct = mapWooProduct(
+      payload,
+      topic,
+      (account?.default_currency as string | undefined) ?? "USD",
+    );
+    if (!mappedProduct) {
+      return NextResponse.json({ error: "bad_payload" }, { status: 400 });
+    }
+    try {
+      const result = await syncWooProduct(
+        db,
+        accountId,
+        mappedProduct,
+        topic,
+        (integration.created_by as string | null) ?? null,
+      );
+      if (result.pendingMigration) {
+        // Migration 080 pending — 503 so Woo retries after merge.
+        return NextResponse.json(
+          { error: "pending_migration" },
+          { status: 503 },
+        );
+      }
+      await touch(false);
+      return NextResponse.json({
+        ok: true,
+        productId: result.productId,
+        created: result.created,
+        skippedStale: result.skippedStale,
+      });
+    } catch (err) {
+      console.error("[woocommerce webhook] product sync failed", err);
+      return NextResponse.json({ error: "sync_failed" }, { status: 500 });
+    }
+  }
+
   if (!isWooOrderTopic(topic)) {
-    // Signed but not an order event we handle — ack so Woo stops.
+    // Signed but not an event we handle — ack so Woo stops.
     await touch(false);
     return NextResponse.json({ ok: true, ignored: topic });
   }

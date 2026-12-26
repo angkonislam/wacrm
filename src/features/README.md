@@ -40,3 +40,4 @@ See the registry in `CUSTOM-FEATURES.md`.
    his tap = deploy. Test after merge with dummy data.
 | [bangla-ui](bangla-ui/README.md) | Full Bangla (bn) locale, bn-BD formatting, Hind Siliguri fallback; switch via NEXT_PUBLIC_APP_LOCALE=bn (roadmap #5) | [bangla-ui/README.md](bangla-ui/README.md) |
 | [opt-in-out](opt-in-out/README.md) | Marketing consent: opted-out contacts always excluded from marketing broadcasts, STOP/START keywords, badges/filter/bulk (roadmap #6) | [opt-in-out/README.md](opt-in-out/README.md) |
+| [product-catalog](product-catalog/README.md) | Products + stock: catalog picker in orders, decrement on confirm / restore on cancel-return, low-stock, CSV, Woo product sync (roadmap #7) | [product-catalog/README.md](product-catalog/README.md) |

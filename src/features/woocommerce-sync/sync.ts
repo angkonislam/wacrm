@@ -15,6 +15,12 @@ import {
 } from "./logic";
 // [CUSTOM EDIT] Payment Status (roadmap #4): ledger reconcile —
 // Woo updates must never clobber manual payment entries.
+// [CUSTOM EDIT] Product Catalog (roadmap #7): catalog link for
+// line items + order stock rule (Woo-sourced products are skipped
+// by the RPC — Woo owns their stock, no double count).
+import { lookupWooProductIds } from "@/features/product-catalog/sync";
+import { applyOrderStockForStatus } from "@/features/product-catalog/stock";
+import { isMissingProductColumn } from "@/features/product-catalog/logic";
 import {
   amountDue,
   derivePaidAt,
@@ -262,22 +268,64 @@ async function applyPaymentPlan(
 
 async function replaceItems(
   db: SupabaseClient,
+  accountId: string,
   orderId: string,
   mapped: MappedWooOrder,
 ): Promise<void> {
   await db.from("order_items").delete().eq("order_id", orderId);
   if (!mapped.items.length) return;
-  const { error } = await db.from("order_items").insert(
-    mapped.items.map((item) => ({
-      order_id: orderId,
-      product_name: item.product_name,
-      variant: item.variant || null,
-      quantity: item.quantity,
-      unit_price: item.unit_price,
-      line_total: lineTotal(item),
-    })),
+  // [CUSTOM EDIT] Product Catalog (roadmap #7): link lines to
+  // synced catalog products when they exist.
+  const productIds = await lookupWooProductIds(
+    db,
+    accountId,
+    mapped.items.map((i) => i.external_product_id ?? ""),
   );
-  if (error) throw error;
+  const rows = mapped.items.map((item) => ({
+    order_id: orderId,
+    product_name: item.product_name,
+    variant: item.variant || null,
+    quantity: item.quantity,
+    unit_price: item.unit_price,
+    line_total: lineTotal(item),
+    product_id: item.external_product_id
+      ? (productIds.get(item.external_product_id) ?? null)
+      : null,
+  }));
+  const { error } = await db.from("order_items").insert(rows);
+  if (error) {
+    // Pre-merge: product_id column (080) not there yet — retry
+    // without it so order sync keeps working in previews.
+    if (!isMissingProductColumn(error)) throw error;
+    const { error: retryError } = await db.from("order_items").insert(
+      rows.map((row) => {
+        const rest: Record<string, unknown> = { ...row };
+        delete rest.product_id;
+        return rest;
+      }),
+    );
+    if (retryError) throw retryError;
+  }
+}
+
+// [CUSTOM EDIT] Product Catalog (roadmap #7): stock flags for the
+// idempotency check; empty pre-merge (columns absent).
+async function loadStockFlags(
+  db: SupabaseClient,
+  orderId: string,
+): Promise<{ stock_decremented_at: string | null; stock_restored_at: string | null }> {
+  const { data, error } = await db
+    .from("orders")
+    .select("stock_decremented_at, stock_restored_at")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (error || !data) {
+    return { stock_decremented_at: null, stock_restored_at: null };
+  }
+  return {
+    stock_decremented_at: data.stock_decremented_at as string | null,
+    stock_restored_at: data.stock_restored_at as string | null,
+  };
 }
 
 /**
@@ -323,7 +371,14 @@ export async function syncWooOrder(
       .eq("account_id", accountId);
     if (error) throw error;
     await applyPaymentPlan(db, accountId, existing.id as string, mapped, plan);
-    await replaceItems(db, existing.id as string, mapped);
+    await replaceItems(db, accountId, existing.id as string, mapped);
+    // [CUSTOM EDIT] Product Catalog (roadmap #7)
+    await applyOrderStockForStatus(
+      db,
+      existing.id as string,
+      mapped.status,
+      await loadStockFlags(db, existing.id as string),
+    );
     return { orderId: existing.id as string, created: false, skippedStale: false };
   }
 
@@ -362,12 +417,19 @@ export async function syncWooOrder(
       .eq("account_id", accountId);
     if (updateError) throw updateError;
     await applyPaymentPlan(db, accountId, raced.id as string, mapped, racedPlan);
-    await replaceItems(db, raced.id as string, mapped);
+    await replaceItems(db, accountId, raced.id as string, mapped);
+    await applyOrderStockForStatus(
+      db,
+      raced.id as string,
+      mapped.status,
+      await loadStockFlags(db, raced.id as string),
+    );
     return { orderId: raced.id as string, created: false, skippedStale: false };
   }
 
   // [CUSTOM EDIT] Payment Status (roadmap #4)
   await applyPaymentPlan(db, accountId, inserted.id as string, mapped, newPlan);
-  await replaceItems(db, inserted.id as string, mapped);
+  await replaceItems(db, accountId, inserted.id as string, mapped);
+  await applyOrderStockForStatus(db, inserted.id as string, mapped.status, {});
   return { orderId: inserted.id as string, created: true, skippedStale: false };
 }
