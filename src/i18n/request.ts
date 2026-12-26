@@ -1,6 +1,7 @@
 import { getRequestConfig } from 'next-intl/server';
 
-const SUPPORTED_LOCALES = ['en', 'pt', 'es', 'ko'] as const;
+// [CUSTOM EDIT] 'bn' (Bangla, roadmap #5) added to upstream locales.
+const SUPPORTED_LOCALES = ['en', 'pt', 'es', 'ko', 'bn'] as const;
 
 export default getRequestConfig(async () => {
   // Keep the runtime locale in sync with the build-time catalogue alias.

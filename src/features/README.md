@@ -38,3 +38,4 @@ See the registry in `CUSTOM-FEATURES.md`.
 5. Branch `feature/<name>` -> PR -> direct merge option for Angkon
    (no preview showing — standing process 2026-12-26) -> merge on
    his tap = deploy. Test after merge with dummy data.
+| [bangla-ui](bangla-ui/README.md) | Full Bangla (bn) locale, bn-BD formatting, Hind Siliguri fallback; switch via NEXT_PUBLIC_APP_LOCALE=bn (roadmap #5) | [bangla-ui/README.md](bangla-ui/README.md) |
