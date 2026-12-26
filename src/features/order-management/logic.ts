@@ -72,6 +72,10 @@ export interface Order {
   customer_address: string | null;
   note: string | null;
   created_by: string | null;
+  // [CUSTOM EDIT] WooCommerce Sync (roadmap #2, migration 076)
+  external_source?: string | null;
+  external_id?: string | null;
+  external_updated_at?: string | null;
   created_at: string;
   updated_at: string;
   items?: OrderItem[];

@@ -19,6 +19,8 @@ import { DealsSettings } from '@/components/settings/deals-settings';
 import { InboxSettings } from '@/components/settings/inbox-settings';
 import { MembersTab } from '@/components/settings/members-tab';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
+// [CUSTOM EDIT] WooCommerce Sync (roadmap #2)
+import { WooCommerceSettingsPanel } from '@/features/woocommerce-sync/settings-panel';
 import {
   resolveSection,
   type SettingsSection,
@@ -83,6 +85,8 @@ function SettingsPageInner() {
     deals: <DealsSettings />,
     members: <MembersTab />,
     api: <ApiKeysSettings />,
+    // [CUSTOM EDIT] WooCommerce Sync (roadmap #2)
+    woocommerce: <WooCommerceSettingsPanel />,
   };
 
   return (
