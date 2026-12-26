@@ -30,8 +30,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const metadata: Metadata = {
   title: {
-    default: "wacrm",
-    template: "%s — wacrm",
+    // [CUSTOM EDIT] Shop branding (repo/package name unchanged).
+    default: "Miya'R Dokan",
+    template: "%s — Miya'R Dokan",
   },
   robots: {
     index: false,
@@ -48,7 +49,7 @@ const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#020617",
+  themeColor: "#0e3d24", // [CUSTOM EDIT] Miya'R Dokan deep green
   colorScheme: "dark light",
 };
 
@@ -76,7 +77,9 @@ const THEME_BOOT_SCRIPT = `
     var MODE_DEFAULT = ${JSON.stringify(DEFAULT_MODE)};
     var MODES = ${JSON.stringify(MODES)};
     var savedMode = localStorage.getItem(MODE_KEY);
-    d.dataset.mode = MODES.indexOf(savedMode) !== -1 ? savedMode : MODE_DEFAULT;
+    // [CUSTOM EDIT] No saved choice -> follow the OS preference.
+    var systemMode = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : MODE_DEFAULT;
+    d.dataset.mode = MODES.indexOf(savedMode) !== -1 ? savedMode : systemMode;
   } catch (_e) {
     d.dataset.theme = ${JSON.stringify(DEFAULT_THEME)};
     d.dataset.mode = ${JSON.stringify(DEFAULT_MODE)};
