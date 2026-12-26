@@ -25,6 +25,8 @@ import { WooCommerceSettingsPanel } from '@/features/woocommerce-sync/settings-p
 import { BackupSettingsPanel } from '@/features/backup-export/settings-panel';
 // [CUSTOM EDIT] Facebook channel (Phase 2 #1)
 import { FacebookSettingsPanel } from '@/features/facebook-channel/settings-panel';
+// [CUSTOM EDIT] Instagram channel (Phase 2 #2)
+import { InstagramSettingsPanel } from '@/features/instagram-channel/settings-panel';
 import {
   resolveSection,
   type SettingsSection,
@@ -95,6 +97,8 @@ function SettingsPageInner() {
     backup: <BackupSettingsPanel />,
     // [CUSTOM EDIT] Facebook channel (Phase 2 #1)
     facebook: <FacebookSettingsPanel />,
+    // [CUSTOM EDIT] Instagram channel (Phase 2 #2)
+    instagram: <InstagramSettingsPanel />,
   };
 
   return (

@@ -138,6 +138,17 @@ point; every commit after that is Angkon's.
     bypass `/api/facebook/webhook/*`. No real Page connected
     yet. See `src/features/facebook-channel/README.md`.
     Phase 2 order: Facebook → Instagram → Website → TikTok.
+17. **Instagram channel (2026-12-26, Phase 2 #2)** — IG DM inbox
+    + story replies/mentions + comment-to-DM keyword automation
+    (different keyword per post/Reel), reusing migration 082
+    channel tables + migration 083 (contacts.instagram_id —
+    IG customers become CRM contacts, phone ''; linked Page ID
+    column). Settings → Instagram connects a professional
+    account linked to a Facebook Page (Page token encrypted).
+    Webhook `/api/instagram/webhook/*`, same `META_APP_SECRET`.
+    Backend connect deferred with Facebook (Angkon, 2026-12-26)
+    — code only, no real account connected. See
+    `src/features/instagram-channel/README.md`.
 
 ## Architecture in brief
 
