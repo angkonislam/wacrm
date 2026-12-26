@@ -29,6 +29,8 @@ import { FacebookSettingsPanel } from '@/features/facebook-channel/settings-pane
 import { InstagramSettingsPanel } from '@/features/instagram-channel/settings-panel';
 // [CUSTOM EDIT] TikTok channel (Phase 2 #4)
 import { TikTokSettingsPanel } from '@/features/tiktok-channel/settings-panel';
+// [CUSTOM EDIT] Website live chat (Phase 2 #3)
+import { WebsiteSettingsPanel } from '@/features/website-chat/settings-panel';
 import {
   resolveSection,
   type SettingsSection,
@@ -103,6 +105,8 @@ function SettingsPageInner() {
     instagram: <InstagramSettingsPanel />,
     // [CUSTOM EDIT] TikTok channel (Phase 2 #4)
     tiktok: <TikTokSettingsPanel />,
+    // [CUSTOM EDIT] Website live chat (Phase 2 #3)
+    website: <WebsiteSettingsPanel />,
   };
 
   return (

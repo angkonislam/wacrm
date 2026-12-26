@@ -46,7 +46,8 @@
     "menuSignOut": "Logout",
     "facebook": "Facebook",
     "instagram": "Instagram",
-    "tiktok": "TikTok"
+    "tiktok": "TikTok",
+    "website": "Website"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -68,7 +69,8 @@
     "menuSignOut": "Logout",
     "facebook": "Facebook",
     "instagram": "Instagram",
-    "tiktok": "TikTok"
+    "tiktok": "TikTok",
+    "website": "Website"
   },
   "ModeToggle": {
     "switchMode": "{mode} mode চালু করুন"
@@ -2397,7 +2399,8 @@
       "backup": "ব্যাকআপ",
       "facebook": "Facebook",
       "instagram": "Instagram",
-      "tiktok": "TikTok"
+      "tiktok": "TikTok",
+      "website": "Website"
     },
     "groups": {
       "account": "অ্যাকাউন্ট",
@@ -3625,6 +3628,57 @@
     "dmReply": "Auto-reply-এর লেখা",
     "addRule": "Rule যোগ করুন",
     "noRules": "এখনো কোনো rule নেই।",
+    "delete": "Delete"
+  },
+  "Website": {
+    "pageTitle": "Website inbox",
+    "settingsTitle": "Website live chat",
+    "settingsDescription": "Shop website-এর জন্য chat widget: visitor site থেকে message করবে, reply CRM-এর এখানেই আসবে। পুরোপুরি নিজেদের বানানো — approval লাগবে না, free। Live shop-এ snippet বসানো আলাদা ধাপ।",
+    "ready": "Ready",
+    "notReady": "Setup হয়নি",
+    "pendingMigration": "এই update merge হলে Website chat চালু হবে (database migration বাকি)।",
+    "widgetTitle": "Widget title",
+    "brandColor": "Brand color",
+    "greeting": "Auto greeting",
+    "allowedDomains": "Allowed domains (প্রতি লাইনে একটা)",
+    "allowedDomainsHelp": "শুধু এই domain-গুলোতেই widget চলবে (subdomain-সহ)। খালি রাখলে যেকোনো site-এ চলবে — shop-এর domain বসানোই নিরাপদ।",
+    "requireContact": "আগে নাম + phone চাও",
+    "requireContactHelp": "Phone CRM contact হয়ে যাবে, visitor চলে গেলেও WhatsApp-এ follow-up করা যাবে।",
+    "save": "Settings save করো",
+    "installSnippet": "Install snippet (এক লাইন)",
+    "snippetHelp": "Shop site-এর footer-এর শেষে বসাতে হবে। এখনো বসানো হয়নি — live করার সিদ্ধান্ত নিলেই বসাবে।",
+    "enabled": "Enabled",
+    "regenerateKey": "Site key নতুন করো",
+    "lastEvent": "Last event",
+    "never": "কখনো না",
+    "copy": "Copy",
+    "copied": "Copied",
+    "loading": "Loading…",
+    "adminOnly": "শুধু owner/admin website chat manage করতে পারবে।",
+    "saved": "Saved",
+    "saveFailed": "Save হয়নি",
+    "loadFailed": "Load হয়নি",
+    "setupTitle": "Live করার ধাপ (পরে)",
+    "setupStep1": "উপরে settings save করো — site key আর install snippet তৈরি হয়ে যাবে।",
+    "setupStep2": "Cloudflare Access: /chat-widget.js আর /api/website/widget/*-এর জন্য bypass যোগ করো (অন্য webhook-এর মতো), নাহলে visitor widget load করতে পারবে না।",
+    "setupStep3": "Snippet shop site-এ বসাও (WordPress: footer / theme customizer) আর Allowed domains-এ shop-এর domain দাও।",
+    "setupStep4": "Shop খুলে নাম + phone দিয়ে test message পাঠাও, এখানে Website inbox থেকে reply দাও।",
+    "conversations": "Conversations",
+    "conversationsHelp": "Website visitor-দের chat। এখানে reply দিলে visitor widget-এ দেখবে।",
+    "noConversations": "এখনো কোনো website conversation নেই। Shop site-এ widget snippet বসালে (Settings → Website chat) chat আসা শুরু হবে।",
+    "selectConversation": "একটা conversation বাছো",
+    "fromPage": "যে page থেকে",
+    "noMessages": "এখনো message নেই।",
+    "replyPlaceholder": "Reply লিখো…",
+    "send": "Send",
+    "sendFailed": "পাঠানো যায়নি",
+    "failed": "failed",
+    "rulesTitle": "FAQ keyword auto-reply",
+    "rulesHelp": "Visitor-এর message-এ keyword থাকলেই bot সাথে সাথে উত্তর দেবে (যেমন keyword delivery → delivery সময় + COD তথ্য)।",
+    "keyword": "Keyword",
+    "dmReply": "Auto-reply text",
+    "addRule": "Rule যোগ করো",
+    "noRules": "এখনো rule নেই।",
     "delete": "Delete"
   }
 }

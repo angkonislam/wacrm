@@ -162,6 +162,20 @@ point; every commit after that is Angkon's.
     (security review, approval uncertain) — code only. See
     `src/features/tiktok-channel/README.md`.
 
+19. **Website live chat (2026-12-26, Phase 2 #3)** — self-built
+    chat widget for the shop site (one-line snippet,
+    `public/chat-widget.js`) + Website inbox + FAQ keyword
+    auto-reply + name/phone contact capture, reusing migration
+    082 channel tables + migration 085 (widget config JSONB,
+    conversation page_url). Public widget API
+    `/api/website/widget/<siteKey>`: domain allowlist (CORS) +
+    rate limit + spam guard; site key is public by design.
+    Settings → Website chat (admin) generates key/snippet.
+    NOT installed on miyardokan.com yet — go-live needs the
+    snippet pasted + Cloudflare Access bypass for
+    `/chat-widget.js` and `/api/website/widget/*`. See
+    `src/features/website-chat/README.md`.
+
 ## Architecture in brief
 
 - **App:** Next.js (App Router) + React + TypeScript, Tailwind,

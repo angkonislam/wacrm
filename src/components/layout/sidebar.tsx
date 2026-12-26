@@ -21,6 +21,7 @@ import {
   MessagesSquare, // [CUSTOM EDIT] Facebook channel nav icon (Phase 2 #1)
   Camera, // [CUSTOM EDIT] Instagram channel nav icon (Phase 2 #2)
   Music2, // [CUSTOM EDIT] TikTok channel nav icon (Phase 2 #4)
+  Globe, // [CUSTOM EDIT] Website live chat nav icon (Phase 2 #3)
   ShoppingBag, // [CUSTOM EDIT] Orders nav icon (order management)
   Shield,
   User,
@@ -109,6 +110,8 @@ const navItems: NavItem[] = [
   { href: "/instagram", labelKey: "instagram", icon: Camera },
   // [CUSTOM EDIT] TikTok channel (Phase 2 #4)
   { href: "/tiktok", labelKey: "tiktok", icon: Music2 },
+  // [CUSTOM EDIT] Website live chat (Phase 2 #3)
+  { href: "/website", labelKey: "website", icon: Globe },
   { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
   { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
   { href: "/automations", labelKey: "automations", icon: Zap },

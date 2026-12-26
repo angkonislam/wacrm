@@ -93,7 +93,7 @@ export async function middleware(request: NextRequest) {
   // (roadmap #1/#7) — they were missing here, so signed-out visitors
   // got the app shell instead of a /login redirect (data was still
   // RLS-protected). Found in the 2026-12-26 security audit.
-  const protectedPaths = ['/dashboard', '/inbox', '/contacts', '/pipelines', '/broadcasts', '/automations', '/flows', '/agents', '/notifications', '/settings', '/orders', '/products', '/facebook', '/instagram', '/tiktok'] // [CUSTOM EDIT] Facebook (Phase 2 #1) + Instagram (Phase 2 #2) + TikTok (Phase 2 #4) channels
+  const protectedPaths = ['/dashboard', '/inbox', '/contacts', '/pipelines', '/broadcasts', '/automations', '/flows', '/agents', '/notifications', '/settings', '/orders', '/products', '/facebook', '/instagram', '/tiktok', '/website'] // [CUSTOM EDIT] Facebook (Phase 2 #1) + Instagram (Phase 2 #2) + TikTok (Phase 2 #4) + Website (Phase 2 #3) channels
   if (!user && protectedPaths.some(path => request.nextUrl.pathname.startsWith(path))) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'

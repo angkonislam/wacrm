@@ -1,0 +1,260 @@
+// [CUSTOM — Angkon's fork] Phase 2 #3: Website live chat.
+// Server-side helpers for the PUBLIC widget API (service role,
+// every query account-scoped via the site key's integration).
+// Visitor identity = client-generated UUID in localStorage;
+// name+phone capture creates/links a CRM contact by phone so
+// the customer can be followed up on WhatsApp later.
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  matchCommentRule,
+  normalizePhone,
+  parseWidgetConfig,
+  type CommentRule,
+  type WebsiteWidgetConfig,
+} from "./logic";
+
+export interface WebsiteIntegration {
+  id: string;
+  accountId: string;
+  enabled: boolean;
+  siteKey: string;
+  config: WebsiteWidgetConfig;
+  createdBy: string | null;
+}
+
+/** Load the website integration for a public site key. */
+export async function loadWebsiteIntegration(
+  db: SupabaseClient,
+  siteKey: string,
+): Promise<WebsiteIntegration | null> {
+  const { data, error } = await db
+    .from("channel_integrations")
+    .select("id, account_id, enabled, external_id, config, created_by")
+    .eq("channel", "website")
+    .eq("external_id", siteKey)
+    .maybeSingle();
+  if (error || !data) return null;
+  return {
+    id: data.id as string,
+    accountId: data.account_id as string,
+    enabled: Boolean(data.enabled),
+    siteKey,
+    config: parseWidgetConfig(data.config),
+    createdBy: (data.created_by as string | null) ?? null,
+  };
+}
+
+export interface WebsiteConversation {
+  id: string;
+  contactId: string | null;
+  displayName: string | null;
+  isNew: boolean;
+}
+
+/**
+ * Find-or-create the visitor's conversation. On first contact
+ * the bot greeting is inserted so the widget opens with it.
+ */
+export async function ensureConversation(
+  db: SupabaseClient,
+  integration: WebsiteIntegration,
+  visitorId: string,
+  pageUrl: string | null,
+): Promise<WebsiteConversation> {
+  const { data: existing } = await db
+    .from("channel_conversations")
+    .select("id, contact_id, display_name")
+    .eq("account_id", integration.accountId)
+    .eq("channel", "website")
+    .eq("external_user_id", visitorId)
+    .maybeSingle();
+  if (existing) {
+    if (pageUrl) {
+      await db
+        .from("channel_conversations")
+        .update({ page_url: pageUrl })
+        .eq("id", existing.id)
+        .eq("account_id", integration.accountId);
+    }
+    return {
+      id: existing.id as string,
+      contactId: (existing.contact_id as string | null) ?? null,
+      displayName: (existing.display_name as string | null) ?? null,
+      isNew: false,
+    };
+  }
+
+  const { data: created, error } = await db
+    .from("channel_conversations")
+    .insert({
+      account_id: integration.accountId,
+      channel: "website",
+      integration_id: integration.id,
+      external_user_id: visitorId,
+      page_url: pageUrl,
+      last_message_text: integration.config.greeting.slice(0, 200),
+      last_message_at: new Date().toISOString(),
+    })
+    .select("id")
+    .single();
+  if (error || !created) throw error ?? new Error("conversation_create_failed");
+
+  await db.from("channel_messages").insert({
+    account_id: integration.accountId,
+    conversation_id: created.id,
+    channel: "website",
+    direction: "outbound",
+    sender_type: "bot",
+    content_text: integration.config.greeting,
+    source: "website_greeting",
+    status: "sent",
+  });
+  return {
+    id: created.id as string,
+    contactId: null,
+    displayName: null,
+    isNew: true,
+  };
+}
+
+/**
+ * Name+phone capture: upsert a CRM contact by normalized phone
+ * and link it to the conversation. Returns contact id or null.
+ */
+export async function captureContact(
+  db: SupabaseClient,
+  integration: WebsiteIntegration,
+  conversationId: string,
+  name: string,
+  phoneRaw: string,
+): Promise<string | null> {
+  const phone = normalizePhone(phoneRaw);
+  if (!phone) return null;
+
+  const { data: existing } = await db
+    .from("contacts")
+    .select("id, name")
+    .eq("account_id", integration.accountId)
+    .eq("phone", phone)
+    .maybeSingle();
+
+  let contactId = existing?.id as string | undefined;
+  if (!contactId) {
+    let userId = integration.createdBy;
+    if (!userId) {
+      const { data: owner } = await db
+        .from("profiles")
+        .select("id")
+        .eq("account_id", integration.accountId)
+        .eq("account_role", "owner")
+        .limit(1)
+        .maybeSingle();
+      userId = (owner?.id as string | undefined) ?? null;
+    }
+    if (!userId) return null;
+    const { data: inserted, error } = await db
+      .from("contacts")
+      .insert({
+        user_id: userId,
+        account_id: integration.accountId,
+        name: name || null,
+        phone,
+      })
+      .select("id")
+      .single();
+    if (error || !inserted) return null;
+    contactId = inserted.id as string;
+  } else if (name && !existing?.name) {
+    await db
+      .from("contacts")
+      .update({ name })
+      .eq("id", contactId)
+      .eq("account_id", integration.accountId);
+  }
+
+  await db
+    .from("channel_conversations")
+    .update({ contact_id: contactId, display_name: name || null })
+    .eq("id", conversationId)
+    .eq("account_id", integration.accountId);
+  return contactId;
+}
+
+/**
+ * Store an inbound visitor message; if an FAQ keyword rule
+ * matches, store + return the bot auto-reply too.
+ */
+export async function storeVisitorMessage(
+  db: SupabaseClient,
+  integration: WebsiteIntegration,
+  conversationId: string,
+  text: string,
+  pageUrl: string | null,
+): Promise<{ botReply: string | null }> {
+  const now = new Date().toISOString();
+  await db.from("channel_messages").insert({
+    account_id: integration.accountId,
+    conversation_id: conversationId,
+    channel: "website",
+    direction: "inbound",
+    sender_type: "customer",
+    content_text: text,
+    source: "website",
+    status: "sent",
+  });
+
+  const { data: conv } = await db
+    .from("channel_conversations")
+    .select("unread_count")
+    .eq("id", conversationId)
+    .eq("account_id", integration.accountId)
+    .maybeSingle();
+  await db
+    .from("channel_conversations")
+    .update({
+      last_message_text: text.slice(0, 200),
+      last_message_at: now,
+      last_customer_message_at: now,
+      unread_count: ((conv?.unread_count as number) ?? 0) + 1,
+      status: "open",
+      ...(pageUrl ? { page_url: pageUrl } : {}),
+    })
+    .eq("id", conversationId)
+    .eq("account_id", integration.accountId);
+
+  await db
+    .from("channel_integrations")
+    .update({ last_event_at: now, last_event_type: "website_message" })
+    .eq("id", integration.id);
+
+  // FAQ keyword auto-reply (rules channel='website').
+  const { data: rules } = await db
+    .from("comment_automation_rules")
+    .select("id, keyword, post_id, dm_reply_text, public_reply_text, enabled")
+    .eq("account_id", integration.accountId)
+    .eq("channel", "website")
+    .eq("enabled", true);
+  const rule = matchCommentRule((rules ?? []) as CommentRule[], text, "");
+  if (!rule) return { botReply: null };
+
+  await db.from("channel_messages").insert({
+    account_id: integration.accountId,
+    conversation_id: conversationId,
+    channel: "website",
+    direction: "outbound",
+    sender_type: "bot",
+    content_text: rule.dm_reply_text,
+    source: "website_faq",
+    status: "sent",
+  });
+  await db
+    .from("channel_conversations")
+    .update({
+      last_message_text: rule.dm_reply_text.slice(0, 200),
+      last_message_at: new Date().toISOString(),
+    })
+    .eq("id", conversationId)
+    .eq("account_id", integration.accountId);
+  return { botReply: rule.dm_reply_text };
+}

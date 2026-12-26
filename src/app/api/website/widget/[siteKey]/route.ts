@@ -1,0 +1,220 @@
+// [CUSTOM — Angkon's fork] Phase 2 #3: Website live chat.
+// PUBLIC widget API (no login — called from the shop site by
+// public/chat-widget.js). Locks: site key must exist + be
+// enabled, Origin must pass the per-site domain allowlist,
+// per-IP+key rate limits, spam guard (honeypot/length/links).
+// Cloudflare Access must bypass /api/website/widget/* and
+// /chat-widget.js for this to work behind Access (README).
+//
+// GET  ?visitorId=…            -> config + conversation messages
+// POST {action:"session", visitorId, name?, phone?, pageUrl?}
+// POST {action:"message", visitorId, text, pageUrl?, hp?}
+
+import { NextResponse } from "next/server";
+import { supabaseAdmin } from "@/lib/flows/admin-client";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import {
+  checkSpam,
+  isOriginAllowed,
+  isPlausiblePhone,
+  isValidSiteKey,
+  isValidVisitorId,
+  sanitizePageUrl,
+} from "@/features/website-chat/logic";
+import {
+  captureContact,
+  ensureConversation,
+  loadWebsiteIntegration,
+  storeVisitorMessage,
+  type WebsiteIntegration,
+} from "@/features/website-chat/sync";
+
+export const maxDuration = 30;
+
+function corsHeaders(request: Request): Record<string, string> {
+  const origin = request.headers.get("origin");
+  return {
+    "Access-Control-Allow-Origin": origin ?? "*",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Max-Age": "86400",
+    Vary: "Origin",
+  };
+}
+
+function json(
+  request: Request,
+  body: unknown,
+  status = 200,
+): NextResponse {
+  return NextResponse.json(body, { status, headers: corsHeaders(request) });
+}
+
+export async function OPTIONS(request: Request) {
+  return new NextResponse(null, { status: 204, headers: corsHeaders(request) });
+}
+
+async function gate(
+  request: Request,
+  siteKey: string,
+): Promise<
+  | { integration: WebsiteIntegration }
+  | { error: NextResponse }
+> {
+  if (!isValidSiteKey(siteKey)) {
+    return { error: json(request, { error: "unknown_site" }, 404) };
+  }
+  const db = supabaseAdmin();
+  const integration = await loadWebsiteIntegration(db, siteKey);
+  if (!integration || !integration.enabled) {
+    return { error: json(request, { error: "unknown_site" }, 404) };
+  }
+  if (
+    !isOriginAllowed(
+      request.headers.get("origin"),
+      integration.config.allowedDomains,
+    )
+  ) {
+    return { error: json(request, { error: "origin_not_allowed" }, 403) };
+  }
+  return { integration };
+}
+
+function rateLimited(
+  request: Request,
+  siteKey: string,
+  bucket: string,
+  limit: number,
+  windowMs: number,
+): NextResponse | null {
+  const result = checkRateLimit(
+    `website:${bucket}:${siteKey}:${getClientIp(request)}`,
+    { limit, windowMs },
+  );
+  if (result.success) return null;
+  return json(request, { error: "rate_limited" }, 429);
+}
+
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ siteKey: string }> },
+) {
+  const { siteKey } = await params;
+  const gated = await gate(request, siteKey);
+  if ("error" in gated) return gated.error;
+  const limited = rateLimited(request, siteKey, "poll", 120, 60_000);
+  if (limited) return limited;
+
+  const { integration } = gated;
+  const visitorId = new URL(request.url).searchParams.get("visitorId") ?? "";
+  const base = {
+    title: integration.config.title,
+    greeting: integration.config.greeting,
+    color: integration.config.color,
+    requireContact: integration.config.requireContact,
+  };
+  if (!isValidVisitorId(visitorId)) {
+    return json(request, { ...base, messages: [], hasContact: false });
+  }
+  const db = supabaseAdmin();
+  const conversation = await ensureConversation(db, integration, visitorId, null);
+  const { data: messages } = await db
+    .from("channel_messages")
+    .select("id, direction, sender_type, content_text, created_at")
+    .eq("account_id", integration.accountId)
+    .eq("channel", "website")
+    .eq("conversation_id", conversation.id)
+    .order("created_at", { ascending: true })
+    .limit(200);
+  return json(request, {
+    ...base,
+    messages: messages ?? [],
+    hasContact: Boolean(conversation.contactId),
+  });
+}
+
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ siteKey: string }> },
+) {
+  const { siteKey } = await params;
+  const gated = await gate(request, siteKey);
+  if ("error" in gated) return gated.error;
+  const { integration } = gated;
+
+  const body = (await request.json().catch(() => ({}))) as {
+    action?: string;
+    visitorId?: string;
+    name?: string;
+    phone?: string;
+    text?: string;
+    pageUrl?: string;
+    hp?: string;
+  };
+  const visitorId = (body.visitorId ?? "").trim();
+  if (!isValidVisitorId(visitorId)) {
+    return json(request, { error: "bad_visitor" }, 400);
+  }
+  const pageUrl = sanitizePageUrl(body.pageUrl);
+  const db = supabaseAdmin();
+
+  if (body.action === "session") {
+    const limited = rateLimited(request, siteKey, "session", 20, 60_000);
+    if (limited) return limited;
+    if (body.hp && body.hp.trim()) {
+      return json(request, { error: "spam" }, 400);
+    }
+    const conversation = await ensureConversation(
+      db,
+      integration,
+      visitorId,
+      pageUrl,
+    );
+    const name = (body.name ?? "").trim().slice(0, 80);
+    const phone = (body.phone ?? "").trim();
+    let hasContact = Boolean(conversation.contactId);
+    if (phone) {
+      if (!isPlausiblePhone(phone)) {
+        return json(request, { error: "bad_phone" }, 400);
+      }
+      const contactId = await captureContact(
+        db,
+        integration,
+        conversation.id,
+        name,
+        phone,
+      );
+      hasContact = Boolean(contactId) || hasContact;
+    }
+    return json(request, { ok: true, hasContact });
+  }
+
+  if (body.action === "message") {
+    const limited = rateLimited(request, siteKey, "message", 30, 60_000);
+    if (limited) return limited;
+    const text = (body.text ?? "").trim();
+    const verdict = checkSpam(text, body.hp);
+    if (!verdict.ok) {
+      return json(request, { error: "spam", reason: verdict.reason }, 400);
+    }
+    const conversation = await ensureConversation(
+      db,
+      integration,
+      visitorId,
+      pageUrl,
+    );
+    if (integration.config.requireContact && !conversation.contactId) {
+      return json(request, { error: "contact_required" }, 422);
+    }
+    const { botReply } = await storeVisitorMessage(
+      db,
+      integration,
+      conversation.id,
+      text,
+      pageUrl,
+    );
+    return json(request, { ok: true, botReply });
+  }
+
+  return json(request, { error: "unknown_action" }, 400);
+}
