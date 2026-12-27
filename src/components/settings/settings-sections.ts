@@ -60,6 +60,26 @@ export const SETTINGS_SECTIONS = [
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
+// [CUSTOM EDIT] Connections dedupe (2026-12-27): connection setup
+// lives only on the Connections page now. These sections stay in
+// the type/resolver so old ?tab= deep links can redirect to
+// /connections?setup=…, but the Settings rail hides them.
+export const CONNECTION_SECTIONS: readonly SettingsSection[] = [
+  'whatsapp',
+  'woocommerce',
+  'facebook',
+  'instagram',
+  'tiktok',
+  'website',
+  'email',
+  'mobile',
+  'ai-agent',
+];
+
+export function isConnectionSection(s: SettingsSection): boolean {
+  return CONNECTION_SECTIONS.includes(s);
+}
+
 export const DEFAULT_SECTION: SettingsSection = 'overview';
 
 /** Rail grouping. `adminOnly` items are hidden for non-admins. */

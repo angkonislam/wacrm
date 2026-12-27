@@ -1,7 +1,7 @@
 // [CUSTOM — Angkon's fork] Connections hub (2026-12-27).
 // One page listing every external connection with its real brand
 // icon, live status and last activity; clicking a card opens the
-// existing Settings setup section for that connection. This file
+// that connection's setup panel inside Connections itself. This file
 // is the pure card catalogue + status derivation (unit-tested);
 // the API route only fetches rows, the page only renders.
 
@@ -51,8 +51,15 @@ export const CONNECTION_CARDS: ConnectionCard[] = [
   { id: "notifications", settingsTab: "mobile" },
 ];
 
+/** Setup lives INSIDE Connections (Angkon 2026-12-27: one place,
+ *  not duplicated in Settings). Old /settings?tab=… links redirect
+ *  here from the settings page. */
 export function settingsHref(card: ConnectionCard): string {
-  return `/settings?tab=${card.settingsTab}`;
+  return `/connections?setup=${card.settingsTab}`;
+}
+
+export function isConnectionSetup(value: string | null): boolean {
+  return !!value && CONNECTION_CARDS.some((c) => c.settingsTab === value);
 }
 
 /**
