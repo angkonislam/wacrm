@@ -4,22 +4,38 @@
 import { NextResponse } from "next/server";
 import { requireRole, toErrorResponse } from "@/lib/auth/account";
 import { supabaseAdmin } from "@/lib/flows/admin-client";
+import { isMissingAttribution } from "@/features/ad-attribution/logic"; // [CUSTOM EDIT] Ad Attribution
 import { isMissingChannelTable } from "@/features/instagram-channel/logic";
 
 export const maxDuration = 30;
 
+// [CUSTOM EDIT] Ad Attribution: campaign_tag (migration 094).
 const COLUMNS =
+  "id, keyword, post_id, dm_reply_text, public_reply_text, enabled, campaign_tag, created_at";
+const COLUMNS_PRE_094 =
   "id, keyword, post_id, dm_reply_text, public_reply_text, enabled, created_at";
 
 export async function GET() {
   try {
     const ctx = await requireRole("viewer");
-    const { data, error } = await supabaseAdmin()
+    let { data, error } = await supabaseAdmin()
       .from("comment_automation_rules")
       .select(COLUMNS)
       .eq("account_id", ctx.accountId)
       .eq("channel", "instagram")
       .order("created_at", { ascending: false });
+    if (error && isMissingAttribution(error)) {
+      // Pre-094 preview: rules still list, campaign tag absent.
+      ({ data, error } = (await supabaseAdmin()
+        .from("comment_automation_rules")
+        .select(COLUMNS_PRE_094)
+        .eq("account_id", ctx.accountId)
+        .eq("channel", "instagram")
+        .order("created_at", { ascending: false })) as unknown as {
+        data: typeof data;
+        error: typeof error;
+      });
+    }
     if (error) {
       if (isMissingChannelTable(error)) {
         return NextResponse.json({ pendingMigration: true, rules: [] });
@@ -42,6 +58,7 @@ export async function POST(request: Request) {
       dmReplyText?: string;
       publicReplyText?: string;
       enabled?: boolean;
+      campaignTag?: string; // [CUSTOM EDIT] Ad Attribution
     };
     const keyword = (body.keyword ?? "").trim();
     const dmReplyText = (body.dmReplyText ?? "").trim();
@@ -55,6 +72,8 @@ export async function POST(request: Request) {
       dm_reply_text: dmReplyText,
       public_reply_text: (body.publicReplyText ?? "").trim() || null,
       enabled: body.enabled ?? true,
+      // [CUSTOM EDIT] Ad Attribution campaign tag.
+      campaign_tag: (body.campaignTag ?? "").trim().slice(0, 200) || null,
     };
     const query = body.id
       ? db
@@ -74,7 +93,34 @@ export async function POST(request: Request) {
           })
           .select(COLUMNS)
           .single();
-    const { data, error } = await query;
+    let { data, error } = await query;
+    if (error && isMissingAttribution(error)) {
+      // Pre-094: save the rule without the campaign tag.
+      const { campaign_tag: _dropped, ...preFields } = fields;
+      void _dropped;
+      const retry = body.id
+        ? db
+            .from("comment_automation_rules")
+            .update(preFields)
+            .eq("id", body.id)
+            .eq("account_id", ctx.accountId)
+            .select(COLUMNS_PRE_094)
+            .single()
+        : db
+            .from("comment_automation_rules")
+            .insert({
+              account_id: ctx.accountId,
+              channel: "instagram",
+              created_by: ctx.userId,
+              ...preFields,
+            })
+            .select(COLUMNS_PRE_094)
+            .single();
+      ({ data, error } = (await retry) as unknown as {
+        data: typeof data;
+        error: typeof error;
+      });
+    }
     if (error) {
       if (isMissingChannelTable(error)) {
         return NextResponse.json({ error: "pending_migration" }, { status: 503 });

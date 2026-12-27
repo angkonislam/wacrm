@@ -70,10 +70,12 @@ interface Rule {
   dm_reply_text: string;
   public_reply_text: string | null;
   enabled: boolean;
+  campaign_tag?: string | null; // [CUSTOM EDIT] Ad Attribution
 }
 
 export function InstagramPage() {
   const t = useTranslations("Instagram");
+  const tAttr = useTranslations("Attribution"); // [CUSTOM EDIT] Ad Attribution
   const locale = useLocale();
   const { canManageMembers } = useAuth();
   const [pendingMigration, setPendingMigration] = useState(false);
@@ -103,6 +105,7 @@ export function InstagramPage() {
     postId: "",
     dmReplyText: "",
     publicReplyText: "",
+    campaignTag: "", // [CUSTOM EDIT] Ad Attribution
   });
 
   const loadConversations = useCallback(async () => {
@@ -170,7 +173,7 @@ export function InstagramPage() {
         body: JSON.stringify(ruleForm),
       });
       if (!res.ok) throw new Error(String(res.status));
-      setRuleForm({ keyword: "", postId: "", dmReplyText: "", publicReplyText: "" });
+      setRuleForm({ keyword: "", postId: "", dmReplyText: "", publicReplyText: "", campaignTag: "" });
       toast.success(t("saved"));
       await loadRules();
     } catch {
@@ -190,6 +193,7 @@ export function InstagramPage() {
         postId: rule.post_id ?? "",
         dmReplyText: rule.dm_reply_text,
         publicReplyText: rule.public_reply_text ?? "",
+        campaignTag: rule.campaign_tag ?? "", // [CUSTOM EDIT] Ad Attribution
         enabled,
       }),
     });
@@ -368,6 +372,9 @@ export function InstagramPage() {
               className="flex flex-wrap items-center gap-3 rounded-md border p-3"
             >
               <Badge>{rule.keyword}</Badge>
+              {rule.campaign_tag && (
+                <Badge variant="outline">{rule.campaign_tag}</Badge>
+              )}
               <span className="text-xs text-muted-foreground">
                 {rule.post_id ? `${t("postId")}: ${rule.post_id}` : t("anyPost")}
               </span>
@@ -437,6 +444,21 @@ export function InstagramPage() {
                     setRuleForm({ ...ruleForm, publicReplyText: e.target.value })
                   }
                 />
+              </div>
+              {/* [CUSTOM EDIT] Ad Attribution campaign tag */}
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="rule-campaign">{tAttr("ruleCampaign")}</Label>
+                <Input
+                  id="rule-campaign"
+                  value={ruleForm.campaignTag}
+                  onChange={(e) =>
+                    setRuleForm({ ...ruleForm, campaignTag: e.target.value })
+                  }
+                  placeholder={tAttr("campaignPlaceholder")}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {tAttr("ruleCampaignHint")}
+                </p>
               </div>
               <Button
                 className="sm:col-span-2"

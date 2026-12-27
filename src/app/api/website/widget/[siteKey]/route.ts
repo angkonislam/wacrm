@@ -21,6 +21,13 @@ import {
   isValidVisitorId,
   sanitizePageUrl,
 } from "@/features/website-chat/logic";
+// [CUSTOM EDIT] Ad Attribution: first-touch capture (best-effort,
+// no-ops pre-migration 094).
+import { parseAttributionInput } from "@/features/ad-attribution/logic";
+import {
+  applyFirstTouchToContact,
+  applyFirstTouchToConversation,
+} from "@/features/ad-attribution/capture";
 import {
   captureContact,
   ensureConversation,
@@ -150,12 +157,15 @@ export async function POST(
     text?: string;
     pageUrl?: string;
     hp?: string;
+    attribution?: unknown; // [CUSTOM EDIT] Ad Attribution
   };
   const visitorId = (body.visitorId ?? "").trim();
   if (!isValidVisitorId(visitorId)) {
     return json(request, { error: "bad_visitor" }, 400);
   }
   const pageUrl = sanitizePageUrl(body.pageUrl);
+  // [CUSTOM EDIT] Ad Attribution: sanitized server-side.
+  const attribution = parseAttributionInput(body.attribution);
   const db = supabaseAdmin();
 
   if (body.action === "session") {
@@ -169,6 +179,13 @@ export async function POST(
       integration,
       visitorId,
       pageUrl,
+    );
+    // [CUSTOM EDIT] Ad Attribution first-touch on the thread.
+    await applyFirstTouchToConversation(
+      db,
+      integration.accountId,
+      conversation.id,
+      attribution,
     );
     const name = (body.name ?? "").trim().slice(0, 80);
     const phone = (body.phone ?? "").trim();
@@ -184,6 +201,15 @@ export async function POST(
         name,
         phone,
       );
+      // [CUSTOM EDIT] Ad Attribution: contact keeps first touch.
+      if (contactId) {
+        await applyFirstTouchToContact(
+          db,
+          integration.accountId,
+          contactId,
+          attribution,
+        );
+      }
       hasContact = Boolean(contactId) || hasContact;
     }
     return json(request, { ok: true, hasContact });
@@ -203,6 +229,21 @@ export async function POST(
       visitorId,
       pageUrl,
     );
+    // [CUSTOM EDIT] Ad Attribution first-touch (thread + contact).
+    await applyFirstTouchToConversation(
+      db,
+      integration.accountId,
+      conversation.id,
+      attribution,
+    );
+    if (conversation.contactId) {
+      await applyFirstTouchToContact(
+        db,
+        integration.accountId,
+        conversation.contactId,
+        attribution,
+      );
+    }
     if (integration.config.requireContact && !conversation.contactId) {
       return json(request, { error: "contact_required" }, 422);
     }

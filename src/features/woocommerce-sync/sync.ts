@@ -23,6 +23,13 @@ import {
 import { lookupWooProductIds } from "@/features/product-catalog/sync";
 import { applyOrderStockForStatus } from "@/features/product-catalog/stock";
 import { isMissingProductColumn } from "@/features/product-catalog/logic";
+// [CUSTOM EDIT] Ad Attribution: order touch + contact first-touch,
+// graceful pre-migration 094.
+import {
+  applyFirstTouchToContact,
+  ordersAttributionReady,
+} from "@/features/ad-attribution/capture";
+import { parseAttributionInput } from "@/features/ad-attribution/logic";
 import {
   amountDue,
   derivePaidAt,
@@ -129,7 +136,13 @@ function orderRow(
   contactId: string | null,
   mapped: MappedWooOrder,
   plan: PaymentPlan,
+  // [CUSTOM EDIT] Ad Attribution: only touch the column once
+  // migration 094 exists; never null out a stored touch on update.
+  attributionReady = false,
+  existingAttribution: unknown = null,
 ): Record<string, unknown> {
+  const attribution =
+    mapped.attribution ?? parseAttributionInput(existingAttribution);
   return {
     account_id: accountId,
     contact_id: contactId,
@@ -151,6 +164,7 @@ function orderRow(
     ...(plan.amountPaid !== null
       ? { amount_paid: plan.amountPaid, paid_at: plan.paidAt }
       : {}),
+    ...(attributionReady && attribution ? { attribution } : {}),
     customer_name: mapped.customer_name,
     customer_phone: mapped.customer_phone,
     customer_address: mapped.customer_address,
@@ -343,6 +357,17 @@ export async function syncWooOrder(
   ownerUserId: string | null,
 ): Promise<WooSyncResult> {
   const contactId = await upsertContact(db, accountId, mapped, ownerUserId);
+  // [CUSTOM EDIT] Ad Attribution: contact first-touch (no-op
+  // pre-094 or when a first touch is already stored).
+  const attributionReady = await ordersAttributionReady(db, accountId);
+  if (contactId && mapped.attribution) {
+    await applyFirstTouchToContact(
+      db,
+      accountId,
+      contactId,
+      mapped.attribution,
+    );
+  }
 
   const { data: existing } = await db
     .from("orders")
@@ -366,9 +391,30 @@ export async function syncWooOrder(
       mapped,
       await loadLedger(db, accountId, existing.id as string),
     );
+    // [CUSTOM EDIT] Ad Attribution: keep stored touch if this
+    // delivery carries no meta.
+    let existingAttribution: unknown = null;
+    if (attributionReady && !mapped.attribution) {
+      const { data: attrRow } = await db
+        .from("orders")
+        .select("attribution")
+        .eq("id", existing.id)
+        .eq("account_id", accountId)
+        .maybeSingle();
+      existingAttribution = attrRow?.attribution ?? null;
+    }
     const { error } = await db
       .from("orders")
-      .update(orderRow(accountId, contactId, mapped, plan))
+      .update(
+        orderRow(
+          accountId,
+          contactId,
+          mapped,
+          plan,
+          attributionReady,
+          existingAttribution,
+        ),
+      )
       .eq("id", existing.id)
       .eq("account_id", accountId);
     if (error) throw error;
@@ -390,7 +436,7 @@ export async function syncWooOrder(
 
   const { data: inserted, error } = await db
     .from("orders")
-    .insert(orderRow(accountId, contactId, mapped, newPlan))
+    .insert(orderRow(accountId, contactId, mapped, newPlan, attributionReady))
     .select("id")
     .single();
 
@@ -414,7 +460,9 @@ export async function syncWooOrder(
     );
     const { error: updateError } = await db
       .from("orders")
-      .update(orderRow(accountId, contactId, mapped, racedPlan))
+      .update(
+        orderRow(accountId, contactId, mapped, racedPlan, attributionReady),
+      )
       .eq("id", raced.id)
       .eq("account_id", accountId);
     if (updateError) throw updateError;

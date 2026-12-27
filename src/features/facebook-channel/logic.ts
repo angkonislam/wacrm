@@ -149,6 +149,9 @@ export interface CommentRule {
   dm_reply_text: string;
   public_reply_text: string | null;
   enabled: boolean;
+  // [CUSTOM EDIT] Ad Attribution (migration 094): optional
+  // campaign tag applied to touched contact/conversation.
+  campaign_tag?: string | null;
 }
 
 /**

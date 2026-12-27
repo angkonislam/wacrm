@@ -51,7 +51,8 @@
     "reports": "Reports",
     "email": "Email",
     "mobile": "Mobile app",
-    "calls": "Calls"
+    "calls": "Calls",
+    "attribution": "Ad Attribution"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -77,7 +78,8 @@
     "website": "Website",
     "reports": "Reports",
     "email": "Email",
-    "calls": "Calls"
+    "calls": "Calls",
+    "attribution": "Ad Attribution"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -4150,5 +4152,57 @@
     "widgetTitle": "Callbacks due",
     "widgetDue": "{count} callback(s) due today or overdue",
     "widgetViewAll": "Open Calls page"
+  },
+  "Attribution": {
+    "pageTitle": "Ad Attribution",
+    "help": "Which campaign, source or medium brought each order — captured first-party from your own website widget, WooCommerce order meta, staff campaign tags and comment-to-DM rules. Delivered revenue only; MYR and BDT are never mixed.",
+    "pendingNote": "Migration 094 has not applied yet, so attribution capture and ad spend are paused. Orders still show below as unattributed. It activates automatically after this PR merges.",
+    "from": "From",
+    "to": "To",
+    "groupBy": "Group by",
+    "campaign": "Campaign",
+    "source": "Source",
+    "medium": "Medium",
+    "campaignFilter": "Campaign filter",
+    "allCampaigns": "All campaigns",
+    "exportCsv": "Export CSV",
+    "orders": "Orders",
+    "confirmed": "Confirmed",
+    "delivered": "Delivered",
+    "cancelledReturned": "Cancelled / Returned",
+    "deliveredRevenue": "Delivered revenue",
+    "confirmationRate": "Confirmation rate",
+    "returnRate": "Return rate",
+    "adSpend": "Ad spend",
+    "costPerDelivered": "Cost / delivered",
+    "roas": "ROAS",
+    "currency": "Currency",
+    "unattributed": "Unattributed",
+    "reportTitle": "Attribution report",
+    "reportHelp": "Confirmed = confirmed + shipped + delivered. Return rate = returned / (delivered + returned). Cancelled/returned orders never count as revenue.",
+    "noData": "No orders in this date range yet.",
+    "spendCampaignOnly": "Ad spend is entered per campaign, so spend, cost per delivered and ROAS show in the Campaign view only (attaching them to source/medium rows would double-count).",
+    "spendTitle": "Ad spend (admin)",
+    "spendHelp": "Enter what you spent per campaign and period (e.g. from Ads Manager). It is matched to delivered revenue of the same campaign and currency for cost per delivered and ROAS. Spend counts in full when its period overlaps the report range.",
+    "campaignPlaceholder": "e.g. ramadan_sale",
+    "periodStart": "Period start",
+    "periodEnd": "Period end",
+    "period": "Period",
+    "amount": "Amount",
+    "spendAdd": "Add spend",
+    "spendUpdate": "Update spend",
+    "spendDelete": "Delete spend entry",
+    "cancel": "Cancel",
+    "spendEmpty": "No ad spend entered yet. Add your first campaign spend above.",
+    "spendAdminOnly": "Ad spend entries are admin-only. Ask an owner/admin to enter campaign spend to unlock cost per delivered and ROAS.",
+    "loadFailed": "Could not load attribution data.",
+    "spendInvalid": "Enter a campaign, a valid period and an amount of 0 or more.",
+    "spendSaved": "Ad spend saved.",
+    "spendSaveFailed": "Could not save ad spend.",
+    "campaignOptional": "Campaign (optional)",
+    "campaignHint": "Which ad/campaign brought this customer? e.g. ramadan_sale. Stored as first touch and used in the Attribution report.",
+    "orderCampaignHint": "Optional. Leave empty to use the customer's first-touch campaign automatically.",
+    "ruleCampaign": "Campaign tag (optional)",
+    "ruleCampaignHint": "Applied as first touch to customers this rule touches, so their orders show under this campaign in Attribution."
   }
 }
