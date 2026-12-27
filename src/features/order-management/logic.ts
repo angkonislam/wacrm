@@ -19,7 +19,14 @@ export const ORDER_SOURCES = [
   "woocommerce",
   "website",
 ] as const;
-export type OrderSource = (typeof ORDER_SOURCES)[number];
+export type OrderSource =
+  | (typeof ORDER_SOURCES)[number]
+  // [CUSTOM EDIT] AI Sales Agent (feature 6 of 8, migration 092):
+  // AI-taken orders carry source 'ai-agent' (channel in note).
+  | "ai-agent"
+  | "facebook"
+  | "instagram"
+  | "tiktok";
 
 export const PAYMENT_METHODS = [
   "cod",

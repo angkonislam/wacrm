@@ -21,6 +21,8 @@ import {
 import { runAutomationRules } from "@/features/automation-rules/engine";
 // [CUSTOM EDIT] Reports CSAT keyword rating capture (Chatwoot-gap #4).
 import { maybeCaptureKeywordRating } from "@/features/reports/csat";
+// [CUSTOM EDIT] AI Sales Agent (feature 6 of 8): hook, OFF by default.
+import { dispatchAiSalesInbound } from "@/features/ai-sales-agent/server";
 
 
 export interface WebsiteIntegration {
@@ -295,7 +297,44 @@ export async function storeVisitorMessage(
         return true;
       },
     });
-    return { botReply: automationReply };
+    if (automationReply) return { botReply: automationReply };
+    // [CUSTOM EDIT] AI Sales Agent (feature 6 of 8): FAQ keyword
+    // rules above ran first; AI only on no-match. Draft mode
+    // stores a staff draft and returns no botReply. Never
+    // throws; OFF by default.
+    let aiReply: string | null = null;
+    await dispatchAiSalesInbound({
+      db,
+      accountId: integration.accountId,
+      channel: "website",
+      conversationId,
+      inboundText: text,
+      senderType: "customer",
+      send: async (replyText) => {
+        aiReply = replyText;
+        return true;
+      },
+    });
+    if (!aiReply) return { botReply: null };
+    await db.from("channel_messages").insert({
+      account_id: integration.accountId,
+      conversation_id: conversationId,
+      channel: "website",
+      direction: "outbound",
+      sender_type: "bot",
+      content_text: aiReply,
+      source: "ai_sales_agent",
+      status: "sent",
+    });
+    await db
+      .from("channel_conversations")
+      .update({
+        last_message_text: (aiReply as string).slice(0, 200),
+        last_message_at: new Date().toISOString(),
+      })
+      .eq("id", conversationId)
+      .eq("account_id", integration.accountId);
+    return { botReply: aiReply };
   }
 
   await db.from("channel_messages").insert({

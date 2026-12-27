@@ -25,6 +25,8 @@ import {
 import { runAutomationRules } from "@/features/automation-rules/engine";
 // [CUSTOM EDIT] Reports CSAT keyword rating capture (Chatwoot-gap #4).
 import { maybeCaptureKeywordRating } from "@/features/reports/csat";
+// [CUSTOM EDIT] AI Sales Agent (feature 6 of 8): DM hook, OFF by default.
+import { dispatchAiSalesInbound } from "@/features/ai-sales-agent/server";
 
 
 export interface InstagramIntegration {
@@ -317,6 +319,38 @@ export async function ingestInstagramEvent(
         });
         if (automation.sent) return { handled: `automation_${automation.kind}` };
       }
+    }
+    // [CUSTOM EDIT] AI Sales Agent (feature 6 of 8): DMs only
+    // (not story mentions), after recording; comment keyword
+    // automation below keeps precedence for comments. Never
+    // throws; OFF by default.
+    if (inserted && event.source === "dm" && event.text) {
+      const ai = await dispatchAiSalesInbound({
+        db,
+        accountId,
+        channel: "instagram",
+        conversationId: conversation.id,
+        inboundText: event.text,
+        senderType: "customer",
+        lastCustomerMessageAt: new Date().toISOString(),
+        send: async (text) => {
+          if (!pageToken) return false;
+          const sent = await sendInstagramText(pageToken, event.igsid, text);
+          await recordMessage(db, accountId, conversation.id, {
+            direction: "outbound",
+            sender_type: "bot",
+            content_text: text,
+            source: "ai_sales_agent",
+            external_message_id: sent.messageId,
+            status: sent.ok ? "sent" : "failed",
+          });
+          if (sent.ok) {
+            await touchConversation(db, accountId, conversation.id, text, false);
+          }
+          return sent.ok;
+        },
+      });
+      if (ai.handled) return { handled: `ai_${ai.outcome}` };
     }
     return {
       handled: inserted
