@@ -23,6 +23,7 @@ import {
   Music2, // [CUSTOM EDIT] TikTok channel nav icon (Phase 2 #4)
   Globe, // [CUSTOM EDIT] Website live chat nav icon (Phase 2 #3)
   ShoppingBag, // [CUSTOM EDIT] Orders nav icon (order management)
+  BarChart3, // [CUSTOM EDIT] Reports nav icon (Chatwoot-gap #4)
   Shield,
   User,
   UserCog,
@@ -112,6 +113,8 @@ const navItems: NavItem[] = [
   { href: "/tiktok", labelKey: "tiktok", icon: Music2 },
   // [CUSTOM EDIT] Website live chat (Phase 2 #3)
   { href: "/website", labelKey: "website", icon: Globe },
+  // [CUSTOM EDIT] Reports + CSAT (Chatwoot-gap #4)
+  { href: "/reports", labelKey: "reports", icon: BarChart3 },
   { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
   { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
   { href: "/automations", labelKey: "automations", icon: Zap },

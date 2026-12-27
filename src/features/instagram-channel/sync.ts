@@ -21,6 +21,9 @@ import {
 // [CUSTOM EDIT] Automation Rules (Chatwoot-gap #3): away/keyword
 // auto-reply on IG DMs (comments keep comment-to-DM below).
 import { runAutomationRules } from "@/features/automation-rules/engine";
+// [CUSTOM EDIT] Reports CSAT keyword rating capture (Chatwoot-gap #4).
+import { maybeCaptureKeywordRating } from "@/features/reports/csat";
+
 
 export interface InstagramIntegration {
   id: string;
@@ -261,6 +264,11 @@ export async function ingestInstagramEvent(
     });
     if (inserted) {
       await touchConversation(db, accountId, conversation.id, event.text, true);
+      // [CUSTOM EDIT] CSAT keyword rating (fail-safe).
+      await maybeCaptureKeywordRating(db, {
+        accountId, channel: "instagram",
+        channelConversationId: conversation.id, text: event.text,
+      });
       await ensureContact(
         db,
         accountId,

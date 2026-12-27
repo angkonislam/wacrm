@@ -44,6 +44,8 @@ import { applyOptKeyword } from '@/features/opt-in-out/keyword'
 // throws, so the webhook ack is never at risk.
 import { runAutomationRules } from '@/features/automation-rules/engine'
 import { engineSendText } from '@/lib/automations/meta-send'
+// [CUSTOM EDIT] Reports CSAT keyword rating capture (Chatwoot-gap #4).
+import { maybeCaptureKeywordRating } from '@/features/reports/csat'
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -894,6 +896,16 @@ async function processMessage(
   // flow/automation consumption (compliance first), never sends a
   // reply, and never throws. See src/features/opt-in-out/README.md.
   await applyOptKeyword(supabaseAdmin(), contactRecord.id, inboundText)
+
+  // [CUSTOM EDIT] CSAT (Chatwoot-gap #4): a lone "1".."5" reply
+  // answers a pending rating request for this conversation.
+  // Fail-safe, never throws, sends nothing.
+  await maybeCaptureKeywordRating(supabaseAdmin(), {
+    accountId,
+    channel: 'whatsapp',
+    conversationId: conversation.id,
+    text: inboundText,
+  })
 
   // An automation parked at a "wait for reply" Send Buttons / Send List
   // step takes this message as its reply — a tap or typed text — and

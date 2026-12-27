@@ -21,6 +21,9 @@ import {
 // [CUSTOM EDIT] Automation Rules (Chatwoot-gap #3): away/keyword
 // auto-reply on Messenger DMs (comments keep comment-to-DM above).
 import { runAutomationRules } from "@/features/automation-rules/engine";
+// [CUSTOM EDIT] Reports CSAT keyword rating capture (Chatwoot-gap #4).
+import { maybeCaptureKeywordRating } from "@/features/reports/csat";
+
 
 export interface FacebookIntegration {
   id: string;
@@ -188,6 +191,11 @@ export async function ingestFacebookEvent(
         });
         if (automation.sent) return { handled: `automation_${automation.kind}` };
       }
+      // [CUSTOM EDIT] CSAT keyword rating (fail-safe).
+      await maybeCaptureKeywordRating(db, {
+        accountId, channel: "facebook",
+        channelConversationId: conversationId, text: event.text,
+      });
     }
     return { handled: inserted ? "message" : "message_replay" };
   }

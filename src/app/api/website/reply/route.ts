@@ -6,6 +6,8 @@
 
 import { NextResponse } from "next/server";
 import { requireRole, toErrorResponse } from "@/lib/auth/account";
+// [CUSTOM EDIT] Reports: stamp sender_id on agent replies (089).
+import { insertChannelAgentMessage } from "@/features/reports/channel-message";
 import { supabaseAdmin } from "@/lib/flows/admin-client";
 import { isMissingChannelTable } from "@/features/website-chat/logic";
 
@@ -39,7 +41,8 @@ export async function POST(request: Request) {
     if (!conversation) {
       return NextResponse.json({ error: "not_found" }, { status: 404 });
     }
-    const { error: insertError } = await db.from("channel_messages").insert({
+    const { error: insertError } = await insertChannelAgentMessage(db, {
+      sender_id: ctx.userId, // [CUSTOM EDIT] per-staff reports (089)
       account_id: ctx.accountId,
       conversation_id: conversation.id,
       channel: "website",
