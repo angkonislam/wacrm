@@ -7,6 +7,12 @@
 
 import { NextResponse } from "next/server";
 import { requireRole, toErrorResponse } from "@/lib/auth/account";
+// [CUSTOM EDIT] Rate-limit LLM spend like upstream /api/ai/draft.
+import {
+  checkRateLimit,
+  rateLimitResponse,
+  RATE_LIMITS,
+} from "@/lib/rate-limit";
 import { supabaseAdmin } from "@/lib/flows/admin-client";
 import { AI_CHANNELS, type AiChannel } from "@/features/ai-sales-agent/logic";
 import { generateSalesDraft } from "@/features/ai-sales-agent/server";
@@ -16,6 +22,15 @@ export const maxDuration = 30;
 export async function POST(request: Request) {
   try {
     const ctx = await requireRole("admin");
+    // [CUSTOM EDIT] Per-user + per-account caps on the shared
+    // provider key (same budgets as upstream AI draft).
+    const userLimit = checkRateLimit(`ai-sales-test:${ctx.userId}`, RATE_LIMITS.aiDraft);
+    if (!userLimit.success) return rateLimitResponse(userLimit);
+    const accountLimit = checkRateLimit(
+      `ai-sales-test-account:${ctx.accountId}`,
+      RATE_LIMITS.aiDraftAccount,
+    );
+    if (!accountLimit.success) return rateLimitResponse(accountLimit);
     const body = (await request.json().catch(() => ({}))) as {
       channel?: string;
       text?: string;

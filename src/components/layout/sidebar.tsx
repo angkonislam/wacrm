@@ -9,9 +9,10 @@ import { useTotalUnread } from "@/hooks/use-total-unread";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import {
   Bell,
-  Bot,
+  // [CUSTOM EDIT] Bot, GitBranch, Workflow, Zap imports commented out
+  // with their hidden nav items below (see navItems note) — restore
+  // them together when un-hiding those items.
   Crown,
-  GitBranch,
   LayoutDashboard,
   LogOut,
   MessageSquare,
@@ -33,9 +34,7 @@ import {
   UserCog,
   Users,
   UsersRound,
-  Workflow,
   X,
-  Zap,
 } from "lucide-react";
 import type { AccountRole } from "@/lib/auth/roles";
 
@@ -125,11 +124,20 @@ const navItems: NavItem[] = [
   { href: "/email", labelKey: "email", icon: Mail },
   // [CUSTOM EDIT] Ad Attribution
   { href: "/attribution", labelKey: "attribution", icon: Target },
-  { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
   { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
-  { href: "/automations", labelKey: "automations", icon: Zap },
-  { href: "/flows", labelKey: "flows", icon: Workflow, beta: true },
-  { href: "/agents", labelKey: "aiAgents", icon: Bot },
+  // [CUSTOM EDIT] Redundant upstream nav items hidden (2026-12-27):
+  // Pipelines, upstream Automations, Flows and AI Agents overlap
+  // Angkon's own features (automation rules live in Settings) and
+  // clutter the sidebar for the shop/client use. ONLY the nav rows
+  // are hidden — pages, routes and code are untouched and still work
+  // by direct URL (/pipelines, /automations, /flows, /agents). This
+  // sidebar is also the mobile drawer, so one edit covers both.
+  // To restore: uncomment the four rows below + the Bot/GitBranch/
+  // Workflow/Zap icon imports at the top of this file.
+  // { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
+  // { href: "/automations", labelKey: "automations", icon: Zap },
+  // { href: "/flows", labelKey: "flows", icon: Workflow, beta: true },
+  // { href: "/agents", labelKey: "aiAgents", icon: Bot },
 ];
 
 const bottomNavItems = [

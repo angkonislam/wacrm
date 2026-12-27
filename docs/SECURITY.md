@@ -18,7 +18,24 @@ what it stops and what still needs a dashboard step by Angkon.
    machines and cannot enter an email code — they have their own
    locks instead (layer 5):
    - Bypass (created + verified 2026-12-26): `/api/whatsapp/webhook`, `/api/woocommerce/webhook/*`, `/api/health`
-   - Everything else (dashboard, login, all other `/api/*`):
+   - Bypass still TO ADD before each backend connects (paths
+     verified in `src/app/api` + `src/app/rate` + `public/`,
+     2026-12-27; none of these backends is connected yet):
+     - `/api/facebook/webhook/*` — Meta Messenger/feed events
+     - `/api/instagram/webhook/*` — Meta IG DM/comment events
+     - `/api/tiktok/webhook/*` — TikTok DM events
+     - `/api/email/webhook/*` — Resend inbound email
+     - `/api/website/widget/*` + `/chat-widget.js` — public shop
+       chat widget (visitors are not staff; site key is public by
+       design, domain allowlist + rate limit + spam guard apply)
+     - `/rate/*` + `/api/reports/csat/rate/*` — customer CSAT
+       rating page/API (one-time hashed token, 7-day expiry)
+     Add each bypass only when that channel is being connected,
+     in the order in CUSTOM-FEATURES.md → "Backend connect
+     checklist (the ONE place)".
+   - NO bypass, ever: `/api/push/*` (install/subscribe need an
+     Access session; push delivery goes via the vendor push
+     service), dashboard, login, and all other `/api/*`:
      Access allowlist only.
      Note: the Hostinger temporary alias domain bypasses Cloudflare.
      Treat that alias as a secret URL; do not share it. (It still has
@@ -44,11 +61,18 @@ what it stops and what still needs a dashboard step by Angkon.
    role that lets them work: agents reply and manage orders but
    cannot change WhatsApp/WooCommerce settings, API keys, members,
    or backups (admin-only). Remove members the day they leave.
-5. **Webhook signatures.** WhatsApp webhook rejects everything
+5. **Webhook signatures (the lock behind every bypass).**
+   WhatsApp, Facebook, and Instagram webhooks reject everything
    unless `META_APP_SECRET` is set and the `x-hub-signature-256`
-   HMAC matches (fail-closed). WooCommerce webhooks verify the
-   per-account secret HMAC; the secret is encrypted at rest and
-   shown once. Cron endpoints require their shared secret and
+   HMAC matches (fail-closed). TikTok verifies `TikTok-Signature`
+   HMAC vs `TIKTOK_APP_SECRET` + 5-minute replay window.
+   WooCommerce webhooks verify the per-account secret HMAC; the
+   secret is encrypted at rest and shown once. Email inbound
+   verifies the Resend/Svix signature vs the saved signing secret.
+   The website widget has no signature (public site key) — its
+   locks are the domain allowlist (CORS), per-IP+key rate limits,
+   and spam guard. CSAT rate links are one-time, hashed-token,
+   7-day expiry. Cron endpoints require their shared secret and
    return 503 when unconfigured. Public API (`/api/v1/*`) requires
    scoped API keys. Invitation peek/redeem are rate-limited and
    tokens are stored hashed (256-bit).
@@ -74,7 +98,9 @@ what it stops and what still needs a dashboard step by Angkon.
 
 ## Dashboard checklist for Angkon
 
-Do these in your own Chrome, in this order:
+Supabase signup-off + Cloudflare Access (only
+`admin@miyardokan.com`) were DONE 2026-12-26; the rest is the
+standing checklist. Do these in your own Chrome, in this order:
 
 - [ ] **Supabase**: Authentication → Sign In / Providers → Email →
       "Allow new users to sign up" **OFF**. (After this security PR
@@ -101,9 +127,12 @@ Do these in your own Chrome, in this order:
       `SUPABASE_SERVICE_ROLE_KEY`, `ENCRYPTION_KEY`,
       `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_APP_LOCALE`);
       `NEXT_PUBLIC_ALLOW_SIGNUP` must NOT be set (or not `true`).
-      `META_APP_SECRET` gets added only when WhatsApp connects.
+      `META_APP_SECRET` / `TIKTOK_APP_SECRET` / `AI_AGENT_API_KEY`
+      / VAPID keys get added only when that backend connects —
+      see CUSTOM-FEATURES.md → "Backend connect checklist".
 - [ ] **Supabase token renewal**: the GitHub Actions access token
-      expires March 2027 — renew before then or migrations stop.
+      (`wacrm-github-actions`) expires **25 March 2027** — renew
+      before then or migrations stop.
 
 ## First-owner bootstrap (new deployment only)
 
@@ -119,7 +148,7 @@ Do these in your own Chrome, in this order:
    except yours (or pause the application to block everyone).
 2. **Rotate secrets**: Supabase service-role key, `ENCRYPTION_KEY`
    (see `docs/encryption-key-rotation.md` — stored WhatsApp tokens
-   must be re-entered), WooCommerce webhook secret (Settings →
+   must be re-entered), WooCommerce webhook secret (Connections →
    WooCommerce → regenerate, then update WooCommerce), API keys
    (Settings → API keys → revoke), cron secrets, Meta app secret.
 3. **Kick sessions**: Supabase → Authentication → Users → sign out

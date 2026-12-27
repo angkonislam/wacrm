@@ -40,7 +40,7 @@ Files:
 | `src/features/woocommerce-sync/logic.ts`               | Pure payload mapping (status/payment/totals), ping/topic/stale/missing-table helpers                                                     |
 | `src/features/woocommerce-sync/signature.ts`           | Server-only HMAC verify + secret generation                                                                                              |
 | `src/features/woocommerce-sync/sync.ts`                | Server-only DB upsert (contact + order + items), account-scoped                                                                          |
-| `src/features/woocommerce-sync/settings-panel.tsx`     | Settings → WooCommerce UI (owner/admin)                                                                                                  |
+| `src/features/woocommerce-sync/settings-panel.tsx`     | Connections → WooCommerce UI (owner/admin)                                                                                                  |
 | `src/app/api/woocommerce/settings/route.ts`            | Admin API: status, generate/regenerate secret, enable/disable, store URL                                                                 |
 | `src/app/api/woocommerce/webhook/[accountId]/route.ts` | Signed webhook receiver                                                                                                                  |
 | `src/features/woocommerce-sync/logic.test.ts`          | Mapping + signature unit tests                                                                                                           |
@@ -73,7 +73,7 @@ Mapping notes:
 - Every delivery must carry a valid `x-wc-webhook-signature`
   (HMAC-SHA256 of the raw body, base64, timing-safe compare) or it
   is rejected 401 before any parsing/writes.
-- Settings API requires owner/admin (`requireRole('admin')`);
+- Settings API (now behind Connections → WooCommerce) requires owner/admin (`requireRole('admin')`);
   webhook writes use the service role with every query scoped by
   `account_id` (the path accountId only selects which secret to
   verify against).
@@ -84,7 +84,7 @@ Mapping notes:
 
 ## Connect a store (after merge — needs Angkon's go-ahead)
 
-1. CRM → **Settings → WooCommerce** → **Generate secret**. Copy the
+1. CRM → **Connections → WooCommerce** → **Generate secret**. Copy the
    secret (shown once) and the webhook delivery URL
    (`https://crm.miyardokan.com/api/woocommerce/webhook/<accountId>`).
 2. WordPress admin → **WooCommerce → Settings → Advanced →
@@ -105,13 +105,13 @@ Mapping notes:
    the CRM order follows. Delete/cancel the dummy order afterwards.
 5. If nothing arrives: WooCommerce → Settings → Advanced →
    Webhooks shows delivery logs per webhook (response code/body);
-   CRM Settings → WooCommerce shows last event/order times. A 401
+   CRM Connections → WooCommerce shows last event/order times. A 401
    means the secret in WooCommerce doesn't match the CRM.
 
 ## Preview caveat
 
 PR previews share the live DB, but migration 076 applies only on
-merge to `main`. Until then Settings → WooCommerce shows a friendly
+merge to `main`. Until then Connections → WooCommerce shows a friendly
 "activates after merge" state and the webhook endpoint answers 503
 (so WooCommerce would retry rather than drop). Do not connect a
 real store to a preview URL.

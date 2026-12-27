@@ -28,11 +28,6 @@ export interface EmailSettingsRow {
   enabled: boolean;
   from_address: string | null;
   from_name: string | null;
-  imap_host: string | null;
-  imap_port: number | null;
-  imap_user: string | null;
-  imap_secure: boolean;
-  imap_password_encrypted: string | null;
   smtp_host: string | null;
   smtp_port: number | null;
   smtp_user: string | null;
@@ -42,13 +37,20 @@ export interface EmailSettingsRow {
   resend_api_key_encrypted: string | null;
   last_event_at: string | null;
   last_event_type: string | null;
-  last_sync_at: string | null;
   last_error: string | null;
   created_by: string | null;
 }
 
+// NOTE (2026-12-27): migration 090's imap_host / imap_port /
+// imap_user / imap_secure / imap_password_encrypted / last_sync_at
+// columns still exist in the DB but are deliberately NOT selected,
+// read or written anymore — IMAP sync was never implemented, so
+// the stored-password stub was removed (settings save wipes any
+// previously saved imap_password_encrypted). Columns are left in
+// place rather than dropped by a new migration; drop them later
+// only with a dedicated migration if ever wanted.
 export const EMAIL_SETTINGS_COLUMNS =
-  'id, account_id, enabled, from_address, from_name, imap_host, imap_port, imap_user, imap_secure, imap_password_encrypted, smtp_host, smtp_port, smtp_user, smtp_secure, smtp_password_encrypted, resend_signing_secret_encrypted, resend_api_key_encrypted, last_event_at, last_event_type, last_sync_at, last_error, created_by';
+  'id, account_id, enabled, from_address, from_name, smtp_host, smtp_port, smtp_user, smtp_secure, smtp_password_encrypted, resend_signing_secret_encrypted, resend_api_key_encrypted, last_event_at, last_event_type, last_error, created_by';
 
 export async function loadEmailSettings(
   db: SupabaseClient,
@@ -108,14 +110,6 @@ export function presentEmailSettings(
     enabled: row?.enabled ?? false,
     fromAddress: row?.from_address ?? '',
     fromName: row?.from_name ?? '',
-    imap: {
-      host: row?.imap_host ?? '',
-      port: row?.imap_port ?? 993,
-      user: row?.imap_user ?? '',
-      secure: row?.imap_secure ?? true,
-      hasPassword: Boolean(row?.imap_password_encrypted),
-      passwordMask: maskSecret(row?.imap_password_encrypted),
-    },
     smtp: {
       host: row?.smtp_host ?? '',
       port: row?.smtp_port ?? 465,
@@ -134,7 +128,6 @@ export function presentEmailSettings(
     status,
     lastEventAt: row?.last_event_at ?? null,
     lastEventType: row?.last_event_type ?? null,
-    lastSyncAt: row?.last_sync_at ?? null,
     lastError: row?.last_error ?? null,
   };
 }

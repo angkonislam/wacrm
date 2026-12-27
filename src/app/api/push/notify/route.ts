@@ -10,12 +10,22 @@
 
 import { NextResponse } from "next/server";
 import { getCurrentAccount, toErrorResponse } from "@/lib/auth/account";
+// [CUSTOM EDIT] Rate limits (see src/lib/rate-limit.ts).
+import {
+  checkRateLimit,
+  rateLimitResponse,
+  RATE_LIMITS,
+} from "@/lib/rate-limit";
 import { supabaseAdmin } from "@/lib/automations/admin-client";
 import { notifyAccountPush, notifyUserPush } from "@/features/pwa-push/server";
 
 export async function POST(request: Request) {
   try {
     const ctx = await getCurrentAccount();
+    // [CUSTOM EDIT] 60/min per user; callers fire-and-forget, so a
+    // 429 here is simply dropped client-side like other no-ops.
+    const limit = checkRateLimit(`push-notify:${ctx.userId}`, RATE_LIMITS.pushNotify);
+    if (!limit.success) return rateLimitResponse(limit);
     const body = await request.json().catch(() => null);
     const event = body?.event;
     const db = supabaseAdmin();

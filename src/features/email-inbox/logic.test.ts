@@ -249,14 +249,10 @@ describe('mailbox config validation + SSRF guard', () => {
   it('normalizes valid config, nulls invalid fields', () => {
     const cfg = parseMailboxConfig({
       fromAddress: 'Shop@MiyaRDokan.com',
-      imapHost: 'IMAP.Example.com',
-      imapPort: '993',
       smtpHost: 'not a host',
       smtpPort: 70000,
     });
     expect(cfg.fromAddress).toBe('shop@miyardokan.com');
-    expect(cfg.imapHost).toBe('imap.example.com');
-    expect(cfg.imapPort).toBe(993);
     expect(cfg.smtpHost).toBeNull();
     expect(cfg.smtpPort).toBeNull();
   });

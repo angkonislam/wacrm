@@ -5,11 +5,8 @@ for WhatsApp, Facebook, Instagram, TikTok and Website chat.
 Settings → **Automation rules** (owner/admin edit; agent/viewer
 read-only + simulate).
 
-> Built on Angkon's 2026-12-27 instruction to prepare all remaining
-> features as PRs for his morning approval — **not merged** until he
-> says so. Migration **088** is pre-allocated: **087 belongs to the
-> unmerged Labels + Team Assign PR (#20)**, so this feature takes
-> 088 regardless of merge order (088 does not depend on 087).
+> Merged/live as PR #22 (migration **088**; 087 = Labels PR #20).
+> Timezone default `Asia/Kuala_Lumpur`.
 
 ## How it works
 

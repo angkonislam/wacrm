@@ -13,7 +13,7 @@ privacy review, can take weeks, approval not guaranteed).
 
 ## What it does
 
-- **Settings → TikTok** (owner/admin): connect a TikTok
+- **Connections → TikTok** (owner/admin): connect a TikTok
   **Verified Business / Advanced Access** account —
   business_id (open_id) + @username + developer app ID + access
   token paste. Token AES-256-GCM encrypted at rest, never shown
@@ -62,7 +62,7 @@ privacy review, can take weeks, approval not guaranteed).
    rejected, so apply with a clear business use case + demo).
 3. After approval: authorize the account (OAuth) → paste
    business_id + @username + app ID + access token in CRM
-   **Settings → TikTok**.
+   **Connections → TikTok**.
 4. Register webhook: `POST /business/webhook/update/` with
    `event_type: "DIRECT_MESSAGE"` and the webhook URL from
    Settings.

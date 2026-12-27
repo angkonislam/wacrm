@@ -42,6 +42,26 @@ describe("secret stripping", () => {
     expect(file.counts.orders).toBe(0);
     expect(file.excluded.length).toBeGreaterThan(0);
   });
+
+  // [CUSTOM EDIT] Full backup includes chat history (v2), still
+  // secret-stripped, and honestly lists media files as excluded.
+  it("full export includes chat history without secrets", () => {
+    const file = buildBackup("acc-1", {
+      conversations: [{ id: "cv1", contact_id: "c1" }],
+      messages: [
+        { id: "m1", conversation_id: "cv1", content_text: "দাম কত?", verify_token: "SECRET" },
+      ],
+      channel_conversations: [{ id: "cc1", channel: "facebook" }],
+      channel_messages: [{ id: "cm1", conversation_id: "cc1", content_text: "hi" }],
+    });
+    expect(file.version).toBe(2);
+    expect(file.counts.conversations).toBe(1);
+    expect(file.counts.messages).toBe(1);
+    expect(file.counts.channel_conversations).toBe(1);
+    expect(file.counts.channel_messages).toBe(1);
+    expect(JSON.stringify(file)).not.toContain("SECRET");
+    expect(file.excluded.join(" ")).toMatch(/media files/i);
+  });
 });
 
 describe("CSV", () => {

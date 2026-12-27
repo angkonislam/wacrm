@@ -8,7 +8,10 @@
 // the safety net — one click, everything that matters, no secrets.
 
 export const BACKUP_FORMAT = "wacrm-backup";
-export const BACKUP_VERSION = 1;
+// [CUSTOM EDIT] v2: full backup now includes chat history
+// (conversations/messages + channel threads). Import still
+// accepts v1 files; chat rows are reference-only on import.
+export const BACKUP_VERSION = 2;
 /** Nudge when the last export is older than this (weekly routine). */
 export const BACKUP_REMINDER_DAYS = 7;
 
@@ -24,6 +27,14 @@ export const EXPORT_TABLES = [
   "message_templates",
   "broadcasts",
   "automations",
+  // [CUSTOM EDIT] Chat history — WhatsApp threads + messages and
+  // channel (Facebook/Instagram/TikTok/Website/Email) threads +
+  // messages. Account-scoped server-side; secret-named keys are
+  // stripped like every other table.
+  "conversations",
+  "messages",
+  "channel_conversations",
+  "channel_messages",
 ] as const;
 export type ExportTable = (typeof EXPORT_TABLES)[number];
 
@@ -95,6 +106,9 @@ export function buildBackup(
       "Email mailbox passwords and Resend secrets",
       "API keys and encryption keys",
       "Login passwords (never stored by the CRM)",
+      // [CUSTOM EDIT] Message rows keep their media links, but the
+      // media files themselves live in storage, not this export.
+      "Chat media files (only their links are in the message rows)",
     ],
   };
 }

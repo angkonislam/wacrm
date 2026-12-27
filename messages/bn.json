@@ -3456,7 +3456,7 @@
     "dueWarning": "শেষ ৭ দিনে কোনো backup নেওয়া হয়নি। এখনই full backup download করে নিরাপদ জায়গায় রাখুন (Google Drive / PC)।",
     "pendingNote": "Backup reminder merge-এর পর চালু হবে; export এখনই কাজ করবে।",
     "fullTitle": "Full backup (JSON)",
-    "fullDesc": "Contacts (opt-in সহ), orders + items, payments, products, tags, templates, broadcasts আর automations। Secret (WhatsApp token, WooCommerce secret, API key) কখনোই থাকবে না।",
+    "fullDesc": "Contacts (opt-in সহ), orders + items, payments, products, tags, templates, broadcasts, automations আর chat history (WhatsApp + Facebook/Instagram/TikTok/Website/Email message; media file থাকবে না, শুধু link থাকবে)। Secret (WhatsApp token, WooCommerce secret, API key) কখনোই থাকবে না। Import-এ contacts/products/orders ফিরে আসে — chat history reference হিসেবে থাকে।",
     "downloadFull": "Full backup download করুন",
     "csvTitle": "CSV download (Excel)",
     "csv_contacts": "Contacts CSV",

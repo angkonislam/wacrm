@@ -1,31 +1,28 @@
 # Email inbox — [CUSTOM — Angkon's fork]
 
 Chatwoot-gap #5 (2026-12-27). Customer email as CRM threads,
-next to WhatsApp/Facebook/Instagram/TikTok/Website. Migration
-**090** (087/088/089 pre-allocated to the parallel Labels+Team
-Assign PR #20, Automation Rules PR #21 and Reports+CSAT
-branches). Registry: `CUSTOM-FEATURES.md` row 26.
+next to WhatsApp/Facebook/Instagram/TikTok/Website. Migration **090** (PR #24, merged/live; no mailbox connected).
+Registry: `CUSTOM-FEATURES.md` row 26.
 
 ## What is live-ready vs stub (honest status)
 
-| Path                                          | Status                                                                                                                                                                                                                                                                                                                                      |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Resend inbound webhook** (`email.received`) | ✅ Live-ready code: Svix signature verified fail-closed, metadata stored, body/headers fetched via `GET /emails/receiving/{id}`, threading, contact upsert, dedupe on provider id. Needs Angkon's Resend domain/webhook/key + Cloudflare Access bypass (below) — **no real mailbox connected yet, no real email sent/received in testing.** |
-| **Reply via SMTP**                            | ✅ Built-in minimal SMTP client (`smtp.ts`, node:net/tls only — nodemailer is not in deps): implicit TLS (465) or STARTTLS (587, credentials never in plain text), AUTH LOGIN, plain-text, In-Reply-To/References. No attachments/HTML.                                                                                                     |
-| **Reply via Resend API**                      | ✅ `POST /emails` with saved key or `RESEND_API_KEY` env. Used when SMTP is not fully configured.                                                                                                                                                                                                                                           |
-| **IMAP fetch / polling / "Sync now"**         | ⚠️ **Stub, not implemented.** No IMAP library exists in deps and adding a heavy/native one for shared hosting was out of scope. IMAP host/port/user/password can be saved (encrypted) for a future sync; the Sync-now button + `POST /api/email/sync` honestly return `imap_sync_not_implemented` and connect to nothing.                   |
-| Attachments                                   | ⚠️ Not downloaded/stored. Attachment metadata count is parsed from the webhook; files stay in Resend (receiving log expires — check Resend plan limits).                                                                                                                                                                                    |
-| New outbound email (not a reply)              | ❌ Not in this feature — replies only, inside an existing thread.                                                                                                                                                                                                                                                                           |
+| Path                                          | Status                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Resend inbound webhook** (`email.received`) | ✅ Live-ready code: Svix signature verified fail-closed, metadata stored, body/headers fetched via `GET /emails/receiving/{id}`, threading, contact upsert, dedupe on provider id. Needs Angkon's Resend domain/webhook/key + Cloudflare Access bypass (below) — **no real mailbox connected yet, no real email sent/received in testing.**                                                                                                                                   |
+| **Reply via SMTP**                            | ✅ Built-in minimal SMTP client (`smtp.ts`, node:net/tls only — nodemailer is not in deps): implicit TLS (465) or STARTTLS (587, credentials never in plain text), AUTH LOGIN, plain-text, In-Reply-To/References. No attachments/HTML.                                                                                                                                                                                                                                       |
+| **Reply via Resend API**                      | ✅ `POST /emails` with saved key or `RESEND_API_KEY` env. Used when SMTP is not fully configured.                                                                                                                                                                                                                                                                                                                                                                             |
+| **IMAP fetch / polling**                      | ❌ **Removed 2026-12-27** (cleanup). It was only ever a stub — no IMAP library in deps, sync never implemented — yet the settings UI/API stored an IMAP password. The IMAP fields, password storage and `POST /api/email/sync` 501 stub are gone; inbound is Resend-only. Migration 090's `imap_*` + `last_sync_at` columns remain in the DB, unused and never read/written (no drop migration); saving email settings wipes any previously stored `imap_password_encrypted`. |
+| Attachments                                   | ⚠️ Not downloaded/stored. Attachment metadata count is parsed from the webhook; files stay in Resend (receiving log expires — check Resend plan limits).                                                                                                                                                                                                                                                                                                                      |
+| New outbound email (not a reply)              | ❌ Not in this feature — replies only, inside an existing thread.                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 ## How it works
 
-- **Settings → Email** (owner/admin): From address/name; Resend
+- **Connections → Email** (owner/admin): From address/name; Resend
   webhook URL + signing secret + API key; SMTP host/port/user/
-  secure/password; IMAP host/port/user/secure/password;
-  enable/disable; disconnect (removes all secrets); connection
+  secure/password; enable/disable; disconnect (removes all secrets); connection
   status badges (inbound ready / replies via smtp|resend),
   last event + last error; setup steps incl. Cloudflare Access.
-- **Secrets**: IMAP/SMTP passwords, Resend signing secret and
+- **Secrets**: SMTP password, Resend signing secret and
   API key are encrypted at rest with the existing
   `ENCRYPTION_KEY` helper (`src/lib/whatsapp/encryption.ts`),
   stored in `email_settings.*_encrypted` columns that are
@@ -67,7 +64,7 @@ branches). Registry: `CUSTOM-FEATURES.md` row 26.
   is configured + enabled** (server returns 409
   `mailbox_not_configured` before any send attempt; nothing is
   sent or stored as sent). A failed send is stored
-  `status='failed'` in the thread + `last_error` in Settings.
+  `status='failed'` in the thread + `last_error` in Connections → Email.
 - **Roles**: settings owner/admin; reply agent+; viewer
   read-only (opening a thread does not clear unread for
   viewer). RLS: `email_settings` admin-only, channel tables
@@ -87,9 +84,9 @@ branches). Registry: `CUSTOM-FEATURES.md` row 26.
    the root domain routes **all** its mail to Resend — prefer
    a subdomain (e.g. `mail.miyardokan.com`) if the root
    mailbox must keep working. Add the MX record Resend shows.
-2. Resend → Webhooks: add the URL from Settings → Email,
+2. Resend → Webhooks: add the URL from Connections → Email,
    subscribe `email.received`, paste its signing secret.
-3. Resend API key with **Full access** → paste in Settings
+3. Resend API key with **Full access** → paste in Connections → Email
    (or `RESEND_API_KEY` env in Hostinger).
 4. Cloudflare Access bypass for `/api/email/webhook/*`
    (signature is the lock, same as other webhooks).
@@ -109,7 +106,7 @@ branches). Registry: `CUSTOM-FEATURES.md` row 26.
 - `smtp.ts` — minimal SMTP sender.
 - `settings-panel.tsx`, `email-page.tsx` — UI.
 - Routes: `src/app/api/email/{settings,webhook/[accountId],
-conversations,reply,sync}/route.ts`,
+conversations,reply}/route.ts`,
   `src/app/(dashboard)/email/page.tsx`.
 - Migration: `supabase/migrations/090_email_inbox.sql`.
 

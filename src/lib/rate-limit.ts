@@ -207,6 +207,20 @@ export const RATE_LIMITS = {
    *  capping a stampede; excess inbounds simply don't get an auto-reply
    *  (they still land in the inbox for a human). */
   aiAutoReplyAccount: { limit: 30, windowMs: 60_000 },
+  // [CUSTOM EDIT] Push subscription mutations (subscribe /
+  // unsubscribe / prefs), per user. A device subscribes once and
+  // toggles are clicks-only, so 30/min is far above legitimate use
+  // while bounding subscription-row spam from a script.
+  pushSubscribe: { limit: 30, windowMs: 60_000 },
+  // [CUSTOM EDIT] Client-triggered push send (`/api/push/notify`:
+  // manual order / assignment events), per user. 60/min carries a
+  // busy agent creating orders / reassigning chats; the server
+  // still re-verifies every row belongs to the caller's account.
+  pushNotify: { limit: 60, windowMs: 60_000 },
+  // [CUSTOM EDIT] Test push to the caller's own devices, per user.
+  // 5/min is plenty to check a phone buzzes and stops a held-down
+  // button / script from spamming the device.
+  pushTest: { limit: 5, windowMs: 60_000 },
   whatsappAdmin: { limit: 30, windowMs: 60_000 },
   whatsappHealth: { limit: 30, windowMs: 60_000 },
   whatsappMedia: { limit: 240, windowMs: 60_000 },

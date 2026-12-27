@@ -31,7 +31,7 @@ even when the CRM tab/app is closed. No Play Store, no native app.
   network-first with the offline page as fallback.
 - **Install UI** — dismissible banner when the browser offers
   `beforeinstallprompt` (Android/Chrome/Edge), plus
-  **Settings → Mobile app** with install status and iOS manual
+  **Connections → Notifications** with install status and iOS manual
   steps (Share → Add to Home Screen; iOS has no install prompt,
   and iOS push only works from the installed app, iOS 16.4+).
 - **Web push** — VAPID (RFC 8292) + `aes128gcm` payload
@@ -55,7 +55,7 @@ even when the CRM tab/app is closed. No Play Store, no native app.
   - conversation assigned (browser → `POST /api/push/notify`,
     server re-verifies assignee + membership; self-assign silent).
 - **Graceful setup states** — missing VAPID env or unapplied
-  migration 091: Settings → Mobile app shows “setup needed”,
+  migration 091: Connections → Notifications shows “setup needed”,
   triggers no-op, nothing crashes. PR previews share the live DB
   and have no VAPID env, so push stays off there by design.
 
@@ -106,8 +106,7 @@ this repo is public. Rotating keys later invalidates existing
 subscriptions (every device must re-enable).
 
 Migration 091 applies automatically on merge to `main`
-(deploy-migrations workflow). Note the parallel-batch numbering:
-087 labels, 088 automation, 089 reports, 090 email, **091 push**.
+(deploy-migrations workflow). Migration 091 (labels 087, automation 088, reports 089, email 090).
 
 ## Test after merge
 
@@ -115,11 +114,11 @@ Migration 091 applies automatically on merge to `main`
    Hostinger → redeploy.
 2. Phone Chrome (Android): open `crm.miyardokan.com`, pass
    Cloudflare Access + CRM login → install banner or
-   Settings → Mobile app → **Install app**.
-3. Open the installed app → Settings → Mobile app →
+   Connections → Notifications → **Install app**.
+3. Open the installed app → Connections → Notifications →
    **Turn on notifications on this device** → allow permission →
    **Send test notification** → notification arrives; tap opens
-   Settings → Mobile app.
+   Connections → Notifications.
 4. Dummy tests: manual order from desktop (teammate's phone gets
    “New order”), assign a conversation to the phone user,
    toggle “New orders” off → repeat order → no push.

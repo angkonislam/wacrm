@@ -59,7 +59,7 @@ Same signed webhook + secret as order sync (roadmap #2). Add three
 more webhooks in WooCommerce (Settings → Advanced → Webhooks),
 same delivery URL and secret, topics **Product created**,
 **Product updated**, **Product deleted** (also listed in
-Settings → WooCommerce setup steps).
+Connections → WooCommerce setup steps).
 
 - Products upsert deduped on `(account, 'woocommerce', Woo id)`;
   stale out-of-order deliveries are skipped (`date_modified`).

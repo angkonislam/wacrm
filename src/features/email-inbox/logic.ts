@@ -6,10 +6,9 @@
 // unit-tested in logic.test.ts. Server/DB code is in sync.ts
 // and smtp.ts; UI in settings-panel.tsx / email-page.tsx.
 //
-// Live-ready inbound = Resend inbound webhook (signature
-// verified, fail-closed). IMAP fetch is a documented stub:
-// no IMAP library exists in deps and adding a heavy native
-// one for shared hosting was explicitly out of scope.
+// Live inbound = Resend inbound webhook (signature verified,
+// fail-closed). There is no IMAP path: the never-implemented
+// IMAP config/password stub was removed 2026-12-27.
 
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
@@ -375,10 +374,6 @@ export function maskSecret(secret: string | null | undefined): string | null {
 export interface MailboxConfigInput {
   fromAddress?: string;
   fromName?: string;
-  imapHost?: string;
-  imapPort?: number | string;
-  imapUser?: string;
-  imapSecure?: boolean;
   smtpHost?: string;
   smtpPort?: number | string;
   smtpUser?: string;
@@ -388,10 +383,6 @@ export interface MailboxConfigInput {
 export interface MailboxConfig {
   fromAddress: string | null;
   fromName: string | null;
-  imapHost: string | null;
-  imapPort: number | null;
-  imapUser: string | null;
-  imapSecure: boolean;
   smtpHost: string | null;
   smtpPort: number | null;
   smtpUser: string | null;
@@ -473,10 +464,6 @@ export function parseMailboxConfig(input: MailboxConfigInput): MailboxConfig {
   return {
     fromAddress: from?.address ?? null,
     fromName: cleanText(input.fromName, 120),
-    imapHost: cleanHost(input.imapHost),
-    imapPort: cleanPort(input.imapPort),
-    imapUser: cleanText(input.imapUser, 254),
-    imapSecure: input.imapSecure !== false,
     smtpHost: cleanHost(input.smtpHost),
     smtpPort: cleanPort(input.smtpPort),
     smtpUser: cleanText(input.smtpUser, 254),

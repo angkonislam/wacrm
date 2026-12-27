@@ -1,8 +1,7 @@
 # AI Sales Agent — [CUSTOM — Angkon's fork]
 
-Feature 6 of 8 (2026-12-27), registry row 28, migration **092**
-(pre-allocated in the batch: 087 labels PR #20, 088 automation
-rules PR #21, 089 reports, 090 email, 091 PWA, 092 this).
+Feature 6 of 8 (2026-12-27), registry row 28, migration **092**,
+PR #26 (merged/live; key not activated, OFF by default).
 
 Catalog-grounded AI sales replies for WhatsApp + Facebook +
 Instagram + TikTok + Website chat, with order-taking in chat and
@@ -20,9 +19,9 @@ human handover.
   48h) + customer not opted out.
 - **💸 Cost warning**: every AI turn (auto reply, draft, test
   box) calls the provider and costs tokens on **your** key.
-  Per-conversation daily turn cap + cooldown are in Settings;
+  Per-conversation daily turn cap + cooldown are in Connections → AI Agent;
   usage (calls/tokens, cost estimate if priced) is logged in
-  Settings → AI agent → Usage.
+  Connections → AI Agent → Usage.
 
 ## Key setup (env only — never in the CRM)
 
@@ -36,7 +35,7 @@ Set in Hostinger → Environment Variables (names only here):
 | `AI_AGENT_PRICE_PER_1K_TOKENS_USD` | no | unset = no cost estimate shown |
 
 Any OpenAI-compatible chat-completions provider works. Admin can
-override **model + base URL** in Settings → AI agent; the key
+override **model + base URL** in Connections → AI Agent; the key
 stays env-only and is never stored or shown. This is separate
 from the upstream AI assistant (`/agents`, BYO key in DB) — when
 the sales agent is enabled for WhatsApp it owns the turn and the
@@ -48,8 +47,7 @@ replies. Recommendation: keep upstream auto-reply off.
 1. **Precedence**: deterministic responders first — WhatsApp
    flows/automations (keyword/away), FB/IG comment keyword
    rules, TikTok DM keyword rules, website FAQ rules. (When
-   automation-rules PR #21 merges, its keyword/away rules keep
-   this precedence; an active keyword/new-message automation
+   automation-rules PR #21 merges, its keyword/away rules keep this precedence; an active keyword/new-message automation
    also makes the sales agent stand down on WhatsApp.)
 2. **Grounding**: the system prompt is built ONLY from this
    account's active product catalog (name/SKU/price/stock/
@@ -58,11 +56,11 @@ replies. Recommendation: keep upstream auto-reply off.
    conversation's last 12 messages. Hard guardrails: never
    invent price/stock/discount, unknown → "will check" +
    handover, never other customers' data, no payment link
-   unless configured in Settings. Deterministic post-checks
+   unless configured in Connections → AI Agent. Deterministic post-checks
    reject replies quoting non-catalog amounts or unconfigured
    links — prompt alone is not trusted.
 3. **Language**: mirror the customer (Bangla / English /
-   Banglish) or force one in Settings.
+   Banglish) or force one in Connections → AI Agent.
 4. **Draft mode**: inbound AI reply is stored as a pending draft;
    staff see "Insert AI draft" in the inbox composer, edit, send
    themselves. Staff can also generate a draft on demand on any
@@ -88,7 +86,7 @@ replies. Recommendation: keep upstream auto-reply off.
    human flow unaffected, webhook ack never breaks. Echo/own
    messages never trigger it; opted-out contacts never get AI
    replies; a human-assigned WhatsApp thread gets no auto-send.
-8. **Settings → AI agent** (owner/admin): toggles per channel,
+8. **Connections → AI Agent** (owner/admin): toggles per channel,
    draft/auto, shop rules, handover keywords, test box
    (simulate a customer message → draft + grounding, sends
    nothing, works while OFF for testing), usage log.
@@ -111,7 +109,7 @@ Pre-migration / no-key: everything degrades to OFF gracefully.
 - `logic.ts` — pure gates/prompt/parse/guardrails/order validation
 - `provider.ts` — OpenAI-compatible call, env config, SSRF guard, timeout
 - `server.ts` — dispatch, draft/test, handover, order creation, usage
-- `settings-panel.tsx`, `draft-button.tsx` — Settings + inbox UI
+- `settings-panel.tsx`, `draft-button.tsx` — Connections setup + inbox UI
 - `src/app/api/ai-sales-agent/` — settings / draft / test / state APIs
 - Hooks (`[CUSTOM EDIT]`): WhatsApp webhook, FB/IG/TikTok/website
   sync, all five inbox composers, settings sections/page.
@@ -124,7 +122,7 @@ npm run lint && npm run typecheck && npm run build
 ```
 
 Manual (after merge + migration, dummy data only): set
-`AI_AGENT_API_KEY` in Hostinger env → Settings → AI agent →
+`AI_AGENT_API_KEY` in Hostinger env → Connections → AI Agent →
 test box with a price question (check grounding) → enable
 account + one channel in **draft** mode → message from a dummy
 customer → insert draft in inbox, send yourself → only then
