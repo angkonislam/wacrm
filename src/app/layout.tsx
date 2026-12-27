@@ -49,6 +49,15 @@ const metadata: Metadata = {
   },
   icons: {
     icon: [{ url: "/icon" }],
+    // [CUSTOM EDIT] PWA (Chatwoot-gap #6): installable app.
+    apple: [{ url: "/logo-icon.svg" }],
+  },
+  // [CUSTOM EDIT] PWA (Chatwoot-gap #6)
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "Miya'R Dokan",
+    statusBarStyle: "black-translucent",
   },
   formatDetection: {
     email: false,

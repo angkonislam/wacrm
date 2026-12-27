@@ -37,6 +37,8 @@ import { LabelsSettingsPanel } from '@/features/labels-team-assign/settings-pane
 import { AutomationRulesSettingsPanel } from '@/features/automation-rules/settings-panel';
 // [CUSTOM EDIT] Email inbox (Chatwoot-gap #5)
 import { EmailSettingsPanel } from '@/features/email-inbox/settings-panel';
+// [CUSTOM EDIT] PWA + push (Chatwoot-gap #6)
+import { MobileAppSettingsPanel } from '@/features/pwa-push/settings-panel';
 import {
   resolveSection,
   type SettingsSection,
@@ -119,6 +121,8 @@ function SettingsPageInner() {
     'automation-rules': <AutomationRulesSettingsPanel />,
     // [CUSTOM EDIT] Email inbox (Chatwoot-gap #5)
     email: <EmailSettingsPanel />,
+    // [CUSTOM EDIT] PWA + push (Chatwoot-gap #6)
+    mobile: <MobileAppSettingsPanel />,
   };
 
   return (

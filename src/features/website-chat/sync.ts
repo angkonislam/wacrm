@@ -6,6 +6,8 @@
 // the customer can be followed up on WhatsApp later.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+// [CUSTOM EDIT] PWA push (Chatwoot-gap #6)
+import { notifyAccountPush } from "@/features/pwa-push/server";
 import {
   matchCommentRule,
   normalizePhone,
@@ -209,6 +211,15 @@ export async function storeVisitorMessage(
     content_text: text,
     source: "website",
     status: "sent",
+  });
+  // [CUSTOM EDIT] PWA push: new website-chat message (fail-safe).
+  void notifyAccountPush({
+    accountId: integration.accountId,
+    event: "message",
+    channel: "website",
+    preview: text,
+    url: "/website",
+    tag: `wacrm-website-${conversationId}`,
   });
 
   // [CUSTOM EDIT] CSAT keyword rating (fail-safe): a lone

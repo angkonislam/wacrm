@@ -7,6 +7,8 @@
 // same discipline as WooCommerce sync.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+// [CUSTOM EDIT] PWA push (Chatwoot-gap #6)
+import { notifyAccountPush } from "@/features/pwa-push/server";
 import {
   isWithinPrivateReplyWindow,
   matchCommentRule,
@@ -108,6 +110,17 @@ async function recordMessage(
   });
   // 23505 = replay of an already-recorded message; treat as done.
   if (error && error.code !== "23505") throw error;
+  // [CUSTOM EDIT] PWA push: new inbound customer message (fail-safe).
+  if (!error && fields.direction === "inbound" && fields.sender_type === "customer") {
+    void notifyAccountPush({
+      accountId,
+      event: "message",
+      channel: "facebook",
+      preview: fields.content_text,
+      url: "/facebook",
+      tag: `wacrm-facebook-${conversationId}`,
+    });
+  }
   return !error;
 }
 

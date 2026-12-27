@@ -46,6 +46,8 @@ import { runAutomationRules } from '@/features/automation-rules/engine'
 import { engineSendText } from '@/lib/automations/meta-send'
 // [CUSTOM EDIT] Reports CSAT keyword rating capture (Chatwoot-gap #4).
 import { maybeCaptureKeywordRating } from '@/features/reports/csat'
+// [CUSTOM EDIT] PWA push (Chatwoot-gap #6): new-message notification
+import { notifyAccountPush } from '@/features/pwa-push/server'
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -805,6 +807,18 @@ async function processMessage(
     )
     return
   }
+
+  // [CUSTOM EDIT] PWA push: notify subscribed teammates (fail-safe,
+  // respects per-user toggles; no-op until VAPID + migration 091).
+  void notifyAccountPush({
+    accountId,
+    event: 'message',
+    channel: 'whatsapp',
+    senderName: contactRecord.name || contactRecord.phone,
+    preview: contentText || `[${message.type}]`,
+    url: '/inbox',
+    tag: `wacrm-wa-${conversation.id}`,
+  })
 
   const isFirstInboundMessage = await claimFirstInboundMessage(
     supabaseAdmin(),
