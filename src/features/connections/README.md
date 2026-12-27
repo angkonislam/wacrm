@@ -26,9 +26,10 @@ Each card shows:
 - a non-secret detail when available (Page/account name, store URL,
   from-address, push device count).
 
-Clicking a card opens the existing Settings setup section
-(`/settings?tab=…`; Notifications → `tab=mobile`). Nothing about the
-setup flows themselves changed. Mobile layout is a 2-column grid
+Clicking a card opens that setup panel **inside Connections**
+(`/connections?setup=…`; Notifications → `setup=mobile`, back link
+to all cards) — see Dedupe below. Nothing about the setup flows
+themselves changed. Mobile layout is a 2-column grid
 (3 columns on large screens).
 
 ## How status is derived
@@ -59,7 +60,7 @@ npx vitest run src/features/connections/logic.test.ts
 
 After merge: sidebar → Connections → 9 cards with brand icons;
 everything not yet connected shows grey "Not connected"; tap any
-card → its Settings setup section opens; check on phone (2 columns).
+card → its setup opens inside Connections; check on phone (2 columns).
 
 
 ## Dedupe (2026-12-27)

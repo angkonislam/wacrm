@@ -11,7 +11,7 @@ with Facebook, at Angkon's instruction (2026-12-26).
 
 ## What it does
 
-- **Settings → Instagram** (owner/admin): connect an Instagram
+- **Connections → Instagram** (owner/admin): connect an Instagram
   **professional (Business/Creator)** account linked to a
   Facebook Page — IG account ID + @username + linked Page ID +
   long-lived **Page** access token paste. Token AES-256-GCM
@@ -48,7 +48,7 @@ with Facebook, at Angkon's instruction (2026-12-26).
 2. developers.facebook.com → same Business app → add
    **Instagram** + **Webhooks** products. Generate the linked
    Page's long-lived token; paste IG account ID + username +
-   Page ID + token in CRM **Settings → Instagram**.
+   Page ID + token in CRM **Connections → Instagram**.
 3. Webhooks → Instagram → paste webhook URL + verify token;
    subscribe **messages**, **comments**, **mentions**.
 4. Hostinger env **`META_APP_SECRET`** (same as Facebook),

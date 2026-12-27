@@ -3456,7 +3456,7 @@
     "dueWarning": "No backup in the last 7 days. Download the full backup now and keep it in a safe place (Google Drive / PC).",
     "pendingNote": "Backup reminder activates after this feature is merged; exports already work.",
     "fullTitle": "Full backup (JSON)",
-    "fullDesc": "Contacts (with opt-in), orders + items, payments, products, tags, templates, broadcasts and automations. Secrets (WhatsApp token, WooCommerce secret, API keys) are never included.",
+    "fullDesc": "Contacts (with opt-in), orders + items, payments, products, tags, templates, broadcasts, automations and chat history (WhatsApp + Facebook/Instagram/TikTok/Website/Email messages; media files themselves are not included, only their links). Secrets (WhatsApp token, WooCommerce secret, API keys) are never included. Import restores contacts/products/orders — chat history is kept for reference.",
     "downloadFull": "Download full backup",
     "csvTitle": "CSV downloads (Excel)",
     "csv_contacts": "Contacts CSV",

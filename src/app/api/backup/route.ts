@@ -1,6 +1,7 @@
 // [CUSTOM — Angkon's fork] Backup / Export API (roadmap #9).
 // Owner/admin only. GET = last-export status for the reminder.
-// POST { kind } = download: "full" JSON backup, or CSV for
+// POST { kind } = download: "full" JSON backup (business data +
+// chat history — see collect()), or CSV for
 // contacts / orders / products / payments. Generation is
 // server-side and account-scoped; secrets are stripped by
 // buildBackup/stripSecrets and secret-bearing tables
@@ -55,17 +56,20 @@ async function fetchByParents(
   table: string,
   column: string,
   ids: string[],
+  // [CUSTOM EDIT] Chat messages paginate in created_at order so
+  // range pages cannot repeat/skip rows between requests.
+  orderByCreatedAt = false,
 ): Promise<Row[]> {
   const db = supabaseAdmin();
   const rows: Row[] = [];
   for (let i = 0; i < ids.length; i += 200) {
     const chunk = ids.slice(i, i + 200);
     for (let from = 0; ; from += PAGE) {
-      const { data, error } = await db
-        .from(table)
-        .select("*")
-        .in(column, chunk)
-        .range(from, from + PAGE - 1);
+      let query = db.from(table).select("*").in(column, chunk);
+      if (orderByCreatedAt) {
+        query = query.order("created_at", { ascending: true });
+      }
+      const { data, error } = await query.range(from, from + PAGE - 1);
       if (error) {
         if (error.code === "42P01" || error.code === "PGRST205") return rows;
         throw error;
@@ -77,21 +81,48 @@ async function fetchByParents(
   return rows;
 }
 
-async function collect(accountId: string) {
-  const [contacts, tags, orders, payments, products, templates, broadcasts, automations] =
-    await Promise.all([
-      fetchAll("contacts", accountId),
-      fetchAll("tags", accountId),
-      fetchAll("orders", accountId),
-      fetchAll("order_payments", accountId),
-      fetchAll("products", accountId),
-      fetchAll("message_templates", accountId),
-      fetchAll("broadcasts", accountId),
-      fetchAll("automations", accountId),
-    ]);
-  const [orderItems, contactTags] = await Promise.all([
+// [CUSTOM EDIT] Chat history is fetched only for the full JSON
+// backup — CSV downloads should not page through every message.
+async function collect(accountId: string, includeChat: boolean) {
+  const [
+    contacts,
+    tags,
+    orders,
+    payments,
+    products,
+    templates,
+    broadcasts,
+    automations,
+    // [CUSTOM EDIT] Chat history (account-scoped tables).
+    conversations,
+    channelConversations,
+    channelMessages,
+  ] = await Promise.all([
+    fetchAll("contacts", accountId),
+    fetchAll("tags", accountId),
+    fetchAll("orders", accountId),
+    fetchAll("order_payments", accountId),
+    fetchAll("products", accountId),
+    fetchAll("message_templates", accountId),
+    fetchAll("broadcasts", accountId),
+    fetchAll("automations", accountId),
+    includeChat ? fetchAll("conversations", accountId) : Promise.resolve([]),
+    includeChat
+      ? fetchAll("channel_conversations", accountId)
+      : Promise.resolve([]),
+    includeChat ? fetchAll("channel_messages", accountId) : Promise.resolve([]),
+  ]);
+  const [orderItems, contactTags, messages] = await Promise.all([
     fetchByParents("order_items", "order_id", orders.map((o) => String(o.id))),
     fetchByParents("contact_tags", "contact_id", contacts.map((c) => String(c.id))),
+    // [CUSTOM EDIT] WhatsApp messages have no account_id column —
+    // scope through this account's conversation ids only.
+    fetchByParents(
+      "messages",
+      "conversation_id",
+      conversations.map((c) => String(c.id)),
+      true,
+    ),
   ]);
   const data: Partial<Record<ExportTable, Row[]>> = {
     contacts,
@@ -104,6 +135,11 @@ async function collect(accountId: string) {
     message_templates: templates,
     broadcasts,
     automations,
+    // [CUSTOM EDIT] Chat history.
+    conversations,
+    messages,
+    channel_conversations: channelConversations,
+    channel_messages: channelMessages,
   };
   return data;
 }
@@ -175,7 +211,7 @@ export async function POST(request: Request) {
       kind?: string;
     };
     const kind = body.kind ?? "full";
-    const data = await collect(ctx.accountId);
+    const data = await collect(ctx.accountId, kind === "full");
 
     if (kind === "full") {
       const file = buildBackup(ctx.accountId, data);

@@ -17,7 +17,11 @@ with a weekly reminder, plus a safe import/restore.
 
 - **Full backup (JSON)** — contacts (opt-in সহ), tags + contact_tags,
   orders + order_items, order_payments, products, message_templates,
-  broadcasts, automations. Filename-এ date থাকে:
+  broadcasts, automations, আর **chat history** (WhatsApp
+  conversations + messages, channel conversations + messages —
+  Facebook/Instagram/TikTok/Website/Email; media file নয়, শুধু
+  link; format v2, v1 file import এখনো চলে, chat import-এ
+  reference-only)। Filename-এ date থাকে:
   `miyardokan-crm-backup-full-YYYY-MM-DD.json`
 - **CSV downloads** — contacts / orders / products / payments,
   Excel-friendly (UTF-8 BOM, তাই Bangla Excel-এ ঠিক খোলে)।

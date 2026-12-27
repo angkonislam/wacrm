@@ -66,7 +66,7 @@ point; every commit after that is Angkon's.
 7. **WooCommerce Sync (2026-12-26, roadmap #2)** — signed
    order.created/order.updated webhooks sync store orders into
    Orders (migration 076, dedupe on external id, secret encrypted
-   - shown once, Settings → WooCommerce). No real store connected
+   - shown once, Connections → WooCommerce). No real store connected
      yet; no WhatsApp send. See
      `src/features/woocommerce-sync/README.md`.
 8. **Courier Tracking (2026-12-26, roadmap #3)** — courier +
@@ -131,7 +131,7 @@ point; every commit after that is Angkon's.
 16. **Facebook channel (2026-12-26, Phase 2 #1)** — Messenger
     inbox + comment-to-DM keyword automation (migration 082,
     channel-agnostic tables for Instagram/Website/TikTok next).
-    Settings → Facebook connects a Page (token encrypted, never
+    Connections → Facebook connects a Page (token encrypted, never
     shown again); webhook signature vs `META_APP_SECRET`
     fail-closed; 24h reply window + 7-day private-reply rules
     enforced. Needs `META_APP_SECRET` env + Cloudflare Access
@@ -143,7 +143,7 @@ point; every commit after that is Angkon's.
     (different keyword per post/Reel), reusing migration 082
     channel tables + migration 083 (contacts.instagram_id —
     IG customers become CRM contacts, phone ''; linked Page ID
-    column). Settings → Instagram connects a professional
+    column). Connections → Instagram connects a professional
     account linked to a Facebook Page (Page token encrypted).
     Webhook `/api/instagram/webhook/*`, same `META_APP_SECRET`.
     Backend connect deferred with Facebook (Angkon, 2026-12-26)
@@ -154,7 +154,7 @@ point; every commit after that is Angkon's.
     does not offer it for our region; customer must DM first,
     48h reply window), reusing migration 082 channel tables +
     migration 084 (contacts.tiktok_id, phone '';
-    external_conversation_id for replies). Settings → TikTok
+    external_conversation_id for replies). Connections → TikTok
     connects a Verified Business account (token encrypted).
     Webhook `/api/tiktok/webhook/*`, signature vs
     `TIKTOK_APP_SECRET` fail-closed. Backend connect deferred
@@ -170,167 +170,143 @@ point; every commit after that is Angkon's.
     conversation page_url). Public widget API
     `/api/website/widget/<siteKey>`: domain allowlist (CORS) +
     rate limit + spam guard; site key is public by design.
-    Settings → Website chat (admin) generates key/snippet.
+    Connections → Website chat (admin) generates key/snippet.
     NOT installed on miyardokan.com yet — go-live needs the
     snippet pasted + Cloudflare Access bypass for
     `/chat-widget.js` and `/api/website/widget/*`. See
     `src/features/website-chat/README.md`.
 
-20. **Canned Responses (2026-12-26, Chatwoot-gap #1)** — saved
+20. **Canned Responses (2026-12-26, PR #19, Chatwoot-gap #1)** — saved
     replies with `/shortcut` in every inbox (WhatsApp/Facebook/
-    Instagram/TikTok/Website), searchable picker, click inserts
+    Instagram/TikTok/Website/Email), searchable picker, click inserts
     editable text (never auto-sends), usage count, Bangla+English
     seed examples in Settings → Quick replies. Extends upstream
     `quick_replies` via migration 086 (shortcut + usage_count) —
-    no duplicate table. First of six Chatwoot-gap features
-    (then labels/assign, automation rules, reports, email,
-    mobile PWA), one by one. See
+    no duplicate table. See
     `src/features/canned-responses/README.md`.
-21-25. *(Pre-allocated in the 2026-12-27 eight-feature batch:
-    labels/team-assign, automation rules, reports, email inbox,
-    PWA/push — each lands with its own PR; numbering kept so
-    parallel branches do not collide.)*
-26. **AI Sales Agent (2026-12-27, feature 6 of 8)** —
-    catalog-grounded sales replies + order-taking + handover
-    for WhatsApp/FB/IG/TikTok/Website, **OFF by default at
-    every level** (account + per-channel toggles off, draft
-    mode default), provider key env-only (`AI_AGENT_API_KEY`,
-    Gemini OpenAI-compatible default endpoint), migration 092
-    (extends upstream `ai_usage_log`, no duplicate). Settings →
-    AI agent (test box sends nothing). See
-    `src/features/ai-sales-agent/README.md`.
-
-21. **Labels + Team Assign (2026-12-27, Chatwoot-gap #2)** — colored
-    conversation labels (Urgent, Payment pending, Complaint, VIP
-    seeds) attachable in every inbox via polymorphic
+21. **Labels + Team Assign (2026-12-27, PR #20, Chatwoot-gap #2)** —
+    colored conversation labels (Urgent, Payment pending, Complaint,
+    VIP seeds) attachable in every inbox via polymorphic
     `conversation_labels` (channel + conversation id, migration
     087); Settings → Labels CRUD; assign/unassign team member
     (WhatsApp reuses upstream `assigned_agent_id`, channels get the
     same column); filters mine/unassigned/by label/by assignee in
     WhatsApp + channel lists. Viewer read-only, agent+ edit. See
     `src/features/labels-team-assign/README.md`.
-
-22. **Automation Rules (2026-12-27, Chatwoot-gap #3)** —
-    business-hours away reply (per-account timezone + weekly
-    hours incl. overnight, editable message, toggle, 12h
-    default cooldown) + keyword rules (keywords, exact/contains,
-    scope all/one channel, reply, cooldown) across WhatsApp /
-    Facebook / Instagram / TikTok / Website, migration 088
-    (087 pre-allocated to Labels PR #20; registry row 24).
-    Settings → Automation rules (owner/admin edit, viewer
-    read-only, simulate box sends nothing). Keyword beats away;
-    echo/STOP/opt-out/reply-window gates first; cooldown claimed
-    atomically; engine never throws (webhook ack safe). New
-    tables, not comment_automation_rules (see README). No
-    channel connected yet. See
-    `src/features/automation-rules/README.md`.
-21. **Labels + Team Assign (Chatwoot-gap #2, PR #20 — parallel,
-    not yet merged when this was written)** — registry row 23,
-    migration 087. See that PR.
-22. **Automation Rules (Chatwoot-gap #3, PR #21 — parallel,
-    not yet merged when this was written)** — registry row 24,
-    migration 088. See that PR.
-23. **Reports + CSAT (2026-12-27, Chatwoot-gap #4)** — Reports
+22. **Automation Rules (2026-12-27, PR #22, Chatwoot-gap #3)** —
+    business-hours away reply (per-account timezone, default
+    `Asia/Kuala_Lumpur`, + weekly hours incl. overnight, editable
+    message, toggle, 12h default cooldown) + keyword rules
+    (keywords, exact/contains, scope all/one channel, reply,
+    cooldown) across WhatsApp / Facebook / Instagram / TikTok /
+    Website, migration 088. Settings → Automation rules
+    (owner/admin edit, viewer read-only, simulate box sends
+    nothing). Keyword beats away; echo/STOP/opt-out/reply-window
+    gates first; cooldown claimed atomically; engine never throws
+    (webhook ack safe). No channel connected yet, so sends are
+    unproven live. See `src/features/automation-rules/README.md`.
+23. **Reports + CSAT (2026-12-27, PR #23, Chatwoot-gap #4)** — Reports
     page (today/7d/30d/custom): per-staff replies + first-response
     median/avg, channel volume/resolutions, orders/sales per
-    currency (MYR/BDT separate), broadcast performance — all
-    computed from existing tables, no report tables. CSAT 1-5:
-    manual "Ask rating" in every inbox (one-time public
-    `/rate/<token>` link, 7-day expiry, token stored hashed) or
-    lone "1".."5" keyword reply; auto-send on WhatsApp close is
-    an admin toggle OFF by default. Migration 089 (csat tables +
-    channel_messages.sender_id + closed_at stamps; 087/088
-    pre-allocated to PRs #20/#21). Cloudflare Access bypass
-    needed for `/rate/*` + `/api/reports/csat/rate/*`. Parallel-PR
-    merge conflicts possible (docs/messages/channel pages+syncs/
-    webhook) — keep both marked blocks. See
+    currency (MYR/BDT separate), broadcast performance — computed
+    from existing tables. CSAT 1-5: manual "Ask rating" in every
+    inbox (one-time public `/rate/<token>` link, 7-day expiry,
+    token stored hashed) or lone "1".."5" keyword reply; auto-send
+    on WhatsApp close is an admin toggle OFF by default. Migration
+    089. Rating links need Cloudflare Access bypasses for `/rate/*`
+    + `/api/reports/csat/rate/*` (not added yet). See
     `src/features/reports/README.md`.
-
-24. **Email inbox (2026-12-27, Chatwoot-gap #5 — parallel PR,
-    not yet merged when this was written; items 21–23 are the
-    parallel Labels/Automation/Reports PRs)** — customer email
-    threads (channel='email' on 082 tables + migration 090:
-    email_settings mailbox, subject/customer_email/Message-ID
-    columns, contacts lower(email) index; 087/088/089
-    pre-allocated to PRs #20/#21 + Reports). Settings → Email
-    (admin): Resend inbound webhook (signing secret + Full-
-    access API key, encrypted, never shown/exported) +
-    IMAP/SMTP config. Inbound live-ready via Resend webhook
-    (Svix signature fail-closed, body fetched via Receiving
-    API, Message-ID threading, contact upsert by email);
-    reply via built-in minimal SMTP client or Resend API,
-    blocked until configured+enabled. IMAP fetch/"Sync now"
-    is an honest stub (no IMAP library in deps). Needs
-    Cloudflare Access bypass `/api/email/webhook/*`. No real
-    mailbox connected, no real email sent. See
-    `src/features/email-inbox/README.md`.
-25. **PWA + push notifications (2026-12-27, Chatwoot-gap #6 —
-    parallel PR, not yet merged when this was written; items
-    21–24 are the parallel Labels/Automation/Reports/Email
-    PRs)** — installable PWA (manifest standalone, start
-    `/dashboard`, SVG logo icons; PNG 192/512 still to add) +
+24. **Email inbox (2026-12-27, PR #24, Chatwoot-gap #5)** — customer
+    email threads (channel='email' on 082 tables + migration 090).
+    Connections → Email (admin): Resend inbound webhook (signing
+    secret + Full-access API key, encrypted, never shown/exported).
+    Inbound live-ready via Resend webhook (Svix signature
+    fail-closed, body fetched via Receiving API, Message-ID
+    threading, contact upsert by email); reply via built-in minimal
+    SMTP client or Resend API, blocked until configured+enabled.
+    IMAP fetch/"Sync now" is an honest stub being removed in the
+    cleanup branch — do not build on it. Needs Cloudflare Access
+    bypass `/api/email/webhook/*`. No real mailbox connected, no
+    real email sent. See `src/features/email-inbox/README.md`.
+25. **PWA + push notifications (2026-12-27, PR #25, Chatwoot-gap #6)** —
+    installable PWA (manifest standalone, start `/dashboard`) +
     service worker caching shell/static ONLY (never API/auth/
     customer data) + offline page + install banner/iOS steps in
-    Settings → Mobile app. Web push hand-rolled with
-    node:crypto (VAPID + aes128gcm; `web-push` pkg not in deps,
-    none added), migration 091 (087–090 pre-allocated parallel)
-    push_subscriptions + per-user prefs/toggles, own-rows RLS.
-    Triggers fail-safe: WhatsApp/FB/IG/TikTok/Website inbound,
-    Woo + manual orders, assignment. OFF until Angkon sets
-    `NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` /
-    `VAPID_SUBJECT` in Hostinger (key-gen steps in README);
-    missing env/pre-091 shows setup-needed, never crashes.
-    Cloudflare Access: install/subscribe need an Access
-    session, push delivery itself goes via the vendor push
-    service, tapping may hit Access login if expired — no
-    public bypass for `/api/push/*`. See
+    Connections → Notifications. Web push hand-rolled with
+    node:crypto (VAPID + aes128gcm; no `web-push` pkg), migration
+    091 push_subscriptions + per-user prefs/toggles, own-rows RLS.
+    OFF until Angkon sets `NEXT_PUBLIC_VAPID_PUBLIC_KEY` /
+    `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` in Hostinger (key-gen
+    steps in README); missing env shows setup-needed, never
+    crashes. No public bypass for `/api/push/*`. See
     `src/features/pwa-push/README.md`.
-
-27. **Call Centre Lite (2026-12-27)** — click-to-call
+26. **AI Sales Agent (2026-12-27, PR #26)** — catalog-grounded sales
+    replies + order-taking + handover for WhatsApp/FB/IG/TikTok/
+    Website, **OFF by default at every level** (account +
+    per-channel toggles off, draft mode default), provider key
+    env-only (`AI_AGENT_API_KEY`, Gemini OpenAI-compatible default
+    endpoint), migration 092 (extends upstream `ai_usage_log`, no
+    duplicate). Connections → AI Agent (test box sends nothing).
+    Key not activated yet. See
+    `src/features/ai-sales-agent/README.md`.
+27. **Call Centre Lite (2026-12-27, PR #27)** — click-to-call
     (tel:/wa.me/copy number) on contact, order detail, and inbox
-    panel; quick-log outcomes (confirmed/no-answer/busy/
-    wrong-number/callback-later/cancelled-by-customer/other) into
-    `call_logs` (migration 093, pre-allocated after 087–092
-    sibling features); callback queue on the Calls page +
-    dashboard widget; per-agent counts + confirmation rate
-    today/7d; order "Call to confirm" moves pending → confirmed
-    only on the staff member's ticked dialog checkbox + Save,
-    never automatic. Recording URL is paste-only. **NO PBX/
-    provider connect** (Twilio/Exotel/local SIP documented as
-    future in the feature README; no provider code/credentials).
-    See `src/features/call-centre/README.md`.
-
-    Items 21-27 are pre-allocated to parallel PRs (labels/assign,
-    automation rules, reports, email, PWA, AI agent, call centre);
-    merge in migration order 087-094.
-
-28. **Ad Attribution (2026-12-27)** — first-party campaign capture
-    (UTM + fbclid/gclid/ttclid + landing/referrer): website widget
-    first-touch in localStorage on the shop site only, WooCommerce
-    order meta (core Order Attribution + `_utm_*` plugin keys,
-    defensive), manual order/contact campaign field (empty order
-    campaign inherits contact first touch), FB/IG comment-to-DM
-    rule campaign tag. `attribution` JSONB on contacts (first
-    touch, never overwritten) + orders (order-time snapshot) +
+    panel; quick-log outcomes into `call_logs` (migration 093);
+    callback queue on the Calls page + dashboard widget; per-agent
+    counts + confirmation rate today/7d; order "Call to confirm"
+    moves pending → confirmed only on the staff member's ticked
+    dialog checkbox + Save, never automatic. Recording URL is
+    paste-only. **NO PBX/provider connect.** See
+    `src/features/call-centre/README.md`.
+28. **Ad Attribution (2026-12-27, PR #28)** — first-party campaign
+    capture (UTM + fbclid/gclid/ttclid + landing/referrer): website
+    widget first-touch, WooCommerce order meta, manual
+    order/contact campaign field, FB/IG comment-to-DM rule campaign
+    tag. `attribution` JSONB on contacts/orders/
     channel_conversations; `ad_spend` manual spend (admin-only
-    RLS). Standalone `/attribution` report (Reports page is a
-    parallel unmerged PR — merge-order note in README): by
-    campaign/source/medium, delivered revenue per currency
+    RLS). `/attribution` report: delivered revenue per currency
     (MYR/BDT separate), confirmation/return rates,
-    cost-per-delivered + ROAS when spend entered, date range,
-    CSV. No cross-site tracking. Migration 094 (087-093
-    pre-allocated to parallel PRs). See
+    cost-per-delivered + ROAS when spend entered, CSV. No
+    cross-site tracking. Migration 094. See
     `src/features/ad-attribution/README.md`.
-29. **Connections hub (2026-12-27)** — `/connections` page (sidebar
-    above Settings, name is just "Connections" per Angkon): all 9
+29. **Audit fixes (2026-12-27, PR #29)** — settings i18n keys, header
+    titles, toggle/empty-state/mobile fixes across channel setup
+    panels. No migration.
+30. **Connections hub (2026-12-27, PR #30)** — `/connections` page
+    (sidebar above Settings, name is just "Connections"): all 9
     connections as cards with real brand-colour icons (WhatsApp,
-    Facebook, Instagram, TikTok, Website globe, Email, WooCommerce,
-    AI Agent Bot, Notifications bell — FB/IG separate cards),
-    Connected/Turned off/Not connected status + last activity from
-    existing tables via viewer+ `GET /api/connections` (secrets
-    never returned, has* booleans only), click opens the existing
-    Settings setup section. No migration. Mobile 2-column grid.
+    Facebook, Instagram, TikTok, Website, Email, WooCommerce,
+    AI Agent, Notifications), Connected/Turned off/Not connected
+    status + last activity via viewer+ `GET /api/connections`
+    (secrets never returned, has* booleans only). No migration.
     See `src/features/connections/README.md`.
+31. **Connections dedupe (2026-12-27, PR #31)** — connection setup
+    lives ONLY inside Connections (`/connections?setup=…`, back
+    link to all cards); the Settings rail no longer lists
+    WhatsApp/Facebook/Instagram/TikTok/Website/Email/WooCommerce/
+    AI Agent/Mobile; old `/settings?tab=<connection>` links
+    redirect to Connections. Non-connection settings (profile,
+    templates, quick replies, labels, automation rules, backup,
+    members, API keys, …) stay in Settings. **When writing docs or
+    UI text, say "Connections → X" for connection setup, never
+    "Settings → X".**
+32. **Cleanup (2026-12-27)** — docs updated through PR #31 with ONE
+    backend-connect checklist (in CUSTOM-FEATURES.md); sidebar hides
+    upstream Pipelines/Automations/Flows/AI Agents nav (routes kept);
+    IMAP password stub removed; rate limits on AI draft/test + push;
+    full backup includes chat history; migration 095 revokes
+    `channel_integrations.verify_token` column SELECT from
+    anon/authenticated.
+
+**Current state (through PR #31):** all code above is merged and
+live, but **no backend is connected yet** — WhatsApp number,
+Facebook Page, Instagram, TikTok, website snippet, WooCommerce
+store, email (Resend), AI key, and PWA VAPID keys are all still
+deferred, and the Cloudflare Access bypasses for the new channel
+webhooks are not added yet. The single ordered connect checklist
+is in CUSTOM-FEATURES.md → "Backend connect checklist (the ONE
+place)". Bangla UI is merged but NOT switched on (site runs
+English; `NEXT_PUBLIC_APP_LOCALE=bn` + redeploy turns it on).
 
 ## Architecture in brief
 
@@ -415,7 +391,7 @@ If conflicts appear:
 - After syncing, check the GitHub Actions tab: new upstream migrations
   apply automatically. Then open the live site and confirm it loads,
   and spot-check the custom features (manual-select picker, MYR/BDT
-  in Settings → Default currency).
+  in Settings → Deals & currency).
 - Full checklist: CUSTOM-FEATURES.md → "Upstream-sync checklist".
 
 ## Environment variables (names only — values live in Hostinger/GitHub)
@@ -448,7 +424,7 @@ GitHub Actions secrets (used by the migrations workflow):
 Note: the Supabase access token used by GitHub Actions expires
 periodically and must be renewed in Supabase → Account → Access
 Tokens, then updated in GitHub repo Settings → Secrets, or automatic
-migrations stop. (Current token renewal due: March 2027.)
+migrations stop. (Current token `wacrm-github-actions` expires **25 March 2027** — renew before then.)
 
 Other optional env vars exist in upstream code (AI provider, cron,
 invite hosts, etc.) — search `process.env.` in `src/` for the list.
@@ -462,10 +438,16 @@ invite hosts, etc.) — search `process.env.` in `src/` for the list.
   step fails on `main` too. Lint, typecheck, build, and targeted
   tests for custom code pass. Judge your change by: lint + typecheck
   - targeted tests + build, and no NEW test failures vs the baseline.
-- **WhatsApp/Meta is not connected yet.** No real number, no approved
-  message templates. Broadcast sending therefore cannot be fully
-  tested end-to-end; the wizard stops at the template step. Test
-  audience selection with dummy contacts instead.
+- **No backend is connected yet** (through PR #31): no WhatsApp
+  number/templates, no Facebook Page / Instagram / TikTok account,
+  website snippet not installed, no WooCommerce store, no email
+  mailbox, AI key not activated, VAPID keys not set, and the new
+  channel webhook Cloudflare Access bypasses are not added.
+  Broadcast sending therefore cannot be tested end-to-end; test
+  with dummy contacts. Connect steps, easiest first:
+  CUSTOM-FEATURES.md → "Backend connect checklist (the ONE place)".
+- **Bangla UI merged but not switched on** — live site is English
+  until `NEXT_PUBLIC_APP_LOCALE=bn` is set in Hostinger + redeploy.
 - **One WhatsApp number per account.** More numbers need separate
   accounts/deployments.
 - **Supabase free plan has no automatic backups.** Before real client

@@ -1,17 +1,18 @@
 // [CUSTOM — Angkon's fork] Chatwoot-gap #5: Email settings panel.
 // Owner/admin only: Resend inbound webhook (live-ready path) +
-// IMAP/SMTP mailbox config. Secrets are write-only here — the
-// API returns has-secret booleans + a fixed mask, never the
-// value; a blank secret field keeps the saved secret. IMAP
-// "Sync now" is an honest stub (button explains, connects to
-// nothing). Nothing connects or sends from this panel.
+// SMTP reply config. Secrets are write-only here — the API
+// returns has-secret booleans + a fixed mask, never the value;
+// a blank secret field keeps the saved secret. Nothing connects
+// or sends from this panel. (IMAP config + "Sync now" stub were
+// removed 2026-12-27: IMAP sync was never implemented, so storing
+// an IMAP password served nothing. Inbound is Resend-only.)
 
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Copy, Loader2, Mail, RefreshCw } from 'lucide-react';
+import { Copy, Loader2, Mail } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,14 +33,6 @@ interface EmailSettings {
   enabled: boolean;
   fromAddress: string;
   fromName: string;
-  imap: {
-    host: string;
-    port: number;
-    user: string;
-    secure: boolean;
-    hasPassword: boolean;
-    passwordMask: string | null;
-  };
   smtp: {
     host: string;
     port: number;
@@ -62,7 +55,6 @@ interface EmailSettings {
   };
   lastEventAt: string | null;
   lastEventType: string | null;
-  lastSyncAt: string | null;
   lastError: string | null;
 }
 
@@ -76,11 +68,6 @@ export function EmailSettingsPanel() {
   const [form, setForm] = useState({
     fromAddress: '',
     fromName: '',
-    imapHost: '',
-    imapPort: '993',
-    imapUser: '',
-    imapSecure: true,
-    imapPassword: '',
     smtpHost: '',
     smtpPort: '465',
     smtpUser: '',
@@ -96,11 +83,6 @@ export function EmailSettingsPanel() {
       ...prev,
       fromAddress: data.fromAddress,
       fromName: data.fromName,
-      imapHost: data.imap.host,
-      imapPort: String(data.imap.port),
-      imapUser: data.imap.user,
-      imapSecure: data.imap.secure,
-      imapPassword: '',
       smtpHost: data.smtp.host,
       smtpPort: String(data.smtp.port),
       smtpUser: data.smtp.user,
@@ -148,17 +130,6 @@ export function EmailSettingsPanel() {
       toast.error(t('saveFailed'));
     } finally {
       setBusy(false);
-    }
-  };
-
-  const syncNow = async () => {
-    // Honest stub: the endpoint connects to nothing and says so.
-    try {
-      const res = await fetch('/api/email/sync', { method: 'POST' });
-      if (res.status === 501) toast.error(t('imapSyncStub'));
-      else if (!res.ok) toast.error(t('saveFailed'));
-    } catch {
-      toast.error(t('saveFailed'));
     }
   };
 
@@ -364,66 +335,6 @@ export function EmailSettingsPanel() {
             settings?.smtp.passwordMask ?? null,
             'clearSmtpPassword'
           )}
-        </div>
-
-        <div className="space-y-3 border-t pt-4">
-          <p className="font-medium">{t('imapTitle')}</p>
-          <p className="text-muted-foreground text-xs">{t('imapHelp')}</p>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="email-imap-host">{t('host')}</Label>
-              <Input
-                id="email-imap-host"
-                value={form.imapHost}
-                onChange={(e) => setForm({ ...form, imapHost: e.target.value })}
-                placeholder="imap.example.com"
-                className="font-mono"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="email-imap-port">{t('port')}</Label>
-              <Input
-                id="email-imap-port"
-                inputMode="numeric"
-                value={form.imapPort}
-                onChange={(e) => setForm({ ...form, imapPort: e.target.value })}
-                className="font-mono"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="email-imap-user">{t('username')}</Label>
-              <Input
-                id="email-imap-user"
-                value={form.imapUser}
-                onChange={(e) => setForm({ ...form, imapUser: e.target.value })}
-                className="font-mono"
-              />
-            </div>
-          </div>
-          <label className="flex items-center gap-2 text-sm">
-            <Switch
-              checked={form.imapSecure}
-              onCheckedChange={(v) => setForm({ ...form, imapSecure: v })}
-            />
-            {t('imapSecure')}
-          </label>
-          {secretField(
-            'email-imap-password',
-            t('password'),
-            form.imapPassword,
-            (v) => setForm({ ...form, imapPassword: v }),
-            settings?.imap.hasPassword ?? false,
-            settings?.imap.passwordMask ?? null,
-            'clearImapPassword'
-          )}
-          <Button
-            variant="outline"
-            disabled
-            title={t('syncNow')}
-            onClick={() => void syncNow()}
-          >
-            <RefreshCw className="h-4 w-4" /> {t('syncNow')}
-          </Button>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 border-t pt-4">

@@ -11,7 +11,7 @@ so the next three channels reuse this shape.
 
 ## What it does
 
-- **Settings → Facebook** (owner/admin): connect a Page by
+- **Connections → Facebook** (owner/admin): connect a Page by
   pasting Page ID + long-lived Page access token. Token is
   AES-256-GCM encrypted at rest, never shown again. Webhook URL
   + verify token are shown for the Meta app setup.
@@ -38,9 +38,9 @@ so the next three channels reuse this shape.
    add **Messenger** + **Webhooks** products.
 2. Messenger → Settings → generate a **long-lived Page access
    token** for the Page. Paste Page ID + token in
-   CRM **Settings → Facebook** → Connect.
+   CRM **Connections → Facebook** → Connect.
 3. Webhooks → Page → paste the **webhook URL + verify token**
-   from Settings → Facebook; subscribe to **messages** and
+   from Connections → Facebook; subscribe to **messages** and
    **feed** fields.
 4. Hostinger env vars: set **`META_APP_SECRET`** (Meta app →
    Settings → Basic → App secret), redeploy.
@@ -69,7 +69,7 @@ so the next three channels reuse this shape.
   days**. No cold DMs to people who never interacted.
 - Page token expiry: long-lived Page tokens generally don't
   expire, but password/permission changes can invalidate them —
-  reconnect in Settings if sends start failing.
+  reconnect in Connections if sends start failing.
 
 ## Files
 
@@ -103,4 +103,4 @@ Unit: `npx vitest run src/features/facebook-channel/logic.test.ts`
 (signature, parse fixtures, keyword/post matching, windows).
 After merge + connect: test DM in → appears → reply within 24h;
 comment keyword → DM received + public reply; wrong keyword →
-nothing; Settings shows last event.
+nothing; Connections → Facebook shows last event.

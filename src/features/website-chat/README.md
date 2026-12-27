@@ -14,7 +14,7 @@ approves later (steps below).
 
 - `public/chat-widget.js` — vanilla JS widget, one-line install:
   `<script src="https://crm.miyardokan.com/chat-widget.js" data-site-key="wsk_..." async></script>`
-  Brandable color/title/greeting come from Settings; visitor id
+  Brandable color/title/greeting come from Connections → Website chat; visitor id
   in localStorage; polls every 4s while open; sends the page/
   product URL as context.
 - `POST/GET /api/website/widget/<siteKey>` — PUBLIC API (no
@@ -37,14 +37,14 @@ approves later (steps below).
   `requireContact` is on.
 - CRM: sidebar **Website** inbox (conversations, page URL
   context, reply — no window limit, visitor reads on next
-  poll) + FAQ rule CRUD; Settings → **Website chat** (admin):
+  poll) + FAQ rule CRUD; Connections → **Website chat** (admin):
   title/greeting/color, allowed domains, capture toggle, site
   key + snippet, regenerate key (old snippet dies instantly),
   enable/disable, last event.
 
 ## Go-live steps (later, Angkon's call)
 
-1. Settings → Website chat: save settings (generates site key
+1. Connections → Website chat: save settings (generates site key
    + snippet), set Allowed domains to the shop domain.
 2. **Cloudflare Access bypass** for `/chat-widget.js` and
    `/api/website/widget/*` (like the webhook bypasses) —

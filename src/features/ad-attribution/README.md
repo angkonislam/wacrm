@@ -4,16 +4,12 @@ Which campaign/source/medium brought each order, and whether the
 ad spend paid back: orders, confirmed, delivered,
 cancelled/returned, **delivered revenue**, confirmation rate,
 return rate, and — when an admin enters ad spend —
-cost-per-delivered + ROAS. Registry row 30, migration **094**
-(pre-allocated: 087 labels PR #20, 088 automation PR #21, 089
-reports, 090 email, 091 pwa, 092 ai agent, 093 call centre).
+cost-per-delivered + ROAS. Registry row 30, migration **094**, PR #28 (merged/live).
 AGENTS.md item 28.
 
-> **Merge-order note:** the Reports page (089) is a parallel
-> unmerged PR, so this ships as a standalone **/attribution** page
-> for now. After Reports merges, this can become a Reports section
-> (the aggregation in `logic.ts` is UI-free). Merge migrations in
-> number order.
+> Ships as a standalone **/attribution** page (Reports, PR #23, is
+> also merged/live). It can become a Reports section later — the
+> aggregation in `logic.ts` is UI-free.
 
 ## How capture works (first-party only)
 

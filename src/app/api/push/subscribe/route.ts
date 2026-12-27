@@ -10,6 +10,12 @@
 
 import { NextResponse } from "next/server";
 import { getCurrentAccount, toErrorResponse } from "@/lib/auth/account";
+// [CUSTOM EDIT] Rate limits (see src/lib/rate-limit.ts).
+import {
+  checkRateLimit,
+  rateLimitResponse,
+  RATE_LIMITS,
+} from "@/lib/rate-limit";
 import { supabaseAdmin } from "@/lib/automations/admin-client";
 import {
   DEFAULT_PUSH_PREFS,
@@ -17,6 +23,13 @@ import {
   validateSubscription,
 } from "@/features/pwa-push/logic";
 import { vapidConfigFromEnv } from "@/features/pwa-push/webpush";
+
+
+// [CUSTOM EDIT] Shared per-user bucket for subscription mutations.
+function subscribeLimit(userId: string) {
+  const limit = checkRateLimit(`push-subscribe:${userId}`, RATE_LIMITS.pushSubscribe);
+  return limit.success ? null : rateLimitResponse(limit);
+}
 
 export async function GET() {
   try {
@@ -52,6 +65,8 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const ctx = await getCurrentAccount();
+    const limited = subscribeLimit(ctx.userId);
+    if (limited) return limited;
     const body = await request.json().catch(() => null);
     const sub = validateSubscription(body?.subscription ?? body);
     if (!sub) {
@@ -85,6 +100,8 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   try {
     const ctx = await getCurrentAccount();
+    const limited = subscribeLimit(ctx.userId);
+    if (limited) return limited;
     const body = await request.json().catch(() => null);
     const endpoint = typeof body?.endpoint === "string" ? body.endpoint : null;
     if (!endpoint) {
@@ -106,6 +123,8 @@ export async function DELETE(request: Request) {
 export async function PUT(request: Request) {
   try {
     const ctx = await getCurrentAccount();
+    const limited = subscribeLimit(ctx.userId);
+    if (limited) return limited;
     const body = await request.json().catch(() => null);
     const patch = validatePrefsPatch(body);
     if (!patch) {

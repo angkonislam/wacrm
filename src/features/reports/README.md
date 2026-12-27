@@ -6,9 +6,8 @@ Sidebar → **Reports**: how the team and the shop are doing, plus
 customer star ratings. Prepared on Angkon's 2026-12-27 instruction
 (build all remaining features, PRs only — merge on his approval).
 
-**Migration numbers were pre-allocated across parallel PRs:**
-087 = Labels + Team Assign (PR #20), 088 = Automation Rules
-(PR #21), **089 = this feature**. Registry rows follow the same
+Migration **089** (PR #23, merged/live; 087 = Labels PR #20,
+088 = Automation Rules PR #22). Registry rows follow the same
 order: 23 = Labels, 24 = Automation, **25 = Reports + CSAT**
 (AGENTS.md summary item 23). If the PRs merge in a different
 order, expect small conflicts in `AGENTS.md`, `CUSTOM-FEATURES.md`,

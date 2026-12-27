@@ -1,9 +1,13 @@
 // [CUSTOM — Angkon's fork] Chatwoot-gap #5: Email settings API.
-// Owner/admin only. Mailbox passwords + Resend secrets are
-// stored encrypted (migration 090, ENCRYPTION_KEY helper) and
-// never returned — has* booleans + fixed masks are all the UI
-// learns. Blank secret field on save = keep the saved secret;
-// explicit clear* flags remove one.
+// Owner/admin only. SMTP password + Resend secrets are stored
+// encrypted (migration 090, ENCRYPTION_KEY helper) and never
+// returned — has* booleans + fixed masks are all the UI learns.
+// Blank secret field on save = keep the saved secret; explicit
+// clear* flags remove one. IMAP config/password storage was
+// removed 2026-12-27 (sync never implemented; inbound is the
+// Resend webhook) — any imapPassword sent by an old client is
+// ignored, and every save wipes a previously stored IMAP
+// password. Migration 090's imap_* columns stay, unused.
 
 import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
@@ -24,11 +28,9 @@ export const maxDuration = 30;
 interface SaveBody extends MailboxConfigInput {
   action?: string;
   enabled?: boolean;
-  imapPassword?: string;
   smtpPassword?: string;
   resendSigningSecret?: string;
   resendApiKey?: string;
-  clearImapPassword?: boolean;
   clearSmtpPassword?: boolean;
   clearResendSigningSecret?: boolean;
   clearResendApiKey?: boolean;
@@ -86,17 +88,14 @@ export async function POST(request: Request) {
       // the admin notices a typo instead of a broken mailbox.
       const invalid =
         (body.fromAddress?.trim() && !cfg.fromAddress) ||
-        (body.imapHost?.trim() && !cfg.imapHost) ||
         (body.smtpHost?.trim() && !cfg.smtpHost);
       if (invalid) {
         return NextResponse.json({ error: 'invalid_fields' }, { status: 400 });
       }
       patch.from_address = cfg.fromAddress;
       patch.from_name = cfg.fromName;
-      patch.imap_host = cfg.imapHost;
-      patch.imap_port = cfg.imapPort;
-      patch.imap_user = cfg.imapUser;
-      patch.imap_secure = cfg.imapSecure;
+      // Wipe any IMAP password saved before the stub was removed.
+      patch.imap_password_encrypted = null;
       patch.smtp_host = cfg.smtpHost;
       patch.smtp_port = cfg.smtpPort;
       patch.smtp_user = cfg.smtpUser;
@@ -111,11 +110,6 @@ export async function POST(request: Request) {
         else if (value?.trim()) patch[column] = encrypt(value.trim());
         // blank = keep existing secret untouched
       };
-      secret(
-        body.imapPassword,
-        body.clearImapPassword,
-        'imap_password_encrypted'
-      );
       secret(
         body.smtpPassword,
         body.clearSmtpPassword,
@@ -133,7 +127,6 @@ export async function POST(request: Request) {
       );
     } else if (body.action === 'clear-secret') {
       const columns: Record<string, string> = {
-        clearImapPassword: 'imap_password_encrypted',
         clearSmtpPassword: 'smtp_password_encrypted',
         clearResendSigningSecret: 'resend_signing_secret_encrypted',
         clearResendApiKey: 'resend_api_key_encrypted',

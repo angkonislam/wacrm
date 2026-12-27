@@ -4,9 +4,7 @@ Click-to-call + call logging + callback queue for order
 confirmation. **No PBX / no telephony provider is connected** —
 staff dial from their own phone and log the outcome in the CRM.
 Registry: `CUSTOM-FEATURES.md` row 29. Migration:
-`supabase/migrations/093_call_logs.sql` (093 was pre-allocated
-while sibling features 087–092 were built in parallel; apply
-migrations in numeric order — this one has no dependency on them).
+`supabase/migrations/093_call_logs.sql` (PR #27, merged/live).
 
 ## How staff use it (example)
 
