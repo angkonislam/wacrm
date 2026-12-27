@@ -418,7 +418,8 @@ export function EmailSettingsPanel() {
           )}
           <Button
             variant="outline"
-            disabled={busy}
+            disabled
+            title={t('syncNow')}
             onClick={() => void syncNow()}
           >
             <RefreshCw className="h-4 w-4" /> {t('syncNow')}
@@ -451,7 +452,7 @@ export function EmailSettingsPanel() {
             {t('disconnect')}
           </Button>
           <span className="text-muted-foreground text-xs">
-            {t('lastEvent')}:{' '}
+            {`${t('lastEvent')}: `}
             {settings?.lastEventAt
               ? `${settings.lastEventType ?? ''} · ${new Date(settings.lastEventAt).toLocaleString(locale)}`
               : t('never')}

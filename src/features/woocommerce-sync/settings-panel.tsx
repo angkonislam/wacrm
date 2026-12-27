@@ -177,7 +177,7 @@ export function WooCommerceSettingsPanel() {
               </p>
             </div>
             <Switch
-              checked={Boolean(settings?.enabled)}
+              checked={Boolean(settings?.hasSecret && settings?.enabled)}
               disabled={busy || !settings?.hasSecret}
               onCheckedChange={(v) => void act({ action: "set-enabled", enabled: v })}
             />
