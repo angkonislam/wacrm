@@ -233,6 +233,25 @@ point; every commit after that is Angkon's.
     webhook) — keep both marked blocks. See
     `src/features/reports/README.md`.
 
+24. **Email inbox (2026-12-27, Chatwoot-gap #5 — parallel PR,
+    not yet merged when this was written; items 21–23 are the
+    parallel Labels/Automation/Reports PRs)** — customer email
+    threads (channel='email' on 082 tables + migration 090:
+    email_settings mailbox, subject/customer_email/Message-ID
+    columns, contacts lower(email) index; 087/088/089
+    pre-allocated to PRs #20/#21 + Reports). Settings → Email
+    (admin): Resend inbound webhook (signing secret + Full-
+    access API key, encrypted, never shown/exported) +
+    IMAP/SMTP config. Inbound live-ready via Resend webhook
+    (Svix signature fail-closed, body fetched via Receiving
+    API, Message-ID threading, contact upsert by email);
+    reply via built-in minimal SMTP client or Resend API,
+    blocked until configured+enabled. IMAP fetch/"Sync now"
+    is an honest stub (no IMAP library in deps). Needs
+    Cloudflare Access bypass `/api/email/webhook/*`. No real
+    mailbox connected, no real email sent. See
+    `src/features/email-inbox/README.md`.
+
 ## Architecture in brief
 
 - **App:** Next.js (App Router) + React + TypeScript, Tailwind,

@@ -35,6 +35,8 @@ import { WebsiteSettingsPanel } from '@/features/website-chat/settings-panel';
 import { LabelsSettingsPanel } from '@/features/labels-team-assign/settings-panel';
 // [CUSTOM EDIT] Automation Rules (Chatwoot-gap #3)
 import { AutomationRulesSettingsPanel } from '@/features/automation-rules/settings-panel';
+// [CUSTOM EDIT] Email inbox (Chatwoot-gap #5)
+import { EmailSettingsPanel } from '@/features/email-inbox/settings-panel';
 import {
   resolveSection,
   type SettingsSection,
@@ -115,6 +117,8 @@ function SettingsPageInner() {
     labels: <LabelsSettingsPanel />,
     // [CUSTOM EDIT] Automation Rules (Chatwoot-gap #3)
     'automation-rules': <AutomationRulesSettingsPanel />,
+    // [CUSTOM EDIT] Email inbox (Chatwoot-gap #5)
+    email: <EmailSettingsPanel />,
   };
 
   return (
