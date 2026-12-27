@@ -286,6 +286,20 @@ point; every commit after that is Angkon's.
     public bypass for `/api/push/*`. See
     `src/features/pwa-push/README.md`.
 
+27. **Call Centre Lite (2026-12-27)** — click-to-call
+    (tel:/wa.me/copy number) on contact, order detail, and inbox
+    panel; quick-log outcomes (confirmed/no-answer/busy/
+    wrong-number/callback-later/cancelled-by-customer/other) into
+    `call_logs` (migration 093, pre-allocated after 087–092
+    sibling features); callback queue on the Calls page +
+    dashboard widget; per-agent counts + confirmation rate
+    today/7d; order "Call to confirm" moves pending → confirmed
+    only on the staff member's ticked dialog checkbox + Save,
+    never automatic. Recording URL is paste-only. **NO PBX/
+    provider connect** (Twilio/Exotel/local SIP documented as
+    future in the feature README; no provider code/credentials).
+    See `src/features/call-centre/README.md`.
+
 ## Architecture in brief
 
 - **App:** Next.js (App Router) + React + TypeScript, Tailwind,

@@ -38,6 +38,8 @@ import { contactHandle } from "@/lib/whatsapp/wa-identity";
 import { addContactTag, deleteContactTag } from "@/lib/contacts/tag-api";
 // [CUSTOM EDIT] Customer History panel (roadmap #8).
 import { InboxHistoryPanel } from "@/features/customer-history/customer-history-ui";
+// [CUSTOM EDIT] Call Centre Lite panel (click-to-call + log + history).
+import { CallPanel } from "@/features/call-centre/call-ui";
 
 interface ContactSidebarProps {
   contact: Contact | null;
@@ -238,6 +240,17 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
 
           {/* [CUSTOM EDIT] Customer History: segments + history sheet (roadmap #8) */}
           <InboxHistoryPanel contact={contact} />
+
+          {/* [CUSTOM EDIT] Call Centre Lite: call buttons, quick-log,
+              call history for this contact. */}
+          <div className="mt-4">
+            <CallPanel
+              contactId={contact.id}
+              phone={contact.phone}
+              contactName={contact.name}
+              historyLimit={5}
+            />
+          </div>
 
           {/* Divider */}
           <div className="my-4 border-t border-border" />

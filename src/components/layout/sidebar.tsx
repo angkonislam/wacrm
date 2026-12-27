@@ -25,6 +25,7 @@ import {
   Mail, // [CUSTOM EDIT] Email inbox nav icon (Chatwoot-gap #5)
   ShoppingBag, // [CUSTOM EDIT] Orders nav icon (order management)
   BarChart3, // [CUSTOM EDIT] Reports nav icon (Chatwoot-gap #4)
+  PhoneCall, // [CUSTOM EDIT] Calls nav icon (call centre lite)
   Shield,
   User,
   UserCog,
@@ -106,6 +107,8 @@ const navItems: NavItem[] = [
   { href: "/orders", labelKey: "orders", icon: ShoppingBag },
   // [CUSTOM EDIT] Product Catalog (roadmap #7)
   { href: "/products", labelKey: "products", icon: Package },
+  // [CUSTOM EDIT] Call Centre Lite (callback queue + call logs)
+  { href: "/calls", labelKey: "calls", icon: PhoneCall },
   // [CUSTOM EDIT] Facebook channel (Phase 2 #1)
   { href: "/facebook", labelKey: "facebook", icon: MessagesSquare },
   // [CUSTOM EDIT] Instagram channel (Phase 2 #2)

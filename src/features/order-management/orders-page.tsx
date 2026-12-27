@@ -126,6 +126,12 @@ import {
 import { applyOrderStockForStatus } from "../product-catalog/stock";
 // [CUSTOM EDIT] Customer History (roadmap #8): order-again draft.
 import { buildRepeatOrder } from "../customer-history/logic";
+// [CUSTOM EDIT] Call Centre Lite: call-to-confirm + call history.
+import {
+  CallButtons,
+  CallHistory,
+  QuickLogButton,
+} from "../call-centre/call-ui";
 
 interface ContactOption {
   id: string;
@@ -203,6 +209,7 @@ export function OrdersPage() {
   const tOpt = useTranslations("OptInOut"); // [CUSTOM EDIT] roadmap #6
   const tProd = useTranslations("Products"); // [CUSTOM EDIT] roadmap #7
   const tHist = useTranslations("CustomerHistory"); // [CUSTOM EDIT] roadmap #8
+  const tCalls = useTranslations("Calls"); // [CUSTOM EDIT] call centre lite
   const locale = useLocale();
   const searchParams = useSearchParams();
   const { accountId, user, defaultCurrency } = useAuth();
@@ -239,6 +246,8 @@ export function OrdersPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [selected, setSelected] = useState<Order | null>(null);
   const [confirmStatus, setConfirmStatus] = useState<OrderStatus | null>(null);
+  // [CUSTOM EDIT] Call Centre Lite: refresh order call history after a log.
+  const [callRefresh, setCallRefresh] = useState(0);
   const [saving, setSaving] = useState(false);
 
   // Create-form state
@@ -1636,6 +1645,34 @@ export function OrdersPage() {
                         {t(`status.${s}`)}
                       </Button>
                     ))}
+                </div>
+
+                {/* [CUSTOM EDIT] Call Centre Lite: click-to-call,
+                    "Call to confirm" quick-log (confirmed outcome
+                    moves pending -> confirmed only when staff tick
+                    the dialog checkbox + Save; no-answer keeps the
+                    order pending and schedules a callback), and
+                    this order's call history. */}
+                <div className="space-y-3 rounded-lg border p-3">
+                  <p className="text-sm font-medium">{tCalls("historyTitle")}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <CallButtons phone={selected.customer_phone} />
+                    <QuickLogButton
+                      contactId={selected.contact_id}
+                      orderId={selected.id}
+                      phone={selected.customer_phone}
+                      contactName={selected.customer_name}
+                      orderStatus={selected.status}
+                      triggerLabel={
+                        selected.status === "pending"
+                          ? "callToConfirm"
+                          : "logCall"
+                      }
+                      onConfirmOrder={() => changeStatus(selected, "confirmed")}
+                      onLogged={() => setCallRefresh((n) => n + 1)}
+                    />
+                  </div>
+                  <CallHistory orderId={selected.id} refreshKey={callRefresh} />
                 </div>
 
                 <div className="space-y-2">

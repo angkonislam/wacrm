@@ -26,6 +26,7 @@ const pageTitles: Record<string, string> = {
   // [CUSTOM EDIT] Custom pages — without these the header fell back to "Dashboard".
   "/orders": "orders",
   "/products": "products",
+  "/calls": "calls", // [CUSTOM EDIT] Call Centre Lite
   "/facebook": "facebook", // [CUSTOM EDIT] Facebook channel (Phase 2 #1)
   "/instagram": "instagram", // [CUSTOM EDIT] Instagram channel (Phase 2 #2)
   "/tiktok": "tiktok", // [CUSTOM EDIT] TikTok channel (Phase 2 #4)

@@ -30,6 +30,9 @@ import { PipelineCard } from '@/components/dashboard/pipeline-card'
 import { ReplyQueueCard } from '@/components/dashboard/reply-queue-card'
 import { SetupChecklist } from '@/components/dashboard/setup-checklist'
 import { TeamCard } from '@/components/dashboard/team-card'
+// [CUSTOM EDIT] Call Centre Lite: callbacks-due widget (renders
+// nothing pre-migration or when the queue is clear).
+import { CallbackQueueWidget } from '@/features/call-centre/call-ui'
 
 const POLL_MS = 60_000
 const REALTIME_DEBOUNCE_MS = 2_000
@@ -170,6 +173,9 @@ function DashboardPageInner() {
               <CampaignsCard data={data} />
             </div>
           </div>
+
+          {/* [CUSTOM EDIT] Call Centre Lite callback queue */}
+          <CallbackQueueWidget />
 
           <ActivityFeed items={activity} loading={activityLoading} />
         </>

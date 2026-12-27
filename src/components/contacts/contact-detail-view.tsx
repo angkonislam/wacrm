@@ -50,6 +50,8 @@ import { ContactReferralSourceLine } from '@/components/contacts/contact-referra
 import { OptInControl } from '@/features/opt-in-out/opt-in-ui';
 // [CUSTOM EDIT] Customer History tab (roadmap #8).
 import { CustomerHistorySection } from '@/features/customer-history/customer-history-ui';
+// [CUSTOM EDIT] Call Centre Lite tab (click-to-call + log + history).
+import { CallPanel } from '@/features/call-centre/call-ui';
 import { useCan } from '@/hooks/use-can';
 
 interface ContactDetailViewProps {
@@ -67,6 +69,7 @@ export function ContactDetailView({
 }: ContactDetailViewProps) {
   const t = useTranslations('Contacts.detailView');
   const tHist = useTranslations('CustomerHistory'); // [CUSTOM EDIT] roadmap #8
+  const tCalls = useTranslations('Calls'); // [CUSTOM EDIT] call centre lite
   const locale = useLocale();
   const supabase = createClient();
   const { accountId, defaultCurrency } = useAuth();
@@ -501,6 +504,13 @@ export function ContactDetailView({
                 >
                   {tHist('tabHistory')}
                 </TabsTrigger>
+                {/* [CUSTOM EDIT] Call Centre Lite tab */}
+                <TabsTrigger
+                  value="calls"
+                  className="data-active:bg-muted data-active:text-primary text-muted-foreground"
+                >
+                  {tCalls('tabCalls')}
+                </TabsTrigger>
                 <TabsTrigger
                   value="deals"
                   className="data-active:bg-muted data-active:text-primary text-muted-foreground"
@@ -715,6 +725,15 @@ export function ContactDetailView({
               {/* [CUSTOM EDIT] Customer History tab (roadmap #8) */}
               <TabsContent value="history" className="flex-1 overflow-y-auto px-4 py-3">
                 <CustomerHistorySection contact={contact} />
+              </TabsContent>
+
+              {/* [CUSTOM EDIT] Call Centre Lite tab */}
+              <TabsContent value="calls" className="flex-1 overflow-y-auto px-4 py-3">
+                <CallPanel
+                  contactId={contact.id}
+                  phone={contact.phone}
+                  contactName={contact.name}
+                />
               </TabsContent>
 
 
