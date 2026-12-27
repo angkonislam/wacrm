@@ -79,7 +79,9 @@
     "reports": "Reports",
     "email": "Email",
     "calls": "Calls",
-    "attribution": "Ad Attribution"
+    "attribution": "Ad Attribution",
+    "flows": "Flows",
+    "agents": "AI Agents"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -2411,7 +2413,11 @@
       "instagram": "Instagram",
       "tiktok": "TikTok",
       "website": "Website",
-      "email": "Email"
+      "email": "Email",
+      "labels": "Labels",
+      "automation-rules": "Automation rules",
+      "mobile": "Mobile app",
+      "ai-agent": "AI agent"
     },
     "groups": {
       "account": "Account",
@@ -2538,7 +2544,7 @@
     },
     "apiKeys": {
       "title": "API keys",
-      "description": "Keys authenticate the public REST API (<apiCode>/api/v1</apiCode>) so you can build your own automations. Send them as <headerCode>Authorization: Bearer &lt;key&gt;</headerCode>.",
+      "description": "Keys authenticate the public REST API (<apiCode>/api/v1</apiCode>) so you can build your own automations. Send them as <headerCode>Authorization: Bearer YOUR_KEY</headerCode>.",
       "newApiKey": "New API key",
       "noApiKeys": "No API keys yet.",
       "createOneHint": "Click <bold>New API key</bold> to create one.",

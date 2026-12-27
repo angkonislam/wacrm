@@ -671,7 +671,7 @@ function InboxPageInner() {
         <div
           className={cn(
             "flex h-full min-w-0 flex-1 lg:flex",
-            hasActiveConv ? "flex" : "hidden lg:flex",
+            hasActiveConv ? "flex" : conversations.length === 0 ? "hidden" : "hidden lg:flex", // [CUSTOM EDIT] audit: no duplicate empty state
             // [CUSTOM EDIT] Labels + team assign bar above thread
             "flex-col",
           )}

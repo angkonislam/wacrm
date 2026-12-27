@@ -203,7 +203,7 @@ export function TikTokSettingsPanel() {
             <label className="ml-auto flex items-center gap-2 text-sm">
               {t("enabled")}
               <Switch
-                checked={settings?.enabled ?? true}
+                checked={Boolean(settings?.connected && settings?.enabled)}
                 disabled={busy || !settings?.connected}
                 onCheckedChange={(checked) =>
                   void post({ action: "set-enabled", enabled: checked })
@@ -256,7 +256,7 @@ export function TikTokSettingsPanel() {
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              {t("lastEvent")}:{" "}
+              {`${t("lastEvent")}: `}
               {settings?.lastEventAt
                 ? `${new Date(settings.lastEventAt).toLocaleString(locale)} (${settings.lastEventType ?? ""})`
                 : t("never")}

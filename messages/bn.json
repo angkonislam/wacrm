@@ -79,7 +79,9 @@
     "reports": "রিপোর্ট",
     "email": "ইমেইল",
     "calls": "Calls",
-    "attribution": "বিজ্ঞাপনের ফলাফল"
+    "attribution": "বিজ্ঞাপনের ফলাফল",
+    "flows": "Flows",
+    "agents": "AI Agents"
   },
   "ModeToggle": {
     "switchMode": "{mode} mode চালু করুন"
@@ -2411,7 +2413,11 @@
       "instagram": "Instagram",
       "tiktok": "TikTok",
       "website": "Website",
-      "email": "ইমেইল"
+      "email": "ইমেইল",
+      "labels": "Labels",
+      "automation-rules": "Automation rules",
+      "mobile": "Mobile app",
+      "ai-agent": "AI agent"
     },
     "groups": {
       "account": "অ্যাকাউন্ট",
@@ -2538,7 +2544,7 @@
     },
     "apiKeys": {
       "title": "API key",
-      "description": "Key দিয়ে public REST API (<apiCode>/api/v1</apiCode>) যাচাই হয়, যাতে আপনি নিজের Automation বানাতে পারেন। এগুলো <headerCode>Authorization: Bearer &lt;key&gt;</headerCode> হিসেবে পাঠান।",
+      "description": "Key দিয়ে public REST API (<apiCode>/api/v1</apiCode>) যাচাই হয়, যাতে আপনি নিজের Automation বানাতে পারেন। এগুলো <headerCode>Authorization: Bearer YOUR_KEY</headerCode> হিসেবে পাঠান।",
       "newApiKey": "নতুন API key",
       "noApiKeys": "এখনো কোনো API key নেই।",
       "createOneHint": "একটা বানাতে <bold>নতুন API key</bold>-তে click করুন।",

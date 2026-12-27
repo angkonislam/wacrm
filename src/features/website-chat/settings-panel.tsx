@@ -239,7 +239,7 @@ export function WebsiteSettingsPanel() {
         <div className="flex flex-wrap items-center gap-3 border-t pt-4">
           <label className="flex items-center gap-2 text-sm">
             <Switch
-              checked={settings?.enabled ?? true}
+              checked={Boolean(settings?.siteKey && settings?.enabled)}
               disabled={busy || !settings?.siteKey}
               onCheckedChange={(enabled) =>
                 void post({ action: "set-enabled", enabled })
@@ -257,7 +257,7 @@ export function WebsiteSettingsPanel() {
             </Button>
           )}
           <span className="text-xs text-muted-foreground">
-            {t("lastEvent")}:{" "}
+            {`${t("lastEvent")}: `}
             {settings?.lastEventAt
               ? `${settings.lastEventType ?? ""} · ${new Date(settings.lastEventAt).toLocaleString(locale)}`
               : t("never")}
