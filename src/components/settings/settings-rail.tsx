@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { cn } from '@/lib/utils';
 import {
+  isConnectionSection, // [CUSTOM EDIT] Connections dedupe
   RAIL_GROUPS,
   SECTION_META,
   SETTINGS_SECTIONS,
@@ -56,8 +57,10 @@ export function SettingsRail({
       )}
     >
       {RAIL_GROUPS.map(({ label, group }) => {
+        // [CUSTOM EDIT] Connections dedupe: connection setup moved
+        // to the Connections page — never list it here too.
         const items = SETTINGS_SECTIONS.filter(
-          (s) => SECTION_META[s].group === group,
+          (s) => SECTION_META[s].group === group && !isConnectionSection(s),
         );
         return (
           <div

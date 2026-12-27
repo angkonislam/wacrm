@@ -18,7 +18,7 @@ export async function POST() {
       accountId: ctx.accountId,
       userId: ctx.userId,
       event: "test",
-      url: "/settings?tab=mobile",
+      url: "/connections?setup=mobile",
       tag: "wacrm-test",
     });
     return NextResponse.json({ ok: true, sent });

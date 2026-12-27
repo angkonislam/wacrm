@@ -11,7 +11,6 @@ import { SettingsOverview } from '@/components/settings/settings-overview';
 import { ProfileForm } from '@/components/settings/profile-form';
 import { SecurityPanel } from '@/components/settings/security-panel';
 import { AppearancePanel } from '@/components/settings/appearance-panel';
-import { WhatsAppConfig } from '@/components/settings/whatsapp-config';
 import { TemplateManager } from '@/components/settings/template-manager';
 import { QuickRepliesManager } from '@/components/settings/quick-replies-manager';
 import { FieldsAndTagsPanel } from '@/components/settings/fields-and-tags-panel';
@@ -20,28 +19,21 @@ import { InboxSettings } from '@/components/settings/inbox-settings';
 import { MembersTab } from '@/components/settings/members-tab';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
 // [CUSTOM EDIT] WooCommerce Sync (roadmap #2)
-import { WooCommerceSettingsPanel } from '@/features/woocommerce-sync/settings-panel';
 // [CUSTOM EDIT] Backup / Export (roadmap #9)
 import { BackupSettingsPanel } from '@/features/backup-export/settings-panel';
 // [CUSTOM EDIT] Facebook channel (Phase 2 #1)
-import { FacebookSettingsPanel } from '@/features/facebook-channel/settings-panel';
 // [CUSTOM EDIT] Instagram channel (Phase 2 #2)
-import { InstagramSettingsPanel } from '@/features/instagram-channel/settings-panel';
 // [CUSTOM EDIT] TikTok channel (Phase 2 #4)
-import { TikTokSettingsPanel } from '@/features/tiktok-channel/settings-panel';
 // [CUSTOM EDIT] Website live chat (Phase 2 #3)
-import { WebsiteSettingsPanel } from '@/features/website-chat/settings-panel';
 // [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2)
 import { LabelsSettingsPanel } from '@/features/labels-team-assign/settings-panel';
 // [CUSTOM EDIT] Automation Rules (Chatwoot-gap #3)
 import { AutomationRulesSettingsPanel } from '@/features/automation-rules/settings-panel';
 // [CUSTOM EDIT] Email inbox (Chatwoot-gap #5)
-import { EmailSettingsPanel } from '@/features/email-inbox/settings-panel';
 // [CUSTOM EDIT] PWA + push (Chatwoot-gap #6)
-import { MobileAppSettingsPanel } from '@/features/pwa-push/settings-panel';
 // [CUSTOM EDIT] AI Sales Agent (feature 6 of 8)
-import { AiSalesAgentSettingsPanel } from '@/features/ai-sales-agent/settings-panel';
 import {
+  isConnectionSection, // [CUSTOM EDIT] Connections dedupe
   resolveSection,
   type SettingsSection,
 } from '@/components/settings/settings-sections';
@@ -75,6 +67,15 @@ function SettingsPageInner() {
   // resolve onto their new home; unknown/empty → the Overview landing.
   const section = resolveSection(searchParams.get('tab'));
 
+  // [CUSTOM EDIT] Connections dedupe (2026-12-27): connection setup
+  // lives only on the Connections page. Old deep links
+  // (/settings?tab=whatsapp etc.) land there instead.
+  useEffect(() => {
+    if (isConnectionSection(section)) {
+      router.replace(`/connections?setup=${section}`);
+    }
+  }, [section, router]);
+
   // [CUSTOM EDIT] Audit fixes: switching sections starts at the top
   // instead of keeping the previous section's scroll position.
   useEffect(() => {
@@ -82,6 +83,11 @@ function SettingsPageInner() {
   }, [section]);
 
   const go = (next: SettingsSection) => {
+    // [CUSTOM EDIT] Connections dedupe: e.g. Overview WhatsApp tile
+    if (isConnectionSection(next)) {
+      router.replace(`/connections?setup=${next}`);
+      return;
+    }
     const params = new URLSearchParams(searchParams.toString());
     params.set('tab', next);
     router.replace(`/settings?${params.toString()}`, { scroll: false });
@@ -98,12 +104,13 @@ function SettingsPageInner() {
     [mode, defaultCurrency],
   );
 
-  const panel: Record<SettingsSection, ReactNode> = {
+  // [CUSTOM EDIT] Connections dedupe: connection panels removed —
+  // they render inside Connections now.
+  const panel: Partial<Record<SettingsSection, ReactNode>> = {
     overview: <SettingsOverview onSelect={go} />,
     profile: <ProfileForm />,
     security: <SecurityPanel />,
     appearance: <AppearancePanel />,
-    whatsapp: <WhatsAppConfig />,
     templates: <TemplateManager />,
     'quick-replies': <QuickRepliesManager />,
     fields: <FieldsAndTagsPanel />,
@@ -112,27 +119,19 @@ function SettingsPageInner() {
     members: <MembersTab />,
     api: <ApiKeysSettings />,
     // [CUSTOM EDIT] WooCommerce Sync (roadmap #2)
-    woocommerce: <WooCommerceSettingsPanel />,
     // [CUSTOM EDIT] Backup / Export (roadmap #9)
     backup: <BackupSettingsPanel />,
     // [CUSTOM EDIT] Facebook channel (Phase 2 #1)
-    facebook: <FacebookSettingsPanel />,
     // [CUSTOM EDIT] Instagram channel (Phase 2 #2)
-    instagram: <InstagramSettingsPanel />,
     // [CUSTOM EDIT] TikTok channel (Phase 2 #4)
-    tiktok: <TikTokSettingsPanel />,
     // [CUSTOM EDIT] Website live chat (Phase 2 #3)
-    website: <WebsiteSettingsPanel />,
     // [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2)
     labels: <LabelsSettingsPanel />,
     // [CUSTOM EDIT] Automation Rules (Chatwoot-gap #3)
     'automation-rules': <AutomationRulesSettingsPanel />,
     // [CUSTOM EDIT] Email inbox (Chatwoot-gap #5)
-    email: <EmailSettingsPanel />,
     // [CUSTOM EDIT] PWA + push (Chatwoot-gap #6)
-    mobile: <MobileAppSettingsPanel />,
     // [CUSTOM EDIT] AI Sales Agent (feature 6 of 8)
-    'ai-agent': <AiSalesAgentSettingsPanel />,
   };
 
   return (

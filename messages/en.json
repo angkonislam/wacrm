@@ -4215,6 +4215,7 @@
   },
   "Connections": {
     "title": "Connections",
+    "back": "All connections",
     "subtitle": "Every channel and helper in one place. Tap a card to set it up.",
     "summary": "{connected} of {total} connected. Tap a card to set it up.",
     "loading": "Checking…",

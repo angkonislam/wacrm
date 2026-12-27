@@ -60,3 +60,15 @@ npx vitest run src/features/connections/logic.test.ts
 After merge: sidebar → Connections → 9 cards with brand icons;
 everything not yet connected shows grey "Not connected"; tap any
 card → its Settings setup section opens; check on phone (2 columns).
+
+
+## Dedupe (2026-12-27)
+
+Angkon flagged setup appearing in both Connections and Settings.
+Now setup panels render **inside Connections** (`/connections?setup=whatsapp`
+etc., back link to all cards), the Settings rail no longer lists
+WhatsApp/Facebook/Instagram/TikTok/Website/Email/WooCommerce/AI
+Agent/Mobile, and old `/settings?tab=<connection>` deep links
+redirect to the Connections setup view. Non-connection settings
+(profile, templates, labels, automation rules, backup, …) stay in
+Settings.

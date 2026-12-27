@@ -4215,6 +4215,7 @@
   },
   "Connections": {
     "title": "Connections",
+    "back": "সব connection",
     "subtitle": "সব channel আর সাহায্যকারী এক জায়গায়। Setup করতে card-এ tap করো।",
     "summary": "{total}টার মধ্যে {connected}টা connected। Setup করতে card-এ tap করো।",
     "loading": "যাচাই হচ্ছে…",

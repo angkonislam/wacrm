@@ -1,22 +1,48 @@
 // [CUSTOM — Angkon's fork] Connections hub page (2026-12-27).
 // All 9 connections in one place with real brand icons, status
 // and last activity. Clicking a card opens that connection's
-// existing Settings setup section. Mobile: 2-column grid.
+// setup panel right here (?setup=…) — Settings no longer lists
+// connections (Angkon 2026-12-27: one place, no duplication).
+// Mobile: 2-column grid.
 "use client";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
   CONNECTION_CARDS,
   emptyStatuses,
+  isConnectionSetup,
   settingsHref,
   type ConnectionState,
   type ConnectionStatus,
 } from "./logic";
 import { ConnectionIcon } from "./icons";
+import { WhatsAppConfig } from "@/components/settings/whatsapp-config";
+import { WooCommerceSettingsPanel } from "@/features/woocommerce-sync/settings-panel";
+import { FacebookSettingsPanel } from "@/features/facebook-channel/settings-panel";
+import { InstagramSettingsPanel } from "@/features/instagram-channel/settings-panel";
+import { TikTokSettingsPanel } from "@/features/tiktok-channel/settings-panel";
+import { WebsiteSettingsPanel } from "@/features/website-chat/settings-panel";
+import { EmailSettingsPanel } from "@/features/email-inbox/settings-panel";
+import { MobileAppSettingsPanel } from "@/features/pwa-push/settings-panel";
+import { AiSalesAgentSettingsPanel } from "@/features/ai-sales-agent/settings-panel";
+
+/** Setup panels keyed by the old Settings tab id (?setup=…). */
+const SETUP_PANELS: Record<string, React.ReactNode> = {
+  whatsapp: <WhatsAppConfig />,
+  facebook: <FacebookSettingsPanel />,
+  instagram: <InstagramSettingsPanel />,
+  tiktok: <TikTokSettingsPanel />,
+  website: <WebsiteSettingsPanel />,
+  email: <EmailSettingsPanel />,
+  woocommerce: <WooCommerceSettingsPanel />,
+  "ai-agent": <AiSalesAgentSettingsPanel />,
+  mobile: <MobileAppSettingsPanel />,
+};
 
 const STATE_DOT: Record<ConnectionState, string> = {
   connected: "bg-emerald-500",
@@ -32,6 +58,8 @@ const STATE_TEXT: Record<ConnectionState, string> = {
 
 export function ConnectionsPage() {
   const t = useTranslations("Connections");
+  const searchParams = useSearchParams();
+  const setup = searchParams.get("setup");
   const locale = useLocale();
   const [statuses, setStatuses] = useState<ConnectionStatus[] | null>(null);
 
@@ -54,6 +82,28 @@ export function ConnectionsPage() {
       cancelled = true;
     };
   }, []);
+
+  if (isConnectionSetup(setup)) {
+    const card = CONNECTION_CARDS.find((c) => c.settingsTab === setup);
+    return (
+      <div className="mx-auto w-full max-w-5xl p-4 sm:p-6">
+        <Link
+          href="/connections"
+          className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition hover:text-foreground"
+        >
+          <ChevronLeft className="h-4 w-4" />
+          {t("back")}
+        </Link>
+        <div className="mt-3 flex items-center gap-3">
+          {card ? <ConnectionIcon id={card.id} /> : null}
+          <h1 className="text-xl font-semibold">
+            {card ? t(`names.${card.id}`) : t("title")}
+          </h1>
+        </div>
+        <div className="mt-5 min-w-0">{SETUP_PANELS[setup as string]}</div>
+      </div>
+    );
+  }
 
   const byId = new Map((statuses ?? []).map((s) => [s.id, s]));
   const connectedCount = (statuses ?? []).filter(

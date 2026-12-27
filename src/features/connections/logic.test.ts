@@ -23,10 +23,10 @@ describe("connections catalogue", () => {
       "notifications",
     ]);
     for (const card of CONNECTION_CARDS) {
-      expect(settingsHref(card)).toBe(`/settings?tab=${card.settingsTab}`);
+      expect(settingsHref(card)).toBe(`/connections?setup=${card.settingsTab}`);
     }
     // Notifications setup lives in the Mobile app section.
-    expect(settingsHref(CONNECTION_CARDS[8])).toBe("/settings?tab=mobile");
+    expect(settingsHref(CONNECTION_CARDS[8])).toBe("/connections?setup=mobile");
   });
 });
 
