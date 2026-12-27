@@ -9,6 +9,9 @@ import { Header } from "@/components/layout/header";
 import { AccountAccessAlert } from "@/components/layout/account-access-alert";
 import { PresenceHeartbeat } from "@/components/presence/presence-heartbeat";
 import { BrowserNotificationsListener } from "@/components/notifications/browser-notifications-listener";
+// [CUSTOM EDIT] PWA + push (Chatwoot-gap #6)
+import { PwaRegister } from "@/features/pwa-push/register-sw";
+import { InstallPromptBanner } from "@/features/pwa-push/install-prompt";
 
 // Auth-gated dashboard shell. Extracted from the layout so the layout
 // itself can stay a server component and export metadata (noindex) —
@@ -51,6 +54,8 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
       {/* Desktop alerts for new customer messages (opt-in via Settings →
           Your profile). Headless — renders nothing. */}
       <BrowserNotificationsListener />
+      {/* [CUSTOM EDIT] PWA service worker + install banner */}
+      <PwaRegister />
       <Sidebar open={sidebarOpen} onClose={closeSidebar} />
       <div className="flex flex-1 flex-col overflow-hidden">
         <Header onOpenSidebar={() => setSidebarOpen(true)} />
@@ -59,6 +64,8 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
           {/* Above every page: writes are being rejected and here's why.
               Renders nothing unless the account/role failed to resolve. */}
           <AccountAccessAlert />
+          {/* [CUSTOM EDIT] PWA install banner (dismissible) */}
+          <InstallPromptBanner />
           {children}
         </main>
       </div>

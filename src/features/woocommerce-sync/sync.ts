@@ -8,6 +8,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { findExistingContact } from "@/lib/contacts/dedupe";
+// [CUSTOM EDIT] PWA push (Chatwoot-gap #6)
+import { notifyAccountPush } from "@/features/pwa-push/server";
 import { lineTotal } from "@/features/order-management/logic";
 import {
   shouldApplyWooUpdate,
@@ -431,5 +433,15 @@ export async function syncWooOrder(
   await applyPaymentPlan(db, accountId, inserted.id as string, mapped, newPlan);
   await replaceItems(db, accountId, inserted.id as string, mapped);
   await applyOrderStockForStatus(db, inserted.id as string, mapped.status, {});
+  // [CUSTOM EDIT] PWA push: new WooCommerce order (fail-safe).
+  void notifyAccountPush({
+    accountId,
+    event: "order",
+    preview: mapped.customer_name
+      ? `${mapped.customer_name} — ${mapped.currency} ${mapped.total}`
+      : `${mapped.currency} ${mapped.total}`,
+    url: `/orders?order=${inserted.id as string}`,
+    tag: `wacrm-order-${inserted.id as string}`,
+  });
   return { orderId: inserted.id as string, created: true, skippedStale: false };
 }

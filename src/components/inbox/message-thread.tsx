@@ -982,6 +982,18 @@ export function MessageThread({
         setProfilesVersion((v) => v + 1);
       }
 
+      // [CUSTOM EDIT] PWA push: notify the assignee (server
+      // re-verifies assignment + membership; fire-and-forget).
+      if (assignedAgentId && !rejected) {
+        void fetch("/api/push/notify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            event: "assigned",
+            conversationId: conversation.id,
+          }),
+        }).catch(() => null);
+      }
       onAssignChange(conversation.id, assignedAgentId);
     },
     [conversation, onAssignChange, t],

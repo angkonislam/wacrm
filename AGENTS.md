@@ -251,6 +251,27 @@ point; every commit after that is Angkon's.
     Cloudflare Access bypass `/api/email/webhook/*`. No real
     mailbox connected, no real email sent. See
     `src/features/email-inbox/README.md`.
+25. **PWA + push notifications (2026-12-27, Chatwoot-gap #6 —
+    parallel PR, not yet merged when this was written; items
+    21–24 are the parallel Labels/Automation/Reports/Email
+    PRs)** — installable PWA (manifest standalone, start
+    `/dashboard`, SVG logo icons; PNG 192/512 still to add) +
+    service worker caching shell/static ONLY (never API/auth/
+    customer data) + offline page + install banner/iOS steps in
+    Settings → Mobile app. Web push hand-rolled with
+    node:crypto (VAPID + aes128gcm; `web-push` pkg not in deps,
+    none added), migration 091 (087–090 pre-allocated parallel)
+    push_subscriptions + per-user prefs/toggles, own-rows RLS.
+    Triggers fail-safe: WhatsApp/FB/IG/TikTok/Website inbound,
+    Woo + manual orders, assignment. OFF until Angkon sets
+    `NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` /
+    `VAPID_SUBJECT` in Hostinger (key-gen steps in README);
+    missing env/pre-091 shows setup-needed, never crashes.
+    Cloudflare Access: install/subscribe need an Access
+    session, push delivery itself goes via the vendor push
+    service, tapping may hit Access login if expired — no
+    public bypass for `/api/push/*`. See
+    `src/features/pwa-push/README.md`.
 
 ## Architecture in brief
 
@@ -355,6 +376,9 @@ Set in Hostinger Environment Variables for the live site (and previews):
   (not set yet)
 - `TIKTOK_APP_SECRET` — only needed once TikTok Business
   Messaging is approved + connected (not set yet)
+- `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
+  `VAPID_SUBJECT` — Web Push (Chatwoot-gap #6); not set yet,
+  generation steps in `src/features/pwa-push/README.md`
 
 GitHub Actions secrets (used by the migrations workflow):
 `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID`.

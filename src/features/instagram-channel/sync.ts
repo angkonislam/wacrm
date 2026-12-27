@@ -8,6 +8,8 @@
 // Reuses the channel-agnostic tables from migration 082.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+// [CUSTOM EDIT] PWA push (Chatwoot-gap #6)
+import { notifyAccountPush } from "@/features/pwa-push/server";
 import {
   matchCommentRule,
   type CommentRule,
@@ -199,6 +201,17 @@ async function recordMessage(
   });
   // 23505 = replay of an already-recorded message; treat as done.
   if (error && error.code !== "23505") throw error;
+  // [CUSTOM EDIT] PWA push: new inbound customer message (fail-safe).
+  if (!error && fields.direction === "inbound" && fields.sender_type === "customer") {
+    void notifyAccountPush({
+      accountId,
+      event: "message",
+      channel: "instagram",
+      preview: fields.content_text,
+      url: "/instagram",
+      tag: `wacrm-instagram-${conversationId}`,
+    });
+  }
   return !error;
 }
 

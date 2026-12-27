@@ -715,6 +715,13 @@ export function OrdersPage() {
             .eq("id", order.id);
         }
       }
+      // [CUSTOM EDIT] PWA push: notify teammates (server verifies
+      // the order; fire-and-forget, never blocks creation).
+      void fetch("/api/push/notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ event: "order", orderId: order.id }),
+      }).catch(() => null);
       toast.success(t("created", { number: order.order_number }));
       setCreateOpen(false);
       resetForm();
