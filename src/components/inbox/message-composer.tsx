@@ -57,6 +57,8 @@ import type { InteractiveMessagePayload, QuickReply } from "@/types";
 import { QuickReplyPicker } from "./quick-reply-picker";
 // [CUSTOM EDIT] canned-responses "/" picker.
 import { CannedPicker } from "@/features/canned-responses/picker";
+// [CUSTOM EDIT] AI Sales Agent (feature 6 of 8): draft/pause/resume.
+import { AiDraftButton } from "@/features/ai-sales-agent/draft-button";
 
 /** Media content types an agent can send from the composer. */
 export type ComposerMediaKind = "image" | "video" | "document" | "audio";
@@ -614,6 +616,17 @@ export function MessageComposer({
         }}
       />
 
+      {/* [CUSTOM EDIT] AI Sales Agent draft control (catalog-grounded;
+          inserts into composer, human sends) */}
+      {!readOnly && (
+        <div className="mb-2">
+          <AiDraftButton
+            channel="whatsapp"
+            conversationId={conversationId}
+            onInsert={setText}
+          />
+        </div>
+      )}
       {draft ? (
         <MediaDraftPreview
           draft={draft}

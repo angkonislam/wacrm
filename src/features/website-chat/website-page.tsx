@@ -41,6 +41,8 @@ import {
 } from "@/features/labels-team-assign/logic";
 // [CUSTOM EDIT] Reports CSAT manual "Ask rating" (Chatwoot-gap #4).
 import { AskRatingButton } from "@/features/reports/ask-rating-button";
+// [CUSTOM EDIT] AI Sales Agent (feature 6 of 8): draft/pause/resume.
+import { AiDraftButton } from "@/features/ai-sales-agent/draft-button";
 
 interface Conversation {
   id: string;
@@ -301,6 +303,13 @@ export function WebsitePage() {
               )}
             </div>
             {selected && (
+              <div className="space-y-2">
+                {/* [CUSTOM EDIT] AI Sales Agent draft control */}
+                <AiDraftButton
+                  channel="website"
+                  conversationId={selected.id}
+                  onInsert={setReply}
+                />
               <div className="flex gap-2">
                 {/* [CUSTOM EDIT] canned-responses "/" picker */}
                 <div className="relative flex-1">
@@ -328,6 +337,7 @@ export function WebsitePage() {
                   )}
                   {t("send")}
                 </Button>
+              </div>
               </div>
             )}
           </CardContent>

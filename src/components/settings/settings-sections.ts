@@ -55,6 +55,7 @@ export const SETTINGS_SECTIONS = [
   'automation-rules', // [CUSTOM EDIT] Automation Rules (Chatwoot-gap #3)
   'email', // [CUSTOM EDIT] Email inbox (Chatwoot-gap #5)
   'mobile', // [CUSTOM EDIT] PWA + push (Chatwoot-gap #6)
+  'ai-agent', // [CUSTOM EDIT] AI Sales Agent (feature 6 of 8)
 ] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
@@ -102,6 +103,8 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   email: { id: 'email', label: 'Email', icon: Mail, group: 'workspace' },
   // [CUSTOM EDIT] PWA + push (Chatwoot-gap #6) — per-user, account group
   mobile: { id: 'mobile', label: 'Mobile app', icon: Smartphone, group: 'account' },
+  // [CUSTOM EDIT] AI Sales Agent (feature 6 of 8)
+  'ai-agent': { id: 'ai-agent', label: 'AI agent', icon: Bot, group: 'workspace' },
 };
 
 export const RAIL_GROUPS: { label: string | null; group: SectionMeta['group'] }[] = [

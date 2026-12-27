@@ -48,6 +48,9 @@ import { engineSendText } from '@/lib/automations/meta-send'
 import { maybeCaptureKeywordRating } from '@/features/reports/csat'
 // [CUSTOM EDIT] PWA push (Chatwoot-gap #6): new-message notification
 import { notifyAccountPush } from '@/features/pwa-push/server'
+// [CUSTOM EDIT] AI Sales Agent (feature 6 of 8): OFF by default.
+import { dispatchAiSalesInbound } from '@/features/ai-sales-agent/server'
+import { engineSendText as flowsEngineSendText } from '@/lib/flows/meta-send'
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -1036,15 +1039,46 @@ async function processMessage(
     !interactiveReplyId &&
     inboundText.trim()
   ) {
-    await dispatchInboundToAiReply({
+    // [CUSTOM EDIT] AI Sales Agent (feature 6 of 8): OFF unless
+    // the admin enabled account + WhatsApp channel. When enabled
+    // it owns the turn (draft stored or auto-send) and the
+    // upstream AI auto-reply stands down — never double-text.
+    // When disabled, handled=false and upstream behaves as before.
+    const salesResult = await dispatchAiSalesInbound({
+      db: supabaseAdmin(),
       accountId,
+      channel: 'whatsapp',
       conversationId: conversation.id,
       contactId: contactRecord.id,
-      configOwnerUserId,
-      // Lets the bot show "typing…" (and mark the message read) while
-      // the reply is generated.
-      inboundMessageId: message.id,
+      inboundText,
+      senderType: 'customer',
+      lastCustomerMessageAt: receivedAt,
+      assignedAgentId:
+        (conversation as { assigned_agent_id?: string | null })
+          .assigned_agent_id ?? null,
+      send: async (text) => {
+        await flowsEngineSendText({
+          accountId,
+          userId: configOwnerUserId,
+          conversationId: conversation.id,
+          contactId: contactRecord.id,
+          text,
+          aiGenerated: true,
+        })
+        return true
+      },
     })
+    if (!salesResult.handled) {
+      await dispatchInboundToAiReply({
+        accountId,
+        conversationId: conversation.id,
+        contactId: contactRecord.id,
+        configOwnerUserId,
+        // Lets the bot show "typing…" (and mark the message read) while
+        // the reply is generated.
+        inboundMessageId: message.id,
+      })
+    }
   }
 
   // message.received webhook (public API). Awaited — not fire-and-forget

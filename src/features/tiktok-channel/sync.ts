@@ -22,6 +22,8 @@ import { sendTikTokText } from "./api";
 import { runAutomationRules } from "@/features/automation-rules/engine";
 // [CUSTOM EDIT] Reports CSAT keyword rating capture (Chatwoot-gap #4).
 import { maybeCaptureKeywordRating } from "@/features/reports/csat";
+// [CUSTOM EDIT] AI Sales Agent (feature 6 of 8): DM hook, OFF by default.
+import { dispatchAiSalesInbound } from "@/features/ai-sales-agent/server";
 
 
 export interface TikTokIntegration {
@@ -353,9 +355,45 @@ export async function ingestTikTokEvent(
         return sent.ok;
       },
     });
-    return {
-      handled: automation.sent ? `automation_${automation.kind}` : "message",
-    };
+    if (automation.sent) {
+      return { handled: `automation_${automation.kind}` };
+    }
+    // [CUSTOM EDIT] AI Sales Agent (feature 6 of 8): keyword
+    // rules above ran first; AI only on no-match. Never throws;
+    // OFF by default. 48h window checked inside dispatch.
+    const ai = await dispatchAiSalesInbound({
+      db,
+      accountId,
+      channel: "tiktok",
+      conversationId: conversation.id,
+      inboundText: event.text,
+      senderType: "customer",
+      lastCustomerMessageAt: new Date().toISOString(),
+      send: async (text) => {
+        if (!accessToken || !integration.external_id || !event.conversationId) {
+          return false;
+        }
+        const sent = await sendTikTokText(
+          accessToken,
+          integration.external_id,
+          event.conversationId,
+          text,
+        );
+        await recordMessage(db, accountId, conversation.id, {
+          direction: "outbound",
+          sender_type: "bot",
+          content_text: text,
+          source: "ai_sales_agent",
+          external_message_id: sent.messageId,
+          status: sent.ok ? "sent" : "failed",
+        });
+        if (sent.ok) {
+          await touchConversation(db, accountId, conversation.id, text, false);
+        }
+        return sent.ok;
+      },
+    });
+    return { handled: ai.handled ? `ai_${ai.outcome}` : "message" };
   }
 
   const sent = await sendTikTokText(

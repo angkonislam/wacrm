@@ -186,6 +186,19 @@ point; every commit after that is Angkon's.
     (then labels/assign, automation rules, reports, email,
     mobile PWA), one by one. See
     `src/features/canned-responses/README.md`.
+21-25. *(Pre-allocated in the 2026-12-27 eight-feature batch:
+    labels/team-assign, automation rules, reports, email inbox,
+    PWA/push — each lands with its own PR; numbering kept so
+    parallel branches do not collide.)*
+26. **AI Sales Agent (2026-12-27, feature 6 of 8)** —
+    catalog-grounded sales replies + order-taking + handover
+    for WhatsApp/FB/IG/TikTok/Website, **OFF by default at
+    every level** (account + per-channel toggles off, draft
+    mode default), provider key env-only (`AI_AGENT_API_KEY`,
+    Gemini OpenAI-compatible default endpoint), migration 092
+    (extends upstream `ai_usage_log`, no duplicate). Settings →
+    AI agent (test box sends nothing). See
+    `src/features/ai-sales-agent/README.md`.
 
 21. **Labels + Team Assign (2026-12-27, Chatwoot-gap #2)** — colored
     conversation labels (Urgent, Payment pending, Complaint, VIP
@@ -379,6 +392,10 @@ Set in Hostinger Environment Variables for the live site (and previews):
 - `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
   `VAPID_SUBJECT` — Web Push (Chatwoot-gap #6); not set yet,
   generation steps in `src/features/pwa-push/README.md`
+- `AI_AGENT_API_KEY` (+ optional `AI_AGENT_BASE_URL`,
+  `AI_AGENT_MODEL`, `AI_AGENT_PRICE_PER_1K_TOKENS_USD`) — AI
+  Sales Agent provider key, env-only, never stored in the CRM;
+  unset = agent cannot call any provider (feature 6 of 8)
 
 GitHub Actions secrets (used by the migrations workflow):
 `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID`.

@@ -39,6 +39,8 @@ import { AutomationRulesSettingsPanel } from '@/features/automation-rules/settin
 import { EmailSettingsPanel } from '@/features/email-inbox/settings-panel';
 // [CUSTOM EDIT] PWA + push (Chatwoot-gap #6)
 import { MobileAppSettingsPanel } from '@/features/pwa-push/settings-panel';
+// [CUSTOM EDIT] AI Sales Agent (feature 6 of 8)
+import { AiSalesAgentSettingsPanel } from '@/features/ai-sales-agent/settings-panel';
 import {
   resolveSection,
   type SettingsSection,
@@ -123,6 +125,8 @@ function SettingsPageInner() {
     email: <EmailSettingsPanel />,
     // [CUSTOM EDIT] PWA + push (Chatwoot-gap #6)
     mobile: <MobileAppSettingsPanel />,
+    // [CUSTOM EDIT] AI Sales Agent (feature 6 of 8)
+    'ai-agent': <AiSalesAgentSettingsPanel />,
   };
 
   return (

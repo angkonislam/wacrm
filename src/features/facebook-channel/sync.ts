@@ -25,6 +25,8 @@ import {
 import { runAutomationRules } from "@/features/automation-rules/engine";
 // [CUSTOM EDIT] Reports CSAT keyword rating capture (Chatwoot-gap #4).
 import { maybeCaptureKeywordRating } from "@/features/reports/csat";
+// [CUSTOM EDIT] AI Sales Agent (feature 6 of 8): DM hook, OFF by default.
+import { dispatchAiSalesInbound } from "@/features/ai-sales-agent/server";
 
 
 export interface FacebookIntegration {
@@ -209,6 +211,38 @@ export async function ingestFacebookEvent(
         accountId, channel: "facebook",
         channelConversationId: conversationId, text: event.text,
       });
+      // [CUSTOM EDIT] AI Sales Agent (feature 6 of 8): after the
+      // DM is recorded (echoes already ignored above). Comment
+      // keyword automation below keeps precedence for comments.
+      // Never throws; OFF by default.
+      if (event.text) {
+        const ai = await dispatchAiSalesInbound({
+          db,
+          accountId,
+          channel: "facebook",
+          conversationId,
+          inboundText: event.text,
+          senderType: "customer",
+          lastCustomerMessageAt: new Date().toISOString(),
+          send: async (text) => {
+            if (!pageToken) return false;
+            const sent = await sendMessengerText(pageToken, event.psid, text);
+            await recordMessage(db, accountId, conversationId, {
+              direction: "outbound",
+              sender_type: "bot",
+              content_text: text,
+              source: "ai_sales_agent",
+              external_message_id: sent.messageId,
+              status: sent.ok ? "sent" : "failed",
+            });
+            if (sent.ok) {
+              await touchConversation(db, accountId, conversationId, text, false);
+            }
+            return sent.ok;
+          },
+        });
+        if (ai.handled) return { handled: `ai_${ai.outcome}` };
+      }
     }
     return { handled: inserted ? "message" : "message_replay" };
   }
