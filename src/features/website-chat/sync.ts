@@ -13,6 +13,10 @@ import {
   type CommentRule,
   type WebsiteWidgetConfig,
 } from "./logic";
+// [CUSTOM EDIT] Automation Rules (Chatwoot-gap #3): away/keyword
+// auto-reply when no per-channel FAQ rule matched (legacy
+// specific rule wins, so a visitor never gets two bot replies).
+import { runAutomationRules } from "@/features/automation-rules/engine";
 
 export interface WebsiteIntegration {
   id: string;
@@ -206,7 +210,8 @@ export async function storeVisitorMessage(
 
   const { data: conv } = await db
     .from("channel_conversations")
-    .select("unread_count")
+    // [CUSTOM EDIT] contact_id for the automation opt-out check.
+    .select("unread_count, contact_id")
     .eq("id", conversationId)
     .eq("account_id", integration.accountId)
     .maybeSingle();
@@ -236,7 +241,41 @@ export async function storeVisitorMessage(
     .eq("channel", "website")
     .eq("enabled", true);
   const rule = matchCommentRule((rules ?? []) as CommentRule[], text, "");
-  if (!rule) return { botReply: null };
+  if (!rule) {
+    // [CUSTOM EDIT] Automation Rules: fail-safe, never throws.
+    let automationReply: string | null = null;
+    await runAutomationRules(db, {
+      accountId: integration.accountId,
+      channel: "website",
+      conversationKey: conversationId,
+      contactId: (conv?.contact_id as string | null) ?? null,
+      text,
+      send: async (replyText, kind) => {
+        const { error } = await db.from("channel_messages").insert({
+          account_id: integration.accountId,
+          conversation_id: conversationId,
+          channel: "website",
+          direction: "outbound",
+          sender_type: "bot",
+          content_text: replyText,
+          source: `automation_${kind}`,
+          status: "sent",
+        });
+        if (error) return false;
+        await db
+          .from("channel_conversations")
+          .update({
+            last_message_text: replyText.slice(0, 200),
+            last_message_at: new Date().toISOString(),
+          })
+          .eq("id", conversationId)
+          .eq("account_id", integration.accountId);
+        automationReply = replyText;
+        return true;
+      },
+    });
+    return { botReply: automationReply };
+  }
 
   await db.from("channel_messages").insert({
     account_id: integration.accountId,

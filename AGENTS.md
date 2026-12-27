@@ -197,6 +197,21 @@ point; every commit after that is Angkon's.
     WhatsApp + channel lists. Viewer read-only, agent+ edit. See
     `src/features/labels-team-assign/README.md`.
 
+22. **Automation Rules (2026-12-27, Chatwoot-gap #3)** —
+    business-hours away reply (per-account timezone + weekly
+    hours incl. overnight, editable message, toggle, 12h
+    default cooldown) + keyword rules (keywords, exact/contains,
+    scope all/one channel, reply, cooldown) across WhatsApp /
+    Facebook / Instagram / TikTok / Website, migration 088
+    (087 pre-allocated to Labels PR #20; registry row 24).
+    Settings → Automation rules (owner/admin edit, viewer
+    read-only, simulate box sends nothing). Keyword beats away;
+    echo/STOP/opt-out/reply-window gates first; cooldown claimed
+    atomically; engine never throws (webhook ack safe). New
+    tables, not comment_automation_rules (see README). No
+    channel connected yet. See
+    `src/features/automation-rules/README.md`.
+
 ## Architecture in brief
 
 - **App:** Next.js (App Router) + React + TypeScript, Tailwind,

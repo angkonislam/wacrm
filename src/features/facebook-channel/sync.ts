@@ -13,7 +13,14 @@ import {
   type CommentRule,
   type FacebookEvent,
 } from "./logic";
-import { sendPrivateReply, sendPublicCommentReply } from "./graph";
+import {
+  sendMessengerText,
+  sendPrivateReply,
+  sendPublicCommentReply,
+} from "./graph";
+// [CUSTOM EDIT] Automation Rules (Chatwoot-gap #3): away/keyword
+// auto-reply on Messenger DMs (comments keep comment-to-DM above).
+import { runAutomationRules } from "@/features/automation-rules/engine";
 
 export interface FacebookIntegration {
   id: string;
@@ -156,6 +163,31 @@ export async function ingestFacebookEvent(
     });
     if (inserted) {
       await touchConversation(db, accountId, conversationId, event.text, true);
+      // [CUSTOM EDIT] Automation Rules: fail-safe, never throws.
+      if (event.text && pageToken) {
+        const automation = await runAutomationRules(db, {
+          accountId,
+          channel: "facebook",
+          conversationKey: conversationId,
+          text: event.text,
+          send: async (replyText, kind) => {
+            const sent = await sendMessengerText(pageToken, event.psid, replyText);
+            await recordMessage(db, accountId, conversationId, {
+              direction: "outbound",
+              sender_type: "bot",
+              content_text: replyText,
+              source: `automation_${kind}`,
+              external_message_id: sent.messageId,
+              status: sent.ok ? "sent" : "failed",
+            });
+            if (sent.ok) {
+              await touchConversation(db, accountId, conversationId, replyText, false);
+            }
+            return sent.ok;
+          },
+        });
+        if (automation.sent) return { handled: `automation_${automation.kind}` };
+      }
     }
     return { handled: inserted ? "message" : "message_replay" };
   }
