@@ -52,7 +52,8 @@
     "email": "Email",
     "mobile": "Mobile app",
     "calls": "Calls",
-    "attribution": "Ad Attribution"
+    "attribution": "Ad Attribution",
+    "connections": "Connections"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -80,6 +81,7 @@
     "email": "Email",
     "calls": "Calls",
     "attribution": "Ad Attribution",
+    "connections": "Connections",
     "flows": "Flows",
     "agents": "AI Agents"
   },
@@ -4210,5 +4212,41 @@
     "orderCampaignHint": "Optional. Leave empty to use the customer's first-touch campaign automatically.",
     "ruleCampaign": "Campaign tag (optional)",
     "ruleCampaignHint": "Applied as first touch to customers this rule touches, so their orders show under this campaign in Attribution."
+  },
+  "Connections": {
+    "title": "Connections",
+    "subtitle": "Every channel and helper in one place. Tap a card to set it up.",
+    "summary": "{connected} of {total} connected. Tap a card to set it up.",
+    "loading": "Checking…",
+    "lastActivity": "Last activity: {date}",
+    "noActivity": "No activity yet",
+    "devices": "{count, plural, =1 {# device} other {# devices}}",
+    "states": {
+      "connected": "Connected",
+      "disabled": "Turned off",
+      "not-connected": "Not connected"
+    },
+    "names": {
+      "whatsapp": "WhatsApp",
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "tiktok": "TikTok",
+      "website": "Website chat",
+      "email": "Email",
+      "woocommerce": "WooCommerce",
+      "ai-agent": "AI Agent",
+      "notifications": "Notifications"
+    },
+    "descriptions": {
+      "whatsapp": "Customer messages & broadcast",
+      "facebook": "Messenger + comment-to-DM",
+      "instagram": "DM, story + comment-to-DM",
+      "tiktok": "DM inbox + auto-reply",
+      "website": "Live chat on your shop",
+      "email": "Customer email inbox",
+      "woocommerce": "Orders from your store",
+      "ai-agent": "Auto sales replies",
+      "notifications": "Phone push alerts"
+    }
   }
 }

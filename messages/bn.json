@@ -52,7 +52,8 @@
     "email": "ইমেইল",
     "mobile": "মোবাইল অ্যাপ",
     "calls": "Calls",
-    "attribution": "বিজ্ঞাপনের ফলাফল"
+    "attribution": "বিজ্ঞাপনের ফলাফল",
+    "connections": "Connections"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -80,6 +81,7 @@
     "email": "ইমেইল",
     "calls": "Calls",
     "attribution": "বিজ্ঞাপনের ফলাফল",
+    "connections": "Connections",
     "flows": "Flows",
     "agents": "AI Agents"
   },
@@ -4210,5 +4212,41 @@
     "orderCampaignHint": "Optional। খালি রাখলে customer-এর first-touch campaign নিজে থেকে ব্যবহৃত হবে।",
     "ruleCampaign": "Campaign tag (optional)",
     "ruleCampaignHint": "এই rule যেসব customer-কে ছোঁবে তাদের first touch হিসেবে লাগবে, যাতে তাদের order Attribution-এ এই campaign-এর নিচে দেখায়।"
+  },
+  "Connections": {
+    "title": "Connections",
+    "subtitle": "সব channel আর সাহায্যকারী এক জায়গায়। Setup করতে card-এ tap করো।",
+    "summary": "{total}টার মধ্যে {connected}টা connected। Setup করতে card-এ tap করো।",
+    "loading": "যাচাই হচ্ছে…",
+    "lastActivity": "শেষ activity: {date}",
+    "noActivity": "এখনো কোনো activity নেই",
+    "devices": "{count, plural, =1 {# device} other {# devices}}",
+    "states": {
+      "connected": "Connected",
+      "disabled": "বন্ধ করা আছে",
+      "not-connected": "Connect করা নেই"
+    },
+    "names": {
+      "whatsapp": "WhatsApp",
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "tiktok": "TikTok",
+      "website": "Website chat",
+      "email": "Email",
+      "woocommerce": "WooCommerce",
+      "ai-agent": "AI Agent",
+      "notifications": "Notification"
+    },
+    "descriptions": {
+      "whatsapp": "Customer message ও broadcast",
+      "facebook": "Messenger + comment-to-DM",
+      "instagram": "DM, story + comment-to-DM",
+      "tiktok": "DM inbox + auto-reply",
+      "website": "Shop-এ live chat",
+      "email": "Customer email inbox",
+      "woocommerce": "Store থেকে order",
+      "ai-agent": "Auto sales reply",
+      "notifications": "Phone-এ push alert"
+    }
   }
 }
