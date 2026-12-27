@@ -90,6 +90,9 @@ export function buildBackup(
     excluded: [
       "WhatsApp/Meta access tokens",
       "WooCommerce webhook secret",
+      // [CUSTOM EDIT] Email inbox (Chatwoot-gap #5): email_settings
+      // is never in the export table list; named here for clarity.
+      "Email mailbox passwords and Resend secrets",
       "API keys and encryption keys",
       "Login passwords (never stored by the CRM)",
     ],

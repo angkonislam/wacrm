@@ -22,6 +22,7 @@ import {
   Camera, // [CUSTOM EDIT] Instagram channel nav icon (Phase 2 #2)
   Music2, // [CUSTOM EDIT] TikTok channel nav icon (Phase 2 #4)
   Globe, // [CUSTOM EDIT] Website live chat nav icon (Phase 2 #3)
+  Mail, // [CUSTOM EDIT] Email inbox nav icon (Chatwoot-gap #5)
   ShoppingBag, // [CUSTOM EDIT] Orders nav icon (order management)
   BarChart3, // [CUSTOM EDIT] Reports nav icon (Chatwoot-gap #4)
   Shield,
@@ -115,6 +116,8 @@ const navItems: NavItem[] = [
   { href: "/website", labelKey: "website", icon: Globe },
   // [CUSTOM EDIT] Reports + CSAT (Chatwoot-gap #4)
   { href: "/reports", labelKey: "reports", icon: BarChart3 },
+  // [CUSTOM EDIT] Email inbox (Chatwoot-gap #5)
+  { href: "/email", labelKey: "email", icon: Mail },
   { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
   { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
   { href: "/automations", labelKey: "automations", icon: Zap },

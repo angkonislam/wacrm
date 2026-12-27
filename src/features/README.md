@@ -37,6 +37,7 @@ change with files, how it works, and how to test.
 | [automation-rules](automation-rules/README.md) | Business-hours away reply + cross-channel keyword auto-replies (WhatsApp/FB/IG/TikTok/Website), cooldowns, simulate box; migration 088 (Chatwoot-gap #3) | [automation-rules/README.md](automation-rules/README.md) |
 
 | [reports](reports/README.md) | Reports page (staff replies + first-response, channel volume/resolutions, sales per currency, broadcast performance) + CSAT 1-5 ratings (manual Ask rating link / keyword reply, auto-send toggle OFF by default); migration 089 (Chatwoot-gap #4) | [reports/README.md](reports/README.md) |
+| [email-inbox](email-inbox/README.md) | Customer email threads: Resend inbound webhook (live-ready) + SMTP/Resend replies; IMAP sync stub (Chatwoot-gap #5) | [email-inbox/README.md](email-inbox/README.md) |
 
 Small custom changes that live as marked edits inside upstream files
 (not folders here): MYR/BDT currencies (`src/lib/currency.ts`),
