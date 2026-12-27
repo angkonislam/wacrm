@@ -51,7 +51,8 @@
     "reports": "রিপোর্ট",
     "email": "ইমেইল",
     "mobile": "মোবাইল অ্যাপ",
-    "calls": "Calls"
+    "calls": "Calls",
+    "attribution": "বিজ্ঞাপনের ফলাফল"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -77,7 +78,8 @@
     "website": "Website",
     "reports": "রিপোর্ট",
     "email": "ইমেইল",
-    "calls": "Calls"
+    "calls": "Calls",
+    "attribution": "বিজ্ঞাপনের ফলাফল"
   },
   "ModeToggle": {
     "switchMode": "{mode} mode চালু করুন"
@@ -4150,5 +4152,57 @@
     "widgetTitle": "Callback due",
     "widgetDue": "আজ বা overdue মিলিয়ে {count}টা callback due",
     "widgetViewAll": "Calls page খুলুন"
+  },
+  "Attribution": {
+    "pageTitle": "বিজ্ঞাপনের ফলাফল",
+    "help": "কোন campaign, source বা medium থেকে প্রতিটি order এসেছে — নিজের website widget, WooCommerce order meta, staff-এর campaign tag আর comment-to-DM rule থেকে first-party ভাবে ধরা হয়। শুধু delivered revenue গোনা হয়; MYR আর BDT কখনো মেশানো হয় না।",
+    "pendingNote": "Migration 094 এখনো apply হয়নি, তাই attribution capture আর ad spend বন্ধ আছে। Order গুলো নিচে unattributed হিসেবে দেখাচ্ছে। এই PR merge হলেই নিজে থেকে চালু হয়ে যাবে।",
+    "from": "শুরু",
+    "to": "শেষ",
+    "groupBy": "Group করুন",
+    "campaign": "Campaign",
+    "source": "Source",
+    "medium": "Medium",
+    "campaignFilter": "Campaign filter",
+    "allCampaigns": "সব campaign",
+    "exportCsv": "CSV Export",
+    "orders": "Order",
+    "confirmed": "Confirmed",
+    "delivered": "Delivered",
+    "cancelledReturned": "Cancelled / Returned",
+    "deliveredRevenue": "Delivered revenue",
+    "confirmationRate": "Confirmation rate",
+    "returnRate": "Return rate",
+    "adSpend": "বিজ্ঞাপন খরচ",
+    "costPerDelivered": "প্রতি delivered খরচ",
+    "roas": "ROAS",
+    "currency": "Currency",
+    "unattributed": "Unattributed",
+    "reportTitle": "Attribution report",
+    "reportHelp": "Confirmed = confirmed + shipped + delivered। Return rate = returned / (delivered + returned)। Cancelled/returned order কখনো revenue হিসেবে গোনা হয় না।",
+    "noData": "এই তারিখের মধ্যে এখনো কোনো order নেই।",
+    "spendCampaignOnly": "Ad spend campaign অনুযায়ী দেওয়া হয়, তাই খরচ, প্রতি delivered খরচ আর ROAS শুধু Campaign view-তে দেখায় (source/medium row-তে দিলে double-count হতো)।",
+    "spendTitle": "বিজ্ঞাপন খরচ (admin)",
+    "spendHelp": "প্রতি campaign আর period-এ কত খরচ করেছেন লিখুন (যেমন Ads Manager থেকে)। একই campaign আর currency-র delivered revenue-র সাথে মিলিয়ে প্রতি delivered খরচ আর ROAS বের হয়। Period report range-এর সাথে মিললেই পুরো খরচ গোনা হয়।",
+    "campaignPlaceholder": "যেমন: ramadan_sale",
+    "periodStart": "Period শুরু",
+    "periodEnd": "Period শেষ",
+    "period": "Period",
+    "amount": "পরিমাণ",
+    "spendAdd": "খরচ যোগ করুন",
+    "spendUpdate": "খরচ Update করুন",
+    "spendDelete": "খরচের entry মুছুন",
+    "cancel": "বাতিল",
+    "spendEmpty": "এখনো কোনো বিজ্ঞাপন খরচ দেওয়া হয়নি। উপরে প্রথম campaign-এর খরচ যোগ করুন।",
+    "spendAdminOnly": "বিজ্ঞাপন খরচ শুধু admin দিতে পারেন। প্রতি delivered খরচ আর ROAS দেখতে owner/admin-কে campaign খরচ দিতে বলুন।",
+    "loadFailed": "Attribution data load করা যায়নি।",
+    "spendInvalid": "Campaign, সঠিক period আর 0 বা তার বেশি পরিমাণ দিন।",
+    "spendSaved": "বিজ্ঞাপন খরচ Save হয়েছে।",
+    "spendSaveFailed": "বিজ্ঞাপন খরচ Save করা যায়নি।",
+    "campaignOptional": "Campaign (optional)",
+    "campaignHint": "কোন ad/campaign থেকে এই customer এসেছেন? যেমন: ramadan_sale। First touch হিসেবে থাকে আর Attribution report-এ ব্যবহৃত হয়।",
+    "orderCampaignHint": "Optional। খালি রাখলে customer-এর first-touch campaign নিজে থেকে ব্যবহৃত হবে।",
+    "ruleCampaign": "Campaign tag (optional)",
+    "ruleCampaignHint": "এই rule যেসব customer-কে ছোঁবে তাদের first touch হিসেবে লাগবে, যাতে তাদের order Attribution-এ এই campaign-এর নিচে দেখায়।"
   }
 }

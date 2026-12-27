@@ -132,6 +132,14 @@ import {
   CallHistory,
   QuickLogButton,
 } from "../call-centre/call-ui";
+// [CUSTOM EDIT] Ad Attribution: optional campaign on manual orders;
+// empty = inherit the contact's first touch.
+import {
+  isMissingAttribution,
+  manualCampaignAttribution,
+  parseAttributionInput,
+  type Attribution,
+} from "../ad-attribution/logic";
 
 interface ContactOption {
   id: string;
@@ -210,6 +218,7 @@ export function OrdersPage() {
   const tProd = useTranslations("Products"); // [CUSTOM EDIT] roadmap #7
   const tHist = useTranslations("CustomerHistory"); // [CUSTOM EDIT] roadmap #8
   const tCalls = useTranslations("Calls"); // [CUSTOM EDIT] call centre lite
+  const tAttr = useTranslations("Attribution"); // [CUSTOM EDIT] Ad Attribution
   const locale = useLocale();
   const searchParams = useSearchParams();
   const { accountId, user, defaultCurrency } = useAuth();
@@ -267,6 +276,10 @@ export function OrdersPage() {
   const [source, setSource] = useState<string>("manual");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>("unpaid");
+  const [campaign, setCampaign] = useState(""); // [CUSTOM EDIT] Ad Attribution
+  const [contactAttribution, setContactAttribution] = useState<
+    Record<string, Attribution>
+  >({});
 
   const totals = useMemo(
     () => computeTotals(items, delivery, discount),
@@ -280,7 +293,8 @@ export function OrdersPage() {
     if (!accountId) return;
     setLoading(true);
     const supabase = createClient();
-    const [ordersRes, contactsRes, paymentsRes, catalogRes] = await Promise.all([
+    const [ordersRes, contactsRes, paymentsRes, catalogRes, attributionRes] =
+      await Promise.all([
       supabase
         .from("orders")
         .select("*, items:order_items(*)")
@@ -292,6 +306,14 @@ export function OrdersPage() {
         .select("id, name, phone")
         .eq("account_id", accountId)
         .order("name", { ascending: true })
+        .limit(1000),
+      // [CUSTOM EDIT] Ad Attribution: contact first-touch map for
+      // order inheritance. Errors pre-094 and is ignored.
+      supabase
+        .from("contacts")
+        .select("id, attribution")
+        .eq("account_id", accountId)
+        .not("attribution", "is", null)
         .limit(1000),
       // [CUSTOM EDIT] Payment Status (roadmap #4): the ledger.
       supabase
@@ -359,6 +381,18 @@ export function OrdersPage() {
       );
     }
     setContacts((contactsRes.data ?? []) as ContactOption[]);
+    // [CUSTOM EDIT] Ad Attribution first-touch map (empty pre-094).
+    if (!attributionRes.error) {
+      const map: Record<string, Attribution> = {};
+      for (const row of (attributionRes.data ?? []) as Record<
+        string,
+        unknown
+      >[]) {
+        const parsed = parseAttributionInput(row.attribution);
+        if (parsed) map[String(row.id)] = parsed;
+      }
+      setContactAttribution(map);
+    }
     setLoading(false);
   }, [accountId, t]);
 
@@ -547,6 +581,7 @@ export function OrdersPage() {
     setSource("manual");
     setPaymentMethod("cod");
     setPaymentStatus("unpaid");
+    setCampaign(""); // [CUSTOM EDIT] Ad Attribution
     setSelected(null);
     setCreateOpen(true);
   }
@@ -567,6 +602,7 @@ export function OrdersPage() {
     setSource("manual");
     setPaymentMethod("cod");
     setPaymentStatus("unpaid");
+    setCampaign(""); // [CUSTOM EDIT] Ad Attribution
   }
 
   async function handleCreate() {
@@ -638,29 +674,59 @@ export function OrdersPage() {
       }
 
       const finalTotals = computeTotals(validItems, delivery, discount);
-      const { data: order, error: orderError } = await supabase
+      // [CUSTOM EDIT] Ad Attribution: staff campaign tag wins;
+      // otherwise the order inherits the contact's first touch
+      // (website/Woo/comment-rule capture). Also fills the
+      // contact's first touch when staff tagged a campaign and
+      // none is stored yet. All best-effort pre-094.
+      const orderAttribution =
+        manualCampaignAttribution(campaign, "manual") ??
+        contactAttribution[finalContactId] ??
+        null;
+      if (campaign.trim() && finalContactId && orderAttribution) {
+        await supabase
+          .from("contacts")
+          .update({ attribution: orderAttribution })
+          .eq("id", finalContactId)
+          .eq("account_id", accountId)
+          .is("attribution", null);
+      }
+      const orderFields = {
+        account_id: accountId,
+        contact_id: finalContactId,
+        source,
+        currency,
+        subtotal: finalTotals.subtotal,
+        delivery_charge: finalTotals.delivery_charge,
+        discount: finalTotals.discount,
+        total: finalTotals.total,
+        cod_amount: roundMoney(Math.max(0, cod)),
+        payment_method: paymentMethod,
+        payment_status: paymentStatus,
+        customer_name: customerName || null,
+        customer_phone: customerPhone || null,
+        customer_address: address.trim() || null,
+        note: note.trim() || null,
+        created_by: user.id,
+      };
+      let { data: order, error: orderError } = await supabase
         .from("orders")
-        .insert({
-          account_id: accountId,
-          contact_id: finalContactId,
-          source,
-          currency,
-          subtotal: finalTotals.subtotal,
-          delivery_charge: finalTotals.delivery_charge,
-          discount: finalTotals.discount,
-          total: finalTotals.total,
-          cod_amount: roundMoney(Math.max(0, cod)),
-          payment_method: paymentMethod,
-          payment_status: paymentStatus,
-          customer_name: customerName || null,
-          customer_phone: customerPhone || null,
-          customer_address: address.trim() || null,
-          note: note.trim() || null,
-          created_by: user.id,
-        })
+        .insert(
+          (orderAttribution
+            ? { ...orderFields, attribution: orderAttribution }
+            : orderFields) as Record<string, unknown>,
+        )
         .select("*")
         .single();
-      if (orderError) throw orderError;
+      if (orderError && orderAttribution && isMissingAttribution(orderError)) {
+        // Pre-094: retry without the attribution column.
+        ({ data: order, error: orderError } = await supabase
+          .from("orders")
+          .insert(orderFields)
+          .select("*")
+          .single());
+      }
+      if (orderError || !order) throw orderError;
 
       // [CUSTOM EDIT] Product Catalog (roadmap #7): snapshot
       // name/price + optional catalog link.
@@ -1589,6 +1655,18 @@ export function OrdersPage() {
               <Label>{t("note")}</Label>
               <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
             </div>
+            {/* [CUSTOM EDIT] Ad Attribution optional campaign */}
+            <div>
+              <Label>{tAttr("campaignOptional")}</Label>
+              <Input
+                value={campaign}
+                onChange={(e) => setCampaign(e.target.value)}
+                placeholder={tAttr("campaignPlaceholder")}
+              />
+              <p className="mt-1 text-xs text-muted-foreground">
+                {tAttr("orderCampaignHint")}
+              </p>
+            </div>
             <div className="space-y-1 rounded-lg bg-muted/50 p-3 text-sm">
               <div className="flex justify-between"><span>{t("subtotal")}</span><span>{formatCurrency(totals.subtotal, currency)}</span></div>
               <div className="flex justify-between"><span>{t("deliveryCharge")}</span><span>{formatCurrency(totals.delivery_charge, currency)}</span></div>
@@ -1634,6 +1712,17 @@ export function OrdersPage() {
                   <Badge className={STATUS_CLASSES[selected.status]} variant="secondary">
                     {t(`status.${selected.status}`)}
                   </Badge>
+                  {/* [CUSTOM EDIT] Ad Attribution campaign badge */}
+                  {parseAttributionInput(selected.attribution)
+                    ?.utm_campaign && (
+                    <Badge variant="outline">
+                      {tAttr("campaign")}:{" "}
+                      {
+                        parseAttributionInput(selected.attribution)
+                          ?.utm_campaign
+                      }
+                    </Badge>
+                  )}
                   {canEdit &&
                     nextStatuses(selected.status).map((s) => (
                       <Button

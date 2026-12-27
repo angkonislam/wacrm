@@ -33,6 +33,7 @@ const pageTitles: Record<string, string> = {
   "/website": "website", // [CUSTOM EDIT] Website live chat (Phase 2 #3)
   "/reports": "reports", // [CUSTOM EDIT] Reports + CSAT (Chatwoot-gap #4)
   "/email": "email", // [CUSTOM EDIT] Email inbox (Chatwoot-gap #5)
+  "/attribution": "attribution", // [CUSTOM EDIT] Ad Attribution
   "/pipelines": "pipelines",
   "/broadcasts": "broadcasts",
   "/automations": "automations",

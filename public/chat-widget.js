@@ -5,7 +5,11 @@
  * Vanilla JS, no dependencies, scoped styles (wacrm-chat-*).
  * Visitor id + name/phone state live in localStorage; messages
  * poll the CRM widget API. Page URL is sent as context so staff
- * see which product the visitor is asking about. */
+ * see which product the visitor is asking about.
+ * [CUSTOM EDIT] Ad Attribution: first-touch UTM/click ids from
+ * the landing URL are kept in first-party localStorage on THIS
+ * site only (no cross-site tracking) and sent with the chat
+ * session so staff can see which campaign brought the customer. */
 (function () {
   "use strict";
   var script = document.currentScript;
@@ -27,6 +31,30 @@
           });
     localStorage.setItem(LS_VISITOR, visitorId);
   }
+
+  // [CUSTOM EDIT] Ad Attribution first-touch capture.
+  var LS_ATTRIBUTION = "wacrm_attribution_first_touch";
+  function captureAttribution() {
+    try {
+      var stored = localStorage.getItem(LS_ATTRIBUTION);
+      if (stored) return JSON.parse(stored);
+      var params = new URLSearchParams(location.search);
+      var keys = ["utm_source","utm_medium","utm_campaign","utm_content","utm_term","fbclid","gclid","ttclid"];
+      var a = {};
+      keys.forEach(function (k) {
+        var v = params.get(k);
+        if (v) a[k] = v.slice(0, 200);
+      });
+      if (!Object.keys(a).length) return null;
+      a.landing_page = (location.origin + location.pathname).slice(0, 1000);
+      if (document.referrer) a.referrer = document.referrer.slice(0, 1000);
+      a.captured_via = "website";
+      a.captured_at = new Date().toISOString();
+      localStorage.setItem(LS_ATTRIBUTION, JSON.stringify(a));
+      return a;
+    } catch (e) { return null; }
+  }
+  var attribution = captureAttribution();
 
   var cfg = { title: "Chat", greeting: "", color: "#14532d", requireContact: true };
   var hasContact = localStorage.getItem(LS_CONTACT) === "1";
@@ -151,6 +179,7 @@
         body: JSON.stringify({
           action: "session", visitorId: visitorId, name: name,
           phone: phone, pageUrl: location.href, hp: hp,
+          attribution: attribution,
         }),
       }).then(function (res) {
         if (!res.ok) {
@@ -175,7 +204,7 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action: "message", visitorId: visitorId, text: text,
-        pageUrl: location.href, hp: hp,
+        pageUrl: location.href, hp: hp, attribution: attribution,
       }),
     }).then(function (res) {
       if (!res.ok && res.data.error === "contact_required") {

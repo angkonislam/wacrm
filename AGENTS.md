@@ -300,6 +300,28 @@ point; every commit after that is Angkon's.
     future in the feature README; no provider code/credentials).
     See `src/features/call-centre/README.md`.
 
+    Items 21-27 are pre-allocated to parallel PRs (labels/assign,
+    automation rules, reports, email, PWA, AI agent, call centre);
+    merge in migration order 087-094.
+
+28. **Ad Attribution (2026-12-27)** — first-party campaign capture
+    (UTM + fbclid/gclid/ttclid + landing/referrer): website widget
+    first-touch in localStorage on the shop site only, WooCommerce
+    order meta (core Order Attribution + `_utm_*` plugin keys,
+    defensive), manual order/contact campaign field (empty order
+    campaign inherits contact first touch), FB/IG comment-to-DM
+    rule campaign tag. `attribution` JSONB on contacts (first
+    touch, never overwritten) + orders (order-time snapshot) +
+    channel_conversations; `ad_spend` manual spend (admin-only
+    RLS). Standalone `/attribution` report (Reports page is a
+    parallel unmerged PR — merge-order note in README): by
+    campaign/source/medium, delivered revenue per currency
+    (MYR/BDT separate), confirmation/return rates,
+    cost-per-delivered + ROAS when spend entered, date range,
+    CSV. No cross-site tracking. Migration 094 (087-093
+    pre-allocated to parallel PRs). See
+    `src/features/ad-attribution/README.md`.
+
 ## Architecture in brief
 
 - **App:** Next.js (App Router) + React + TypeScript, Tailwind,

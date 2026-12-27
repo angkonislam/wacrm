@@ -26,6 +26,7 @@ import {
   ShoppingBag, // [CUSTOM EDIT] Orders nav icon (order management)
   BarChart3, // [CUSTOM EDIT] Reports nav icon (Chatwoot-gap #4)
   PhoneCall, // [CUSTOM EDIT] Calls nav icon (call centre lite)
+  Target, // [CUSTOM EDIT] Ad Attribution nav icon
   Shield,
   User,
   UserCog,
@@ -121,6 +122,8 @@ const navItems: NavItem[] = [
   { href: "/reports", labelKey: "reports", icon: BarChart3 },
   // [CUSTOM EDIT] Email inbox (Chatwoot-gap #5)
   { href: "/email", labelKey: "email", icon: Mail },
+  // [CUSTOM EDIT] Ad Attribution
+  { href: "/attribution", labelKey: "attribution", icon: Target },
   { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
   { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
   { href: "/automations", labelKey: "automations", icon: Zap },

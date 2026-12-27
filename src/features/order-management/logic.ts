@@ -3,6 +3,9 @@
 // format, missing-table detection. No I/O — unit-tested in
 // logic.test.ts. Schema: supabase/migrations/075_orders.sql.
 
+// [CUSTOM EDIT] Ad Attribution (migration 094)
+import type { Attribution } from "../ad-attribution/logic";
+
 export const ORDER_STATUSES = [
   "pending",
   "confirmed",
@@ -102,6 +105,9 @@ export interface Order {
   // [CUSTOM EDIT] Product Catalog (roadmap #7, migration 080)
   stock_decremented_at?: string | null;
   stock_restored_at?: string | null;
+  // [CUSTOM EDIT] Ad Attribution (migration 094) — touch snapshot
+  // at order time; absent until the migration applies.
+  attribution?: Attribution | null;
   created_at: string;
   updated_at: string;
   items?: OrderItem[];

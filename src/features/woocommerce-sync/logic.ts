@@ -12,6 +12,11 @@ import {
   type PaymentMethod,
   type PaymentStatus,
 } from "@/features/order-management/logic";
+// [CUSTOM EDIT] Ad Attribution: UTM/click ids from order meta.
+import {
+  parseWooAttribution,
+  type Attribution,
+} from "@/features/ad-attribution/logic";
 
 export const WOO_TOPICS = ["order.created", "order.updated"] as const;
 // [CUSTOM EDIT] Product Catalog (roadmap #7): product.* topics are
@@ -48,6 +53,8 @@ export interface MappedWooOrder {
   customer_name: string | null;
   customer_phone: string | null;
   customer_email: string | null;
+  // [CUSTOM EDIT] Ad Attribution touch from order meta (or null).
+  attribution: Attribution | null;
   customer_address: string | null;
   note: string | null;
   // [CUSTOM EDIT] Product Catalog (roadmap #7): Woo product id per
@@ -254,6 +261,7 @@ export function mapWooOrder(
     customer_name: name || null,
     customer_phone: phone || null,
     customer_email: str(billing.email) || null,
+    attribution: parseWooAttribution(p), // [CUSTOM EDIT] Ad Attribution
     customer_address: address,
     note: noteParts.join("\n"),
     items,

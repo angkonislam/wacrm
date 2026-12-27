@@ -28,6 +28,13 @@ import { maybeCaptureKeywordRating } from "@/features/reports/csat";
 // [CUSTOM EDIT] AI Sales Agent (feature 6 of 8): DM hook, OFF by default.
 import { dispatchAiSalesInbound } from "@/features/ai-sales-agent/server";
 
+// [CUSTOM EDIT] Ad Attribution: rule campaign tag -> first touch.
+import {
+  applyFirstTouchToContact,
+  applyFirstTouchToConversation,
+  loadCommentRules,
+} from "@/features/ad-attribution/capture";
+import { manualCampaignAttribution } from "@/features/ad-attribution/logic";
 
 export interface FacebookIntegration {
   id: string;
@@ -267,18 +274,42 @@ export async function ingestFacebookEvent(
   if (!inserted) return { handled: "comment_replay" };
   await touchConversation(db, accountId, conversationId, event.text, true);
 
-  const { data: rules } = await db
-    .from("comment_automation_rules")
-    .select("id, keyword, post_id, dm_reply_text, public_reply_text, enabled")
-    .eq("account_id", accountId)
-    .eq("channel", "facebook")
-    .eq("enabled", true);
-  const rule = matchCommentRule(
-    (rules ?? []) as CommentRule[],
-    event.text,
-    event.postId,
+  // [CUSTOM EDIT] Ad Attribution: rules incl. campaign_tag,
+  // graceful pre-094.
+  const rules = await loadCommentRules(db, accountId, "facebook");
+  const rule = matchCommentRule(rules as CommentRule[], event.text, event.postId);
+  if (!rule) return { handled: "comment" };
+  // [CUSTOM EDIT] Ad Attribution: campaign tag = first touch on
+  // the thread and its linked contact (orders inherit it later).
+  const ruleAttribution = manualCampaignAttribution(
+    rule.campaign_tag,
+    "facebook",
+    "facebook",
+    "comment_dm",
   );
-  if (!rule || !pageToken) return { handled: "comment" };
+  if (ruleAttribution) {
+    await applyFirstTouchToConversation(
+      db,
+      accountId,
+      conversationId,
+      ruleAttribution,
+    );
+    const { data: conv } = await db
+      .from("channel_conversations")
+      .select("contact_id")
+      .eq("id", conversationId)
+      .eq("account_id", accountId)
+      .maybeSingle();
+    if (conv?.contact_id) {
+      await applyFirstTouchToContact(
+        db,
+        accountId,
+        conv.contact_id as string,
+        ruleAttribution,
+      );
+    }
+  }
+  if (!pageToken) return { handled: "comment" };
 
   // Comment-to-DM private reply (one per comment, 7 days).
   if (isWithinPrivateReplyWindow(event.createdTimeSec)) {

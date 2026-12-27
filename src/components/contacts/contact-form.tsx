@@ -30,6 +30,8 @@ import { useTranslations } from 'next-intl';
 // [CUSTOM EDIT] Opt-in/Opt-out (roadmap #6): agreed checkbox on create.
 import { Checkbox } from '@/components/ui/checkbox';
 import { setContactOptIn } from '@/features/opt-in-out/opt-in-ui';
+// [CUSTOM EDIT] Ad Attribution: optional campaign on manual create.
+import { manualCampaignAttribution } from '@/features/ad-attribution/logic';
 
 interface ContactFormProps {
   open: boolean;
@@ -52,6 +54,7 @@ export function ContactForm({
 }: ContactFormProps) {
   const t = useTranslations('Contacts.form');
   const tOpt = useTranslations('OptInOut'); // [CUSTOM EDIT] roadmap #6
+  const tAttr = useTranslations('Attribution'); // [CUSTOM EDIT] Ad Attribution
   const supabase = createClient();
   const { accountId } = useAuth();
   const isEdit = !!contact;
@@ -62,6 +65,7 @@ export function ContactForm({
   const [company, setCompany] = useState('');
   const [saving, setSaving] = useState(false);
   const [agreedMarketing, setAgreedMarketing] = useState(false); // [CUSTOM EDIT]
+  const [campaign, setCampaign] = useState(''); // [CUSTOM EDIT] Ad Attribution
 
   // Duplicate-phone detection for NEW contacts. `exact` (same digits)
   // hard-blocks the save; a fuzzy trunk-variant match only warns. The
@@ -84,6 +88,7 @@ export function ContactForm({
       setCompany(contact?.company ?? '');
       setSelectedTagIds(contactTags.map((ct) => ct.tag_id));
       setAgreedMarketing(false); // [CUSTOM EDIT]
+      setCampaign(''); // [CUSTOM EDIT] Ad Attribution
       setDupMatch(null);
       fetchTags();
     }
@@ -201,6 +206,18 @@ export function ContactForm({
         if (agreedMarketing && contactId) {
           const result = await setContactOptIn(contactId, 'unknown', 'opt_in', 'manual');
           if (result === 'pending') toast.warning(tOpt('toastPending'));
+        }
+        // [CUSTOM EDIT] Ad Attribution: staff campaign tag as the
+        // contact's first touch. Best-effort separate update so a
+        // pre-094 DB still creates the contact.
+        const attribution = manualCampaignAttribution(campaign, 'manual');
+        if (attribution && contactId) {
+          await supabase
+            .from('contacts')
+            .update({ attribution })
+            .eq('id', contactId)
+            .eq('account_id', accountId)
+            .is('attribution', null);
         }
       }
 
@@ -387,6 +404,25 @@ export function ContactForm({
               </div>
             )}
           </div>
+
+          {/* [CUSTOM EDIT] Ad Attribution campaign (create only) */}
+          {!isEdit && (
+            <div className="space-y-2">
+              <Label htmlFor="cf-campaign" className="text-muted-foreground">
+                {tAttr('campaignOptional')}
+              </Label>
+              <Input
+                id="cf-campaign"
+                value={campaign}
+                onChange={(e) => setCampaign(e.target.value)}
+                placeholder={tAttr('campaignPlaceholder')}
+                className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+              />
+              <p className="text-xs text-muted-foreground">
+                {tAttr('campaignHint')}
+              </p>
+            </div>
+          )}
 
           {/* [CUSTOM EDIT] Opt-in/Opt-out agreed checkbox (create only) */}
           {!isEdit && (

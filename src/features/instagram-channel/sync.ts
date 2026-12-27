@@ -28,6 +28,13 @@ import { maybeCaptureKeywordRating } from "@/features/reports/csat";
 // [CUSTOM EDIT] AI Sales Agent (feature 6 of 8): DM hook, OFF by default.
 import { dispatchAiSalesInbound } from "@/features/ai-sales-agent/server";
 
+// [CUSTOM EDIT] Ad Attribution: rule campaign tag -> first touch.
+import {
+  applyFirstTouchToContact,
+  applyFirstTouchToConversation,
+  loadCommentRules,
+} from "@/features/ad-attribution/capture";
+import { manualCampaignAttribution } from "@/features/ad-attribution/logic";
 
 export interface InstagramIntegration {
   id: string;
@@ -391,18 +398,48 @@ export async function ingestInstagramEvent(
     integration.created_by,
   );
 
-  const { data: rules } = await db
-    .from("comment_automation_rules")
-    .select("id, keyword, post_id, dm_reply_text, public_reply_text, enabled")
-    .eq("account_id", accountId)
-    .eq("channel", "instagram")
-    .eq("enabled", true);
+  // [CUSTOM EDIT] Ad Attribution: rules incl. campaign_tag,
+  // graceful pre-094.
+  const rules = await loadCommentRules(db, accountId, "instagram");
   const rule = matchCommentRule(
-    (rules ?? []) as CommentRule[],
+    rules as CommentRule[],
     event.text,
     event.mediaId,
   );
-  if (!rule || !pageToken) return { handled: "comment" };
+  if (!rule) return { handled: "comment" };
+  // [CUSTOM EDIT] Ad Attribution: campaign tag = first touch on
+  // the thread + the contact ensureContact just created/linked.
+  const ruleAttribution = manualCampaignAttribution(
+    rule.campaign_tag,
+    "instagram",
+    "instagram",
+    "comment_dm",
+  );
+  if (ruleAttribution) {
+    await applyFirstTouchToConversation(
+      db,
+      accountId,
+      conversation.id,
+      ruleAttribution,
+    );
+    const { data: conv } = await db
+      .from("channel_conversations")
+      .select("contact_id")
+      .eq("id", conversation.id)
+      .eq("account_id", accountId)
+      .maybeSingle();
+    const contactId =
+      (conv?.contact_id as string | null) ?? conversation.contactId;
+    if (contactId) {
+      await applyFirstTouchToContact(
+        db,
+        accountId,
+        contactId,
+        ruleAttribution,
+      );
+    }
+  }
+  if (!pageToken) return { handled: "comment" };
 
   // Comment-to-DM private reply (one per comment; Meta enforces
   // the 7-day window — IG comment webhooks carry no timestamp,
