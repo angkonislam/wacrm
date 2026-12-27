@@ -25,6 +25,18 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { GatedButton } from "@/components/ui/gated-button";
 import { useCan } from "@/hooks/use-can";
+// [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2)
+import { useLabels } from "@/features/labels-team-assign/use-labels";
+import {
+  LabelChips,
+  LabelsFilterBar,
+  labelsForConversation,
+} from "@/features/labels-team-assign/components";
+import {
+  filterByLabelsAssign,
+  type AssigneeFilter,
+  type ConversationLabel,
+} from "@/features/labels-team-assign/logic";
 
 interface ConversationListProps {
   activeConversationId: string | null;
@@ -88,6 +100,10 @@ export function ConversationList({
   const [tags, setTags] = useState<Tag[]>([]);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
+  // [CUSTOM EDIT] Labels + team assign filters (Chatwoot-gap #2)
+  const labelsState = useLabels("whatsapp");
+  const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
+  const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>("all");
 
   // Keep the latest callback in a ref so the fetch effect below can
   // have a stable, empty-dep identity. Previously the fetch useCallback
@@ -177,6 +193,19 @@ export function ConversationList({
   const filtered = useMemo(() => {
     let result = applyInboxFilter(conversations, filter, now);
 
+    // [CUSTOM EDIT] Labels + team assign filters (Chatwoot-gap #2)
+    result = filterByLabelsAssign(
+      result,
+      (c) => c.id,
+      (c) => c.assigned_agent_id ?? null,
+      labelsState.linksByConversation,
+      {
+        labelIds: selectedLabelIds,
+        assignee: assigneeFilter,
+        currentUserId: labelsState.currentUserId,
+      },
+    );
+
     // Contact-based filters (tags via OR logic, exact company match).
     if (selectedTagIds.length > 0 || selectedCompany !== null) {
       result = result.filter((c) =>
@@ -198,7 +227,19 @@ export function ConversationList({
     }
 
     return result;
-  }, [conversations, filter, now, search, selectedTagIds, selectedCompany]);
+  }, [
+    conversations,
+    filter,
+    now,
+    search,
+    selectedTagIds,
+    selectedCompany,
+    // [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2)
+    labelsState.linksByConversation,
+    labelsState.currentUserId,
+    selectedLabelIds,
+    assigneeFilter,
+  ]);
 
   const toggleTag = useCallback((id: string) => {
     setSelectedTagIds((prev) =>
@@ -378,6 +419,15 @@ export function ConversationList({
           )}
         </div>
 
+        {/* [CUSTOM EDIT] Labels + team assign filters (Chatwoot-gap #2) */}
+        <LabelsFilterBar
+          state={labelsState}
+          selectedLabelIds={selectedLabelIds}
+          onLabelIdsChange={setSelectedLabelIds}
+          assignee={assigneeFilter}
+          onAssigneeChange={setAssigneeFilter}
+        />
+
         {hasContactFilters && (
           <div className="flex flex-wrap items-center gap-1">
             {selectedTagIds.map((id) => {
@@ -440,6 +490,8 @@ export function ConversationList({
                 isActive={conv.id === activeConversationId}
                 onSelect={handleSelect}
                 t={t}
+                // [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2)
+                labels={labelsForConversation(labelsState, conv.id)}
               />
             ))}
           </div>
@@ -454,6 +506,8 @@ interface ConversationItemProps {
   isActive: boolean;
   onSelect: (conversation: Conversation) => void;
   t: ReturnType<typeof useTranslations>;
+  // [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2)
+  labels?: ConversationLabel[];
 }
 
 function ConversationItem({
@@ -461,6 +515,7 @@ function ConversationItem({
   isActive,
   onSelect,
   t,
+  labels = [],
 }: ConversationItemProps) {
   const dateLocale = getDateLocale(useLocale());
   const contact = conversation.contact;
@@ -526,6 +581,8 @@ function ConversationItem({
             />
           </div>
         </div>
+        {/* [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2) */}
+        {labels.length > 0 && <LabelChips labels={labels} className="mt-1" />}
       </div>
     </button>
   );
