@@ -33,6 +33,8 @@ import { TikTokSettingsPanel } from '@/features/tiktok-channel/settings-panel';
 import { WebsiteSettingsPanel } from '@/features/website-chat/settings-panel';
 // [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2)
 import { LabelsSettingsPanel } from '@/features/labels-team-assign/settings-panel';
+// [CUSTOM EDIT] Automation Rules (Chatwoot-gap #3)
+import { AutomationRulesSettingsPanel } from '@/features/automation-rules/settings-panel';
 import {
   resolveSection,
   type SettingsSection,
@@ -111,6 +113,8 @@ function SettingsPageInner() {
     website: <WebsiteSettingsPanel />,
     // [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2)
     labels: <LabelsSettingsPanel />,
+    // [CUSTOM EDIT] Automation Rules (Chatwoot-gap #3)
+    'automation-rules': <AutomationRulesSettingsPanel />,
   };
 
   return (

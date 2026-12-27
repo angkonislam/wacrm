@@ -14,6 +14,10 @@ import {
   type TikTokEvent,
 } from "./logic";
 import { sendTikTokText } from "./api";
+// [CUSTOM EDIT] Automation Rules (Chatwoot-gap #3): away/keyword
+// auto-reply when no per-channel TikTok rule matched (legacy
+// specific rule wins, so a customer never gets two bot replies).
+import { runAutomationRules } from "@/features/automation-rules/engine";
 
 export interface TikTokIntegration {
   id: string;
@@ -296,7 +300,42 @@ export async function ingestTikTokEvent(
     .eq("channel", "tiktok")
     .eq("enabled", true);
   const rule = matchCommentRule((rules ?? []) as CommentRule[], event.text, "");
-  if (!rule) return { handled: "message" };
+  if (!rule) {
+    // [CUSTOM EDIT] Automation Rules: fail-safe, never throws.
+    const businessId = integration.external_id;
+    const tiktokConversationId = event.conversationId;
+    if (!businessId || !tiktokConversationId) return { handled: "message" };
+    const automation = await runAutomationRules(db, {
+      accountId,
+      channel: "tiktok",
+      conversationKey: conversation.id,
+      contactId: conversation.contactId,
+      text: event.text,
+      send: async (replyText, kind) => {
+        const sent = await sendTikTokText(
+          accessToken,
+          businessId,
+          tiktokConversationId,
+          replyText,
+        );
+        await recordMessage(db, accountId, conversation.id, {
+          direction: "outbound",
+          sender_type: "bot",
+          content_text: replyText,
+          source: `automation_${kind}`,
+          external_message_id: sent.messageId,
+          status: sent.ok ? "sent" : "failed",
+        });
+        if (sent.ok) {
+          await touchConversation(db, accountId, conversation.id, replyText, false);
+        }
+        return sent.ok;
+      },
+    });
+    return {
+      handled: automation.sent ? `automation_${automation.kind}` : "message",
+    };
+  }
 
   const sent = await sendTikTokText(
     accessToken,
