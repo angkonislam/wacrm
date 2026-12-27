@@ -4,6 +4,8 @@
 
 import { NextResponse } from "next/server";
 import { requireRole, toErrorResponse } from "@/lib/auth/account";
+// [CUSTOM EDIT] Reports: stamp sender_id on agent replies (089).
+import { insertChannelAgentMessage } from "@/features/reports/channel-message";
 import { supabaseAdmin } from "@/lib/flows/admin-client";
 import { decrypt } from "@/lib/whatsapp/encryption";
 import {
@@ -67,7 +69,8 @@ export async function POST(request: Request) {
       text,
     );
 
-    await db.from("channel_messages").insert({
+    await insertChannelAgentMessage(db, {
+      sender_id: ctx.userId, // [CUSTOM EDIT] per-staff reports (089)
       account_id: ctx.accountId,
       conversation_id: conversation.id,
       channel: "facebook",

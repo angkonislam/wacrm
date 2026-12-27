@@ -40,6 +40,8 @@ import {
   filterByLabelsAssign,
   type AssigneeFilter,
 } from "@/features/labels-team-assign/logic";
+// [CUSTOM EDIT] Reports CSAT manual "Ask rating" (Chatwoot-gap #4).
+import { AskRatingButton } from "@/features/reports/ask-rating-button";
 
 interface Conversation {
   id: string;
@@ -321,6 +323,8 @@ export function TikTokPage() {
                   }}
                 />
                 </div>
+                {/* [CUSTOM EDIT] CSAT ask rating */}
+                <AskRatingButton channel="tiktok" conversationId={selected.id} onMessage={setReply} />
                 <Button
                   onClick={() => void sendReply()}
                   disabled={!withinWindow || busy || !reply.trim()}

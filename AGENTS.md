@@ -211,6 +211,27 @@ point; every commit after that is Angkon's.
     tables, not comment_automation_rules (see README). No
     channel connected yet. See
     `src/features/automation-rules/README.md`.
+21. **Labels + Team Assign (Chatwoot-gap #2, PR #20 — parallel,
+    not yet merged when this was written)** — registry row 23,
+    migration 087. See that PR.
+22. **Automation Rules (Chatwoot-gap #3, PR #21 — parallel,
+    not yet merged when this was written)** — registry row 24,
+    migration 088. See that PR.
+23. **Reports + CSAT (2026-12-27, Chatwoot-gap #4)** — Reports
+    page (today/7d/30d/custom): per-staff replies + first-response
+    median/avg, channel volume/resolutions, orders/sales per
+    currency (MYR/BDT separate), broadcast performance — all
+    computed from existing tables, no report tables. CSAT 1-5:
+    manual "Ask rating" in every inbox (one-time public
+    `/rate/<token>` link, 7-day expiry, token stored hashed) or
+    lone "1".."5" keyword reply; auto-send on WhatsApp close is
+    an admin toggle OFF by default. Migration 089 (csat tables +
+    channel_messages.sender_id + closed_at stamps; 087/088
+    pre-allocated to PRs #20/#21). Cloudflare Access bypass
+    needed for `/rate/*` + `/api/reports/csat/rate/*`. Parallel-PR
+    merge conflicts possible (docs/messages/channel pages+syncs/
+    webhook) — keep both marked blocks. See
+    `src/features/reports/README.md`.
 
 ## Architecture in brief
 

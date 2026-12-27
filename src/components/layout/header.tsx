@@ -30,6 +30,7 @@ const pageTitles: Record<string, string> = {
   "/instagram": "instagram", // [CUSTOM EDIT] Instagram channel (Phase 2 #2)
   "/tiktok": "tiktok", // [CUSTOM EDIT] TikTok channel (Phase 2 #4)
   "/website": "website", // [CUSTOM EDIT] Website live chat (Phase 2 #3)
+  "/reports": "reports", // [CUSTOM EDIT] Reports + CSAT (Chatwoot-gap #4)
   "/pipelines": "pipelines",
   "/broadcasts": "broadcasts",
   "/automations": "automations",

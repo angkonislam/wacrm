@@ -36,6 +36,8 @@ change with files, how it works, and how to test.
 | [labels-team-assign](labels-team-assign/README.md) | Colored conversation labels + assign to team member in every inbox (WhatsApp/FB/IG/TikTok/Website), filters mine/unassigned/by label/by assignee; Settings → Labels CRUD + seed examples (Chatwoot-gap #2) | [labels-team-assign/README.md](labels-team-assign/README.md) |
 | [automation-rules](automation-rules/README.md) | Business-hours away reply + cross-channel keyword auto-replies (WhatsApp/FB/IG/TikTok/Website), cooldowns, simulate box; migration 088 (Chatwoot-gap #3) | [automation-rules/README.md](automation-rules/README.md) |
 
+| [reports](reports/README.md) | Reports page (staff replies + first-response, channel volume/resolutions, sales per currency, broadcast performance) + CSAT 1-5 ratings (manual Ask rating link / keyword reply, auto-send toggle OFF by default); migration 089 (Chatwoot-gap #4) | [reports/README.md](reports/README.md) |
+
 Small custom changes that live as marked edits inside upstream files
 (not folders here): MYR/BDT currencies (`src/lib/currency.ts`),
 dependency security update (`package.json`), Miya'R Dokan logo/branding

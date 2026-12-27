@@ -18,6 +18,9 @@ import { sendTikTokText } from "./api";
 // auto-reply when no per-channel TikTok rule matched (legacy
 // specific rule wins, so a customer never gets two bot replies).
 import { runAutomationRules } from "@/features/automation-rules/engine";
+// [CUSTOM EDIT] Reports CSAT keyword rating capture (Chatwoot-gap #4).
+import { maybeCaptureKeywordRating } from "@/features/reports/csat";
+
 
 export interface TikTokIntegration {
   id: string;
@@ -277,6 +280,11 @@ export async function ingestTikTokEvent(
   });
   if (!inserted) return { handled: "message_replay" };
   await touchConversation(db, accountId, conversation.id, event.text, true);
+  // [CUSTOM EDIT] CSAT keyword rating (fail-safe).
+  await maybeCaptureKeywordRating(db, {
+    accountId, channel: "tiktok",
+    channelConversationId: conversation.id, text: event.text,
+  });
   await ensureContact(
     db,
     accountId,

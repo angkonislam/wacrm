@@ -17,6 +17,9 @@ import {
 // auto-reply when no per-channel FAQ rule matched (legacy
 // specific rule wins, so a visitor never gets two bot replies).
 import { runAutomationRules } from "@/features/automation-rules/engine";
+// [CUSTOM EDIT] Reports CSAT keyword rating capture (Chatwoot-gap #4).
+import { maybeCaptureKeywordRating } from "@/features/reports/csat";
+
 
 export interface WebsiteIntegration {
   id: string;
@@ -206,6 +209,13 @@ export async function storeVisitorMessage(
     content_text: text,
     source: "website",
     status: "sent",
+  });
+
+  // [CUSTOM EDIT] CSAT keyword rating (fail-safe): a lone
+  // "1".."5" in the widget answers a pending rating request.
+  await maybeCaptureKeywordRating(db, {
+    accountId: integration.accountId, channel: "website",
+    channelConversationId: conversationId, text,
   });
 
   const { data: conv } = await db

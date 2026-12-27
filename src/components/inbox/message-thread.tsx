@@ -50,6 +50,8 @@ import {
 } from "./message-composer";
 import { deleteAccountMedia } from "@/lib/storage/upload-media";
 import { TemplatePicker } from "./template-picker";
+// [CUSTOM EDIT] Reports CSAT manual "Ask rating" (Chatwoot-gap #4).
+import { AskRatingButton } from "@/features/reports/ask-rating-button";
 import { AiThreadBanner } from "./ai-thread-banner";
 import { buildReplyPreview } from "./reply-quote";
 import {
@@ -760,6 +762,21 @@ export function MessageThread({
         .eq("id", conversation.id);
 
       onStatusChange(conversation.id, status);
+
+      // [CUSTOM EDIT] CSAT auto-send on close (Chatwoot-gap #4):
+      // server-side toggle, OFF by default — this call is a
+      // no-op unless an admin enabled it in Reports.
+      if (status === "closed") {
+        void fetch("/api/reports/csat/request", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            channel: "whatsapp",
+            conversationId: conversation.id,
+            auto: true,
+          }),
+        }).catch(() => {});
+      }
     },
     [conversation, onStatusChange]
   );
@@ -1098,6 +1115,11 @@ export function MessageThread({
               />
             </button>
           )}
+
+          {/* [CUSTOM EDIT] CSAT ask rating (copies message to paste) */}
+          <span className="hidden sm:inline-flex">
+            <AskRatingButton channel="whatsapp" conversationId={conversation.id} />
+          </span>
 
           {/* Status dropdown */}
           <DropdownMenu>
