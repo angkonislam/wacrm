@@ -31,6 +31,8 @@ import { InstagramSettingsPanel } from '@/features/instagram-channel/settings-pa
 import { TikTokSettingsPanel } from '@/features/tiktok-channel/settings-panel';
 // [CUSTOM EDIT] Website live chat (Phase 2 #3)
 import { WebsiteSettingsPanel } from '@/features/website-chat/settings-panel';
+// [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2)
+import { LabelsSettingsPanel } from '@/features/labels-team-assign/settings-panel';
 import {
   resolveSection,
   type SettingsSection,
@@ -107,6 +109,8 @@ function SettingsPageInner() {
     tiktok: <TikTokSettingsPanel />,
     // [CUSTOM EDIT] Website live chat (Phase 2 #3)
     website: <WebsiteSettingsPanel />,
+    // [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2)
+    labels: <LabelsSettingsPanel />,
   };
 
   return (

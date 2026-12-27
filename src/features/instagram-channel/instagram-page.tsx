@@ -28,6 +28,18 @@ import {
 import { isWithinReplyWindow } from "../facebook-channel/window";
 // [CUSTOM EDIT] canned-responses "/" picker.
 import { CannedPicker } from "@/features/canned-responses/picker";
+// [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2)
+import { useLabels } from "@/features/labels-team-assign/use-labels";
+import {
+  LabelChips,
+  LabelsAssignBar,
+  LabelsFilterBar,
+  labelsForConversation,
+} from "@/features/labels-team-assign/components";
+import {
+  filterByLabelsAssign,
+  type AssigneeFilter,
+} from "@/features/labels-team-assign/logic";
 
 interface Conversation {
   id: string;
@@ -62,6 +74,21 @@ export function InstagramPage() {
   const { canManageMembers } = useAuth();
   const [pendingMigration, setPendingMigration] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  // [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2)
+  const labelsState = useLabels("instagram");
+  const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
+  const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>("all");
+  const visibleConversations = filterByLabelsAssign(
+    conversations,
+    (c) => c.id,
+    (c) => labelsState.assignments[c.id] ?? null,
+    labelsState.linksByConversation,
+    {
+      labelIds: selectedLabelIds,
+      assignee: assigneeFilter,
+      currentUserId: labelsState.currentUserId,
+    },
+  );
   const [selected, setSelected] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [reply, setReply] = useState("");
@@ -193,10 +220,18 @@ export function InstagramPage() {
             <CardDescription>{t("conversationsHelp")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-1">
-            {conversations.length === 0 && (
+            {/* [CUSTOM EDIT] Labels + team assign filters */}
+            <LabelsFilterBar
+              state={labelsState}
+              selectedLabelIds={selectedLabelIds}
+              onLabelIdsChange={setSelectedLabelIds}
+              assignee={assigneeFilter}
+              onAssigneeChange={setAssigneeFilter}
+            />
+            {visibleConversations.length === 0 && (
               <p className="text-sm text-muted-foreground">{t("noConversations")}</p>
             )}
-            {conversations.map((conversation) => (
+            {visibleConversations.map((conversation) => (
               <button
                 key={conversation.id}
                 onClick={() => void openConversation(conversation)}
@@ -216,6 +251,11 @@ export function InstagramPage() {
                 <span className="block truncate text-xs text-muted-foreground">
                   {conversation.last_message_text ?? ""}
                 </span>
+                {/* [CUSTOM EDIT] Labels + team assign chips */}
+                <LabelChips
+                  labels={labelsForConversation(labelsState, conversation.id)}
+                  className="mt-1"
+                />
                 {conversation.last_message_at && (
                   <span className="block text-xs text-muted-foreground">
                     {new Date(conversation.last_message_at).toLocaleString(locale)}
@@ -240,6 +280,13 @@ export function InstagramPage() {
             )}
           </CardHeader>
           <CardContent className="space-y-3">
+            {/* [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2) */}
+            {selected && (
+              <LabelsAssignBar
+                state={labelsState}
+                conversationId={selected.id}
+              />
+            )}
             <div className="max-h-[50vh] space-y-2 overflow-y-auto">
               {messages.map((message) => (
                 <div
