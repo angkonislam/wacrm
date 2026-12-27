@@ -27,6 +27,7 @@ import {
   BarChart3, // [CUSTOM EDIT] Reports nav icon (Chatwoot-gap #4)
   PhoneCall, // [CUSTOM EDIT] Calls nav icon (call centre lite)
   Target, // [CUSTOM EDIT] Ad Attribution nav icon
+  Plug, // [CUSTOM EDIT] Connections hub nav icon
   Shield,
   User,
   UserCog,
@@ -132,6 +133,8 @@ const navItems: NavItem[] = [
 ];
 
 const bottomNavItems = [
+  // [CUSTOM EDIT] Connections hub — all channel/helper setups in one place
+  { href: "/connections", labelKey: "connections", icon: Plug },
   { href: "/settings", labelKey: "settings", icon: Settings },
 ];
 

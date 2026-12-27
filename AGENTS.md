@@ -321,6 +321,16 @@ point; every commit after that is Angkon's.
     CSV. No cross-site tracking. Migration 094 (087-093
     pre-allocated to parallel PRs). See
     `src/features/ad-attribution/README.md`.
+29. **Connections hub (2026-12-27)** — `/connections` page (sidebar
+    above Settings, name is just "Connections" per Angkon): all 9
+    connections as cards with real brand-colour icons (WhatsApp,
+    Facebook, Instagram, TikTok, Website globe, Email, WooCommerce,
+    AI Agent Bot, Notifications bell — FB/IG separate cards),
+    Connected/Turned off/Not connected status + last activity from
+    existing tables via viewer+ `GET /api/connections` (secrets
+    never returned, has* booleans only), click opens the existing
+    Settings setup section. No migration. Mobile 2-column grid.
+    See `src/features/connections/README.md`.
 
 ## Architecture in brief
 
