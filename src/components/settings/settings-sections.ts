@@ -39,7 +39,6 @@ export const SETTINGS_SECTIONS = [
   'security',
   'appearance',
   'branding', // [CUSTOM EDIT] Company branding (name + logo)
-  'roles', // [CUSTOM EDIT] Role permission switches + View as role
   'whatsapp',
   'templates',
   'quick-replies',
@@ -100,8 +99,6 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   appearance: { id: 'appearance', label: 'Appearance', icon: Palette, group: 'account' },
   // [CUSTOM EDIT] Company branding (name + logo, owner/admin edit)
   branding: { id: 'branding', label: 'Branding', icon: Building2, group: 'workspace' },
-  // [CUSTOM EDIT] Role permission switches
-  roles: { id: 'roles', label: 'Roles & permissions', icon: Shield, group: 'workspace' },
   whatsapp: { id: 'whatsapp', label: 'WhatsApp', icon: PlugZap, group: 'workspace' },
   templates: { id: 'templates', label: 'Templates', icon: FileText, group: 'workspace' },
   'quick-replies': { id: 'quick-replies', label: 'Quick replies', icon: Zap, group: 'workspace' },
@@ -152,6 +149,9 @@ function isSection(value: string | null): value is SettingsSection {
  */
 export function resolveSection(raw: string | null): SettingsSection {
   if (raw === 'tags' || raw === 'custom-fields') return 'fields';
+  // [CUSTOM EDIT] Roles & permissions moved inside Team members
+  // (2026-12-28) — old ?tab=roles deep links land there.
+  if (raw === 'roles') return 'members';
   if (isSection(raw)) return raw;
   return DEFAULT_SECTION;
 }

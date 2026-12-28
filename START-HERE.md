@@ -93,4 +93,4 @@ Client-কে দিলে তার কোম্পানির নাম/logo 
 
 ## Role ও permission
 
-৪টা role: Owner (মালিক), Admin (manager), Agent (staff), Viewer (শুধু দেখবে)। **Settings → Roles & permissions**-এ agent-দের broadcast/export/delete/টাকা-report দেখা আলাদা switch দিয়ে বন্ধ করা যায়। Sidebar-এর নিচে **View as** দিয়ে owner/admin agent/viewer হিসেবে দেখতে পারবে কেমন দেখায় — preview-তে কিছু বদলানো যাবে না, উপরে হলুদ banner থাকবে, Exit দিলেই ফিরে আসবে।
+৪টা role: Owner (মালিক), Admin (manager), Agent (staff), Viewer (শুধু দেখবে)। **Settings → Team members**-এর ভিতরে Roles & permissions card-এ agent-দের broadcast/export/delete/টাকা-report দেখা আলাদা switch দিয়ে বন্ধ করা যায়। Sidebar-এর নিচে **View as** দিয়ে owner/admin agent/viewer হিসেবে দেখতে পারবে কেমন দেখায় — preview-তে কিছু বদলানো যাবে না, উপরে হলুদ banner থাকবে, Exit দিলেই ফিরে আসবে।

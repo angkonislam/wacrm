@@ -1,7 +1,9 @@
 # Role permission switches + View as role [CUSTOM]
 
 Four simple roles stay: **owner / admin / agent / viewer**.
-Settings → Roles & permissions (owner/admin edit) adds switches for
+Settings → Team members → Roles & permissions card (owner/admin
+edit; no separate Settings section, old ?tab=roles redirects to
+Team members) adds switches for
 sensitive agent abilities. Defaults = all ON (preserves old behaviour).
 
 | Switch | Enforcement |
@@ -42,5 +44,6 @@ price column would break daily work; the switches remove the report/
 export surfaces. Direct DB access is still bounded by RLS.
 
 Test: `npx vitest run src/features/role-permissions/logic.test.ts`
-After merge: Settings → Roles & permissions, turn a switch off, use
+After merge: Settings → Team members, scroll to Roles &
+permissions card, turn a switch off, use
 View as Agent, confirm banner + hidden nav + blocked changes, Exit.

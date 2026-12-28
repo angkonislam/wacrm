@@ -1,6 +1,7 @@
 "use client";
 // [CUSTOM — Angkon's fork]
-// Settings → Roles & permissions: 4 simple roles + sensitive switches.
+// Settings → Team members → Roles & permissions card: 4 simple
+// roles + sensitive switches (no separate Settings section).
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -78,7 +79,7 @@ export function RolePermissionsPanel() {
         <div className="space-y-3">
           {PERMISSION_KEYS.map((key) => (
             <label key={key} className="flex items-start justify-between gap-4">
-              <span>
+              <span className="min-w-0">
                 <span className="block text-sm font-medium">{t(`switches.${key}.label`)}</span>
                 <span className="block text-xs text-muted-foreground">
                   {t(`switches.${key}.help`)}
@@ -94,7 +95,7 @@ export function RolePermissionsPanel() {
           ))}
         </div>
         {!canEdit && <p className="text-xs text-muted-foreground">{t("readOnly")}</p>}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button onClick={save} disabled={!canEdit || busy || pendingMigration}>
             {busy && <Loader2 className="size-4 animate-spin" />} {t("save")}
           </Button>

@@ -307,7 +307,8 @@ point; every commit after that is Angkon's.
     deployments. See `src/features/branding/README.md`.
 
 34. **Role permission switches + View as role (2026-12-28)** — 4 roles
-    stay simple; Settings → Roles & permissions switches for agent
+    stay simple; Settings → Team members → Roles & permissions card (no separate
+    section; old ?tab=roles redirects there) switches for agent
     broadcast (server-enforced), export (UI; backup already admin),
     delete (RLS migration 097), money/reports (nav/UI). Defaults all
     ON. Owner/admin "View as" lower role with banner; preview blocks
