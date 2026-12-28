@@ -37,6 +37,8 @@ import {
   X,
 } from "lucide-react";
 import type { AccountRole } from "@/lib/auth/roles";
+// [CUSTOM EDIT] Customizable company branding (Settings -> Branding)
+import { BrandMark } from "@/features/branding/brand-mark";
 
 // Per-role chip metadata used in the sidebar's account strip + the
 // Members tab roster. Keeping this near both consumers in a single
@@ -229,18 +231,9 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
             close button is hidden since the sidebar is always-visible. */}
         <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
           <Link href="/dashboard" className="flex items-center gap-2">
-            {/* [CUSTOM EDIT] Miya'R Dokan logo tile (public/logo-icon.svg —
-                swap that one file to rebrand; deep-green tile reads on
-                both light and dark upstream themes). */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/logo-icon.svg"
-              alt=""
-              className="h-8 w-8 shrink-0 rounded-lg object-cover"
-            />
-            <span className="text-sm font-semibold text-foreground">
-              {t("title")}
-            </span>
+            {/* [CUSTOM EDIT] Company branding from Settings -> Branding
+                (name + logo, editable any time; defaults shipped). */}
+            <BrandMark />
           </Link>
           <button
             type="button"

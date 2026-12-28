@@ -2419,7 +2419,8 @@
       "labels": "Labels",
       "automation-rules": "Automation rules",
       "mobile": "Mobile app",
-      "ai-agent": "AI agent"
+      "ai-agent": "AI agent",
+      "branding": "Branding"
     },
     "groups": {
       "account": "계정",
@@ -4249,5 +4250,27 @@
       "ai-agent": "Auto sales replies",
       "notifications": "Phone push alerts"
     }
+  },
+  "Branding": {
+    "title": "Company branding",
+    "desc": "Your company name and logo. Shown in the sidebar corner, on the login page, and in the browser tab. Change it any time — empty fields use the default brand.",
+    "preview": "Preview",
+    "companyName": "Company name",
+    "companyNamePlaceholder": "e.g. Rahim Store",
+    "companyNameHint": "Leave empty to use the default name.",
+    "logo": "Company logo",
+    "uploadLogo": "Upload logo",
+    "removeLogo": "Remove logo",
+    "logoUrlPlaceholder": "…or paste an https logo URL",
+    "logoHint": "PNG, JPG, WebP or SVG, up to {kb} KB. A square logo looks best. Leave empty to use the default logo.",
+    "logoTypeError": "Please choose a PNG, JPG, WebP or SVG image.",
+    "logoSizeError": "Logo is too large — maximum {kb} KB.",
+    "logoReadError": "Could not read that file. Please try again.",
+    "save": "Save branding",
+    "saved": "Branding saved",
+    "saveFailed": "Could not save branding. Please try again.",
+    "resetDefault": "Reset to default",
+    "adminOnly": "Only the owner or an admin can change branding.",
+    "pendingMigration": "Branding will activate after this update is merged (database migration pending)."
   }
 }

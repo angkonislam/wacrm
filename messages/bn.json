@@ -2419,7 +2419,8 @@
       "labels": "Labels",
       "automation-rules": "Automation rules",
       "mobile": "Mobile app",
-      "ai-agent": "AI agent"
+      "ai-agent": "AI agent",
+      "branding": "ব্র্যান্ডিং"
     },
     "groups": {
       "account": "অ্যাকাউন্ট",
@@ -4249,5 +4250,27 @@
       "ai-agent": "Auto sales reply",
       "notifications": "Phone-এ push alert"
     }
+  },
+  "Branding": {
+    "title": "কোম্পানির ব্র্যান্ডিং",
+    "desc": "তোমার কোম্পানির নাম আর লোগো। Sidebar-এর কোণায়, login page-এ আর browser tab-এ দেখাবে। যেকোনো সময় বদলানো যাবে — খালি রাখলে default brand দেখাবে।",
+    "preview": "Preview",
+    "companyName": "কোম্পানির নাম",
+    "companyNamePlaceholder": "যেমন: রহিম স্টোর",
+    "companyNameHint": "খালি রাখলে default নাম দেখাবে।",
+    "logo": "কোম্পানির লোগো",
+    "uploadLogo": "লোগো upload করো",
+    "removeLogo": "লোগো সরাও",
+    "logoUrlPlaceholder": "…অথবা https logo URL বসাও",
+    "logoHint": "PNG, JPG, WebP বা SVG, সর্বোচ্চ {kb} KB। চারকোণা (square) লোগো সবচেয়ে ভালো দেখায়। খালি রাখলে default লোগো দেখাবে।",
+    "logoTypeError": "PNG, JPG, WebP বা SVG ছবি বাছাই করো।",
+    "logoSizeError": "লোগো অনেক বড় — সর্বোচ্চ {kb} KB।",
+    "logoReadError": "File-টা পড়া গেল না। আবার চেষ্টা করো।",
+    "save": "Branding save করো",
+    "saved": "Branding save হয়েছে",
+    "saveFailed": "Branding save করা গেল না। আবার চেষ্টা করো।",
+    "resetDefault": "Default-এ ফিরিয়ে নাও",
+    "adminOnly": "শুধু owner বা admin branding বদলাতে পারবে।",
+    "pendingMigration": "এই update merge হওয়ার পর branding চালু হবে (database migration বাকি)।"
   }
 }
