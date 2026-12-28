@@ -18,6 +18,8 @@ import { NextResponse } from 'next/server';
 import { after } from 'next/server';
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
+// [CUSTOM EDIT] agent broadcast switch (server-enforced)
+import { assertPermission } from "@/features/role-permissions/server";
 import {
   BroadcastError,
   deliverBroadcast,
@@ -54,7 +56,7 @@ export async function POST(
     // Same gate as the batch send endpoint: running a broadcast is a
     // write, and viewers are read-only. Resuming is no different — it
     // puts real messages on real phones.
-    const { supabase, accountId, userId } = await requireRole('agent');
+    const ctx = await requireRole('agent'); await assertPermission(ctx, 'agentBroadcast'); const { supabase, accountId, userId } = ctx // [CUSTOM EDIT];
 
     const limit = checkRateLimit(
       `broadcast-resume:${userId}`,

@@ -24,6 +24,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useCan } from "@/hooks/use-can";
+import { useRolePreview } from "@/features/role-permissions/view-as"; // [CUSTOM EDIT]
 import { CURRENCIES, formatCurrency } from "@/lib/currency";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -94,6 +95,7 @@ function coerceProduct(row: Record<string, unknown>): Product {
 }
 
 export function ProductsPage() {
+  const { can: canPerm } = useRolePreview(); // [CUSTOM EDIT] export switch
   const t = useTranslations("Products");
   const { accountId, user, defaultCurrency } = useAuth();
   const canEdit = useCan("send-messages"); // agent+; viewer read-only
@@ -394,9 +396,9 @@ export function ProductsPage() {
           <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={exportCsv}>
+          {canPerm("agentExport") && (<Button variant="outline" onClick={exportCsv}>
             <Download className="size-4" /> {t("exportCsv")}
-          </Button>
+          </Button>)}
           {canEdit && (
             <>
               <Button variant="outline" onClick={() => fileRef.current?.click()}>

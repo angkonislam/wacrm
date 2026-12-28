@@ -2420,7 +2420,8 @@
       "automation-rules": "Automation rules",
       "mobile": "Mobile app",
       "ai-agent": "AI agent",
-      "branding": "ব্র্যান্ডিং"
+      "branding": "ব্র্যান্ডিং",
+      "roles": "Role ও permission"
     },
     "groups": {
       "account": "অ্যাকাউন্ট",
@@ -4272,5 +4273,48 @@
     "resetDefault": "Default-এ ফিরিয়ে নাও",
     "adminOnly": "শুধু owner বা admin branding বদলাতে পারবে।",
     "pendingMigration": "এই update merge হওয়ার পর branding চালু হবে (database migration বাকি)।"
+  },
+  "RolePermissions": {
+    "title": "Role ও permission",
+    "description": "সহজ ৪টা role। চাইলে agent-দের সংবেদনশীল ক্ষমতা বন্ধ করে দাও — owner/admin-এর সবসময় পুরো access, viewer সবসময় শুধু দেখতে পারবে।",
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "agent": "Agent",
+      "viewer": "Viewer"
+    },
+    "roleDesc": {
+      "owner": "সব নিয়ন্ত্রণ, মালিকানা হস্তান্তরসহ",
+      "admin": "manager: connection, branding, member, settings",
+      "agent": "staff: reply, order, প্রতিদিনের কাজ",
+      "viewer": "শুধু দেখতে পারবে, কিছু বদলাতে পারবে না"
+    },
+    "switches": {
+      "agentBroadcast": {
+        "label": "Agent broadcast পাঠাতে পারবে",
+        "help": "বন্ধ = শুধু owner/admin bulk message পাঠাতে পারবে।"
+      },
+      "agentExport": {
+        "label": "Agent data export করতে পারবে",
+        "help": "বন্ধ = agent-দের export button দেখাবে না (backup আগেই শুধু admin-এর)।"
+      },
+      "agentDelete": {
+        "label": "Agent delete করতে পারবে",
+        "help": "বন্ধ = agent order/contact/broadcast delete করতে পারবে না (database-এই তালা)।"
+      },
+      "agentMoney": {
+        "label": "Agent টাকা ও report দেখতে পারবে",
+        "help": "বন্ধ = agent-দের Reports ও Attribution page দেখাবে না।"
+      }
+    },
+    "save": "Save",
+    "saved": "Permission save হয়েছে",
+    "saveError": "Permission save করা যায়নি",
+    "readOnly": "শুধু owner/admin এই switch বদলাতে পারবে।",
+    "pendingMigration": "এই update merge হওয়ার পর permission চালু হবে।",
+    "viewAs": "View as",
+    "viewAsSelf": "আমি নিজে",
+    "viewingAs": "{role} হিসেবে দেখছো — শুধু preview, পরিবর্তন বন্ধ",
+    "exitViewAs": "বের হও"
   }
 }

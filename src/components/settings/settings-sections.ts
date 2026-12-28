@@ -39,6 +39,7 @@ export const SETTINGS_SECTIONS = [
   'security',
   'appearance',
   'branding', // [CUSTOM EDIT] Company branding (name + logo)
+  'roles', // [CUSTOM EDIT] Role permission switches + View as role
   'whatsapp',
   'templates',
   'quick-replies',
@@ -99,6 +100,8 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   appearance: { id: 'appearance', label: 'Appearance', icon: Palette, group: 'account' },
   // [CUSTOM EDIT] Company branding (name + logo, owner/admin edit)
   branding: { id: 'branding', label: 'Branding', icon: Building2, group: 'workspace' },
+  // [CUSTOM EDIT] Role permission switches
+  roles: { id: 'roles', label: 'Roles & permissions', icon: Shield, group: 'workspace' },
   whatsapp: { id: 'whatsapp', label: 'WhatsApp', icon: PlugZap, group: 'workspace' },
   templates: { id: 'templates', label: 'Templates', icon: FileText, group: 'workspace' },
   'quick-replies': { id: 'quick-replies', label: 'Quick replies', icon: Zap, group: 'workspace' },

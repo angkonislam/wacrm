@@ -39,6 +39,9 @@ import {
 import type { AccountRole } from "@/lib/auth/roles";
 // [CUSTOM EDIT] Customizable company branding (Settings -> Branding)
 import { BrandMark } from "@/features/branding/brand-mark";
+// [CUSTOM EDIT] Role permissions + View as role
+import { useRolePreview, ViewAsPicker } from "@/features/role-permissions/view-as";
+import { navVisible } from "@/features/role-permissions/logic";
 
 // Per-role chip metadata used in the sidebar's account strip + the
 // Members tab roster. Keeping this near both consumers in a single
@@ -160,6 +163,10 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
+  // [CUSTOM EDIT] effective role respects View-as preview
+  const { effectiveRole, permissions } = useRolePreview();
+  const visibleNav = navItems.filter((i) => !effectiveRole || navVisible(i.href, effectiveRole, permissions));
+  const visibleBottom = bottomNavItems.filter((i) => !effectiveRole || navVisible(i.href, effectiveRole, permissions));
   const totalUnread = useTotalUnread();
   const unreadNotifications = useUnreadNotifications();
   // Only surface the account-name strip when it actually carries
@@ -248,7 +255,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         {/* Main navigation */}
         <nav className="flex-1 overflow-y-auto px-3 py-4">
           <ul className="flex flex-col gap-1">
-            {navItems.map((item) => {
+            {visibleNav.map((item) => {
               const isActive =
                 pathname === item.href ||
                 (item.href !== "/dashboard" && pathname.startsWith(item.href));
@@ -311,7 +318,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
           <div className="my-4 border-t border-border" />
 
           <ul className="flex flex-col gap-1">
-            {bottomNavItems.map((item) => {
+            {visibleBottom.map((item) => {
               const isActive = pathname.startsWith(item.href);
               return (
                 <li key={item.href}>
@@ -335,6 +342,8 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
 
         {/* User section */}
         <div className="shrink-0 border-t border-border p-3">
+          {/* [CUSTOM EDIT] View as role picker (owner/admin only) */}
+          <ViewAsPicker />
           {/* Account name display — surfaced only when the account
               name differs from the user's own name (see
               `showAccountStrip`). For a default solo account the two
