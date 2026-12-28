@@ -31,7 +31,7 @@ import { LabelsSettingsPanel } from '@/features/labels-team-assign/settings-pane
 import { AutomationRulesSettingsPanel } from '@/features/automation-rules/settings-panel';
 // [CUSTOM EDIT] Company branding (Settings -> Branding)
 import { BrandingSettingsPanel } from '@/features/branding/settings-panel';
-// [CUSTOM EDIT] Role permission switches
+// [CUSTOM EDIT] Role permission switches — inside Team members
 import { RolePermissionsPanel } from '@/features/role-permissions/settings-panel';
 // [CUSTOM EDIT] Email inbox (Chatwoot-gap #5)
 // [CUSTOM EDIT] PWA + push (Chatwoot-gap #6)
@@ -117,13 +117,19 @@ function SettingsPageInner() {
     appearance: <AppearancePanel />,
     // [CUSTOM EDIT] Company branding (name + logo)
     branding: <BrandingSettingsPanel />,
-    roles: <RolePermissionsPanel />, // [CUSTOM EDIT]
     templates: <TemplateManager />,
     'quick-replies': <QuickRepliesManager />,
     fields: <FieldsAndTagsPanel />,
     inbox: <InboxSettings />,
     deals: <DealsSettings />,
-    members: <MembersTab />,
+    // [CUSTOM EDIT] Roles & permissions lives inside Team members
+    // (no separate section) — switches + View-as below the roster.
+    members: (
+      <div className="space-y-6">
+        <MembersTab />
+        <RolePermissionsPanel />
+      </div>
+    ),
     api: <ApiKeysSettings />,
     // [CUSTOM EDIT] WooCommerce Sync (roadmap #2)
     // [CUSTOM EDIT] Backup / Export (roadmap #9)
