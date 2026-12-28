@@ -67,11 +67,11 @@ Code তৈরি, শুধু বাইরের account-গুলো জো�
 
 মাসে একবার GitHub-এ **Sync fork → Update branch**। ঝামেলা (conflict) হলে নিয়ম: সব জায়গায় ওদের নতুনটা নাও, শুধু `src/features/`, `CUSTOM-FEATURES.md`, `AGENTS.md`-এর fork অংশ আর `[CUSTOM EDIT]` জায়গাগুলোতে তোমারটা রাখো। বিস্তারিত checklist CUSTOM-FEATURES.md-তে আছে।
 
-## Logo বদলাতে চাইলে (নিজের version-এর জন্য)
+## কোম্পানির নাম + logo বদলাতে চাইলে
 
-শুধু **একটা file বদলালেই হবে:** `public/logo-icon.svg` (sidebar + login page-এর corner logo)।
-Browser tab-এর ছোট icon-এর জন্য `src/app/icon.svg` — একই ছবি ওখানেও বসাতে হবে। বড় logo: `public/logo-wide.svg`।
-নাম বদলাতে চাইলে: `messages/*.json`-এ `Sidebar.title` আর `src/app/layout.tsx`-এর title।
+কোড বদলাতে হবে না — **Settings → Branding**-এ গিয়ে কোম্পানির নাম লিখে logo upload করলেই হবে (owner/admin পারবে, যেকোনো সময় আবার বদলানো যাবে)।
+Sidebar-এর কোণা, login page আর browser tab-এ ওই নাম/logo-ই দেখাবে। খালি রাখলে বা "Reset to default" চাপলে আগের Miya'R Dokan নাম/logo ফিরে আসবে।
+Client-কে দিলে তার কোম্পানির নাম/logo বসিয়ে দিলেই software-টা তার নিজের মতো দেখাবে।
 
 ## সাবধানতা
 

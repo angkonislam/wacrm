@@ -52,7 +52,7 @@ point; every commit after that is Angkon's.
    deep-green/cream theme tried the same day was REMOVED at
    Angkon's request (audit PR) — upstream light/dark + accent
    options are back as-is; a saved `miyardokan` accent falls back
-   to violet. Swap `public/logo-icon.svg` (+ src/app/icon.svg) to rebrand. Details: CUSTOM-FEATURES.md #6/#17.
+   to violet. Superseded for name/logo by Settings → Branding (item 33 below); `public/logo-icon.svg` is now only the default. Details: CUSTOM-FEATURES.md #6/#17.
    **Start here:** `START-HERE.md` (simple Bangla overview).
 6. **Order Management (2026-12-26, roadmap #1)** — orders +
    order_items (migration 075), Orders page, create from Contacts /
@@ -297,6 +297,14 @@ point; every commit after that is Angkon's.
     full backup includes chat history; migration 095 revokes
     `channel_integrations.verify_token` column SELECT from
     anon/authenticated.
+33. **Company branding (2026-12-28)** — software is NOT hard-coded
+    to Miya'R Dokan: owner/admin sets company name + logo in
+    Settings → Branding, editable any time (migration 096,
+    `accounts.brand_name/brand_logo`, logo = validated data URL
+    ≤256KB or https URL). Shows in sidebar corner, auth pages,
+    browser tab title + favicon; empty = shipped defaults.
+    Public endpoint returns the brand only for single-account
+    deployments. See `src/features/branding/README.md`.
 
 **Current state (through PR #31):** all code above is merged and
 live, but **no backend is connected yet** — WhatsApp number,

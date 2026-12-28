@@ -29,6 +29,8 @@ import { BackupSettingsPanel } from '@/features/backup-export/settings-panel';
 import { LabelsSettingsPanel } from '@/features/labels-team-assign/settings-panel';
 // [CUSTOM EDIT] Automation Rules (Chatwoot-gap #3)
 import { AutomationRulesSettingsPanel } from '@/features/automation-rules/settings-panel';
+// [CUSTOM EDIT] Company branding (Settings -> Branding)
+import { BrandingSettingsPanel } from '@/features/branding/settings-panel';
 // [CUSTOM EDIT] Email inbox (Chatwoot-gap #5)
 // [CUSTOM EDIT] PWA + push (Chatwoot-gap #6)
 // [CUSTOM EDIT] AI Sales Agent (feature 6 of 8)
@@ -111,6 +113,8 @@ function SettingsPageInner() {
     profile: <ProfileForm />,
     security: <SecurityPanel />,
     appearance: <AppearancePanel />,
+    // [CUSTOM EDIT] Company branding (name + logo)
+    branding: <BrandingSettingsPanel />,
     templates: <TemplateManager />,
     'quick-replies': <QuickRepliesManager />,
     fields: <FieldsAndTagsPanel />,
