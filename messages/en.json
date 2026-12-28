@@ -2420,7 +2420,8 @@
       "automation-rules": "Automation rules",
       "mobile": "Mobile app",
       "ai-agent": "AI agent",
-      "branding": "Branding"
+      "branding": "Branding",
+      "roles": "Roles & permissions"
     },
     "groups": {
       "account": "Account",
@@ -4272,5 +4273,48 @@
     "resetDefault": "Reset to default",
     "adminOnly": "Only the owner or an admin can change branding.",
     "pendingMigration": "Branding will activate after this update is merged (database migration pending)."
+  },
+  "RolePermissions": {
+    "title": "Roles & permissions",
+    "description": "Four simple roles. Turn off sensitive abilities for agents if you want — owner and admin always keep full access, viewer is always read-only.",
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "agent": "Agent",
+      "viewer": "Viewer"
+    },
+    "roleDesc": {
+      "owner": "full control, including ownership transfer",
+      "admin": "manager: connections, branding, members, settings",
+      "agent": "staff: replies, orders, daily work",
+      "viewer": "can look, cannot change anything"
+    },
+    "switches": {
+      "agentBroadcast": {
+        "label": "Agents can send broadcasts",
+        "help": "Off = only owner/admin can send bulk messages."
+      },
+      "agentExport": {
+        "label": "Agents can export data",
+        "help": "Off = export buttons hidden for agents (backup is already admin-only)."
+      },
+      "agentDelete": {
+        "label": "Agents can delete",
+        "help": "Off = agents cannot delete orders, contacts or broadcasts (enforced in the database)."
+      },
+      "agentMoney": {
+        "label": "Agents can see money & reports",
+        "help": "Off = Reports and Attribution pages hidden for agents."
+      }
+    },
+    "save": "Save",
+    "saved": "Permissions saved",
+    "saveError": "Could not save permissions",
+    "readOnly": "Only owner/admin can change these switches.",
+    "pendingMigration": "Permissions will activate after this update is merged.",
+    "viewAs": "View as",
+    "viewAsSelf": "Myself",
+    "viewingAs": "Viewing as {role} — preview only, changes are blocked",
+    "exitViewAs": "Exit"
   }
 }

@@ -306,6 +306,14 @@ point; every commit after that is Angkon's.
     Public endpoint returns the brand only for single-account
     deployments. See `src/features/branding/README.md`.
 
+34. **Role permission switches + View as role (2026-12-28)** — 4 roles
+    stay simple; Settings → Roles & permissions switches for agent
+    broadcast (server-enforced), export (UI; backup already admin),
+    delete (RLS migration 097), money/reports (nav/UI). Defaults all
+    ON. Owner/admin "View as" lower role with banner; preview blocks
+    mutations, never grants access. See
+    `src/features/role-permissions/README.md` (incl. reverse-check audit).
+
 **Current state (through PR #31):** all code above is merged and
 live, but **no backend is connected yet** — WhatsApp number,
 Facebook Page, Instagram, TikTok, website snippet, WooCommerce

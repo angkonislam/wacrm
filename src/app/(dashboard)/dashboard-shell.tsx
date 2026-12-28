@@ -12,6 +12,8 @@ import { BrowserNotificationsListener } from "@/components/notifications/browser
 // [CUSTOM EDIT] PWA + push (Chatwoot-gap #6)
 import { PwaRegister } from "@/features/pwa-push/register-sw";
 import { InstallPromptBanner } from "@/features/pwa-push/install-prompt";
+// [CUSTOM EDIT] Role permission switches + View as role
+import { RolePreviewProvider } from "@/features/role-permissions/view-as";
 
 // Auth-gated dashboard shell. Extracted from the layout so the layout
 // itself can stay a server component and export metadata (noindex) —
@@ -47,6 +49,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   if (!user) return null;
 
   return (
+    <RolePreviewProvider>
     <div className="flex h-screen overflow-hidden bg-background">
       {/* Reports this tab's online/away presence once we know a user is
           signed in. Headless — renders nothing. */}
@@ -70,6 +73,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
         </main>
       </div>
     </div>
+    </RolePreviewProvider>
   );
 }
 

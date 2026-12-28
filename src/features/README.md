@@ -63,3 +63,4 @@ See the registry in `CUSTOM-FEATURES.md`.
    (no preview showing — standing process 2026-12-26) -> merge on
    his tap = deploy. Test after merge with dummy data.
 | [branding](branding/README.md) | Customizable company name + logo in Settings → Branding (sidebar/auth/tab), defaults shipped, migration 096 | [branding/README.md](branding/README.md) |
+| [role-permissions](role-permissions/README.md) | 4 roles + sensitive agent switches + View as role preview, migration 097 | [role-permissions/README.md](role-permissions/README.md) |

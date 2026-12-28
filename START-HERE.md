@@ -90,3 +90,7 @@ Client-কে দিলে তার কোম্পানির নাম/logo 
 6. i18n: five locales in parity (`messages/{en,bn,ko,pt,es}.json`), test-enforced. New strings go in all five.
 7. Verify: `npm run lint` (0 errors), `npm run typecheck`, targeted tests (`npx vitest run src/features src/i18n/messages.test.ts`), `npm run build`. Full suite has ~178 pre-existing upstream failures — judge by no NEW failures.
 8. Security layers + dashboard state + webhook bypass list: `docs/SECURITY.md`. PR previews share the LIVE database — never destructive tests or real sends from preview.
+
+## Role ও permission
+
+৪টা role: Owner (মালিক), Admin (manager), Agent (staff), Viewer (শুধু দেখবে)। **Settings → Roles & permissions**-এ agent-দের broadcast/export/delete/টাকা-report দেখা আলাদা switch দিয়ে বন্ধ করা যায়। Sidebar-এর নিচে **View as** দিয়ে owner/admin agent/viewer হিসেবে দেখতে পারবে কেমন দেখায় — preview-তে কিছু বদলানো যাবে না, উপরে হলুদ banner থাকবে, Exit দিলেই ফিরে আসবে।
