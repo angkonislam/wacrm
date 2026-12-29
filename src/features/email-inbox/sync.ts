@@ -28,6 +28,8 @@ import {
   readAttachmentBytes,
 } from '@/features/attachments/server';
 import {
+  coerceAttachments,
+  embedAttachmentsTrailer,
   kindFromMime,
   type ChannelAttachment,
 } from '@/features/attachments/logic';
@@ -593,7 +595,13 @@ export async function insertEmailMessage(
   const msg = `${(first.error as { message?: string }).message ?? ''} ${(first.error as { code?: string }).code ?? ''}`;
   if (!/attachments|42703|PGRST204/.test(msg)) return { error: first.error };
   const rest = { ...row };
+  const atts = coerceAttachments(rest.attachments);
   delete rest.attachments;
+  if (atts.length) {
+    console.error('[email] attachments column missing; embedding trailer fallback');
+    rest.content_text = embedAttachmentsTrailer(
+      typeof rest.content_text === 'string' ? rest.content_text : null, atts);
+  }
   const retry = await db.from('channel_messages').insert(rest);
   return { error: retry.error ?? null };
 }

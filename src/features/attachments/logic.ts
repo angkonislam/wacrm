@@ -208,3 +208,28 @@ export function isMissingAttachmentsColumn(error: unknown): boolean {
   }`;
   return /attachments/.test(message) && /42703|PGRST204|does not exist|schema cache/.test(message);
 }
+
+/**
+ * Migration-window fallback (2026-12-29): GitHub Actions
+ * stopped after 2026-12-27, so migration 098 (attachments
+ * column) may not be applied while code is live. Dropping
+ * attachments on insert made inbound photos vanish with no
+ * chip at all. Instead embed metadata as a trailer in
+ * content_text; readers extract + strip it. Once the column
+ * exists this path is unused.
+ */
+const TRAILER_RE = /\n?\[\[wacrm-attachments:([A-Za-z0-9_-]+)\]\]\s*$/;
+export function embedAttachmentsTrailer(text: string | null, atts: ChannelAttachment[]): string | null {
+  if (!atts.length) return text;
+  const encoded = Buffer.from(JSON.stringify(atts), 'utf8').toString('base64url');
+  return `${text ?? ''}\n[[wacrm-attachments:${encoded}]]`;
+}
+export function extractAttachmentsTrailer(text: string | null): { text: string | null; attachments: ChannelAttachment[] } {
+  if (!text) return { text, attachments: [] };
+  const m = text.match(TRAILER_RE);
+  if (!m) return { text, attachments: [] };
+  try {
+    const parsed = JSON.parse(Buffer.from(m[1], 'base64url').toString('utf8'));
+    return { text: text.replace(TRAILER_RE, '') || null, attachments: coerceAttachments(parsed) };
+  } catch { return { text, attachments: [] }; }
+}

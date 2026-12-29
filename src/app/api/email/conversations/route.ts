@@ -6,7 +6,7 @@
 // Graceful pending-migration state pre-090.
 
 import { NextResponse } from 'next/server';
-import { isMissingAttachmentsColumn } from '@/features/attachments/logic';
+import { extractAttachmentsTrailer, isMissingAttachmentsColumn } from '@/features/attachments/logic';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { isMissingEmailTable } from '@/features/email-inbox/logic';
@@ -84,7 +84,10 @@ export async function GET(request: Request) {
       return NextResponse.json({
         pendingMigration: false,
         mailbox,
-        messages: data ?? [],
+        messages: (data ?? []).map((m: Record<string, unknown>) => {
+          const ex = extractAttachmentsTrailer(typeof m.content_text === 'string' ? m.content_text : null);
+          return { ...m, content_text: ex.text, attachments: Array.isArray(m.attachments) && m.attachments.length ? m.attachments : ex.attachments };
+        }),
       });
     }
 
