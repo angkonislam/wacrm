@@ -406,3 +406,5 @@ does not open the dashboard — each path has its own lock
 | src/components/layout/sidebar.tsx, src/app/(auth)/layout.tsx, src/components/settings/settings-sections.ts, src/app/(dashboard)/settings/page.tsx | BrandMark in sidebar + auth corner; Branding settings section + panel wiring (company branding) | 2026-12-28 |
 | messages/en.json, messages/bn.json, messages/ko.json, messages/pt.json, messages/es.json | Branding namespace + Settings.sections.branding (en+bn translated; ko/pt/es English fallback, parity test) (company branding) | 2026-12-28 |
 | AGENTS.md, CUSTOM-FEATURES.md, START-HERE.md, src/features/README.md | Company branding summary item 33 / registry row 35 / Bangla how-to / index row | 2026-12-28 |
+
+| 43 | Voice messages: mic record + voice bubble | 2026-12-29 | src/features/attachments/, migration 100 | Record voice in FB/IG/TikTok/Website/Email composer, preview, send; inbound voice bubble play+duration; audio mime widen. Test: record in Website chat, play in CRM. |

@@ -13,6 +13,7 @@ import { resolveMetaMediaLink } from "@/lib/storage/media-access";
 import {
   MAX_ATTACHMENT_BYTES,
   isAllowedMime,
+  normalizeMime,
   kindFromMime,
   type ChannelAttachment,
 } from "./logic";
@@ -56,7 +57,7 @@ export async function mirrorInboundAttachment(
     if (buffer.length === 0 || buffer.length > MAX_ATTACHMENT_BYTES) {
       return att;
     }
-    const finalMime = isAllowedMime(mime) ? mime : att.mime;
+    const finalMime = isAllowedMime(mime) ? normalizeMime(mime) : att.mime;
     if (!isAllowedMime(finalMime)) return att;
     const path = buildMediaPath(accountId, att.name, Date.now(), "inbound");
     const { error } = await db.storage

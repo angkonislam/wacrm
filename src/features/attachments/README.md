@@ -120,3 +120,9 @@ widget mirrors this for visitors with a full-page overlay
 (`openLook` in `public/chat-widget.js`). UI only — the
 attachment JSON shape above is unchanged, so future
 mobile/desktop apps reuse the same data.
+
+
+## Voice messages (2026-12-29)
+- Inbound FB/IG/TikTok/Website/Email audio shows Messenger-style voice bubble (round play/pause, progress, duration).
+- Composer mic button (all channels + Email): browser MediaRecorder (free), preview, stage as audio attachment, send via existing channel send path. Chrome/Android WebM/Opus, Safari MP4/M4A. Meta may reject exotic audio type; then it still sends as attachment/link fallback per channel.
+- Audio mimes: mpeg, ogg, mp4/m4a, aac, webm, amr, wav (migration 100 bucket widen). Data shape unchanged for future mobile/desktop apps.
