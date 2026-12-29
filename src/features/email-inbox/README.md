@@ -129,3 +129,18 @@ secret from the `BREVO_INBOUND_SECRET` env var (Hostinger), sent as
 when the env var is unset. Conversations/contacts/threading/dedupe
 (`brevo:<Uuid>`) reuse the Resend ingest path; Resend keeps working
 unchanged. Mailbox must be enabled in Connections → Email.
+
+
+## Compose (2026-12-29)
+
+**Compose** button (top of the Email list, agent+) opens a new-email
+dialog: To = search contacts that have an email, or type any address
+(`Name <a@b.com>` also works); Subject + Message (canned `/` picker
+included). Sends via the configured mailbox — Brevo SMTP when set,
+else Resend — From the saved address (live: support@miyardokan.com).
+The sent mail is stored as an email conversation with its Message-ID,
+so the customer's reply threads back into the same CRM thread.
+Same recipient + same subject reuses the existing thread. Viewer
+read-only; unconfigured mailbox blocks sending with an explanation;
+a failed send is stored `failed` in the thread. No attachments yet.
+API: `POST /api/email/compose`, contact search `GET /api/email/compose?q=`.

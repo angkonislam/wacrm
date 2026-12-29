@@ -3776,7 +3776,20 @@
     "sent": "Reply sent",
     "sendFailed": "Reply could not be sent",
     "viewerOnly": "Viewer role is read-only — replies need agent or above.",
-    "searchPlaceholder": "Buscar conversas..."
+    "searchPlaceholder": "Buscar conversas...",
+    "compose": "Compose",
+    "composeTitle": "New email",
+    "composeTo": "To",
+    "composeToPlaceholder": "Search a contact or type an email address",
+    "composeSubject": "Subject",
+    "composeSubjectPlaceholder": "What is this about?",
+    "composeBody": "Message",
+    "composeBodyPlaceholder": "Write your message… (type / for canned replies)",
+    "composeSend": "Send email",
+    "composeSent": "Email sent",
+    "composeInvalidTo": "Enter a valid email address.",
+    "composeInvalidSubject": "Subject is required.",
+    "composeInvalidBody": "Message is required."
   },
   "CannedResponses": {
     "pickerTitle": "Saved replies — click to insert",
