@@ -3539,7 +3539,9 @@
     "addRule": "Add rule",
     "noRules": "No rules yet.",
     "delete": "Delete",
-    "searchPlaceholder": "Buscar conversaciones..."
+    "searchPlaceholder": "Buscar conversaciones...",
+    "commentThread": "Comment thread — your reply goes as a private DM to this commenter (one per comment, within 7 days). Attachments/voice need a DM thread.",
+    "commentBadge": "Comment"
   },
   "Instagram": {
     "pageTitle": "Instagram inbox",
@@ -3600,7 +3602,9 @@
     "addRule": "Add rule",
     "noRules": "No rules yet.",
     "delete": "Delete",
-    "searchPlaceholder": "Buscar conversaciones..."
+    "searchPlaceholder": "Buscar conversaciones...",
+    "commentThread": "Comment thread — your reply goes as a private DM to this commenter (one per comment, within 7 days). Attachments/voice need a DM thread.",
+    "commentBadge": "Comment"
   },
   "TikTok": {
     "pageTitle": "TikTok inbox",

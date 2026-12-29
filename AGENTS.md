@@ -333,6 +333,13 @@ point; every commit after that is Angkon's.
     also page URL). No migration. See
     `src/features/omni-inbox/README.md`.
 
+37. **FB/IG profile + reply fixes (2026-12-30)** — sender
+    name/avatar fetched from Graph (was raw PSID/IGSID as name),
+    FB contacts created, Meta send errors shown in UI,
+    comment threads reply via private reply, WebM voice as
+    file, atomic unread (migration 103). See
+    `src/features/meta-profile/README.md`.
+
 **Current state (through PR #31):** all code above is merged and
 live, but **no backend is connected yet** — WhatsApp number,
 Facebook Page, Instagram, TikTok, website snippet, WooCommerce

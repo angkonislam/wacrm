@@ -66,10 +66,18 @@ export function isAllowedMime(mime: string): boolean {
   return (ALLOWED_MIME_TYPES as readonly string[]).includes(normalizeMime(mime));
 }
 
-/** Meta attachment type for Messenger/IG sends. */
+/**
+ * Meta attachment type for Messenger/IG sends. Browser voice
+ * notes are WebM/Opus, which Meta's audio attachment rejects
+ * (accepted: mp3/ogg/wav/m4a) — send those as a file so the
+ * voice note still reaches the customer instead of failing.
+ */
 export function metaAttachmentType(
   att: ChannelAttachment,
 ): "image" | "video" | "audio" | "file" {
+  if (att.kind === "audio" && normalizeMime(att.mime) === "audio/webm") {
+    return "file";
+  }
   return att.kind;
 }
 

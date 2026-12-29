@@ -12,7 +12,9 @@ import {
   isMissingChannelTable,
   isWithinReplyWindow,
 } from "@/features/instagram-channel/logic";
-import { sendInstagramText, sendInstagramAttachment } from "@/features/instagram-channel/graph";
+import { sendInstagramText, sendInstagramAttachment, sendIgPrivateReply } from "@/features/instagram-channel/graph";
+// [CUSTOM EDIT] Meta profile/reply: comment-thread routing.
+import { isWithinPrivateReplyWindow, replyRoute } from "@/features/meta-profile/logic";
 // [CUSTOM EDIT] Attachments
 import { sanitizeClientAttachments, attachmentPreview, metaAttachmentType } from "@/features/attachments/logic";
 import { externalAttachmentUrl } from "@/features/attachments/server";
@@ -34,9 +36,9 @@ export async function POST(request: Request) {
     }
     const db = supabaseAdmin();
 
-    const { data: conversation, error } = await db
+    let { data: conversation, error } = await db
       .from("channel_conversations")
-      .select("id, external_user_id, last_customer_message_at")
+      .select("id, external_user_id, last_customer_message_at, source_kind")
       .eq("id", body.conversationId)
       .eq("account_id", ctx.accountId)
       .eq("channel", "instagram")
@@ -47,10 +49,56 @@ export async function POST(request: Request) {
       }
       throw error;
     }
+    if (error && /source_kind/.test((error as { message?: string }).message ?? "")) {
+      // Pre-103 database: no source_kind yet, treat as DM.
+      ({ data: conversation, error } = (await db
+        .from("channel_conversations")
+        .select("id, external_user_id, last_customer_message_at")
+        .eq("id", body.conversationId)
+        .eq("account_id", ctx.accountId)
+        .eq("channel", "instagram")
+        .maybeSingle()) as unknown as { data: typeof conversation; error: typeof error });
+    }
     if (!conversation) {
       return NextResponse.json({ error: "not_found" }, { status: 404 });
     }
-    if (!isWithinReplyWindow(conversation.last_customer_message_at as string | null)) {
+    // [CUSTOM EDIT] Comment threads reply via private reply
+    // (comment_id), DM threads via recipient id — mixing the
+    // ID namespaces is rejected by Meta.
+    const sourceKind = (conversation as { source_kind?: string }).source_kind ?? "dm";
+    let latestComment: { comment_id: string | null; created_at: string } | null = null;
+    if (sourceKind === "comment") {
+      const { data } = await db
+        .from("channel_messages")
+        .select("comment_id, created_at")
+        .eq("account_id", ctx.accountId)
+        .eq("conversation_id", conversation.id)
+        .eq("source", "comment")
+        .not("comment_id", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      latestComment = data ?? null;
+    }
+    const route = replyRoute({
+      sourceKind,
+      latestCommentId: latestComment?.comment_id ?? null,
+      hasAttachments: attachments.length > 0,
+    });
+    if (route.kind === "blocked") {
+      return NextResponse.json(
+        { error: "comment_thread_blocked", detail: route.reason },
+        { status: 422 },
+      );
+    }
+    if (route.kind === "comment_private_reply") {
+      if (!isWithinPrivateReplyWindow(latestComment?.created_at)) {
+        return NextResponse.json(
+          { error: "outside_private_reply_window", detail: "Meta allows one private reply per comment within 7 days." },
+          { status: 422 },
+        );
+      }
+    } else if (!isWithinReplyWindow(conversation.last_customer_message_at as string | null)) {
       return NextResponse.json(
         { error: "outside_24h_window" },
         { status: 422 },
@@ -70,9 +118,11 @@ export async function POST(request: Request) {
     const token = decrypt(integration.access_token_encrypted as string);
     // [CUSTOM EDIT] Attachments: text first (if any), then
     // one attachment message per file (Meta shape).
-    let result = text
-      ? await sendInstagramText(token, conversation.external_user_id as string, text)
-      : { ok: true, messageId: null as string | null, error: null as string | null };
+    let result = !text
+      ? { ok: true, messageId: null as string | null, error: null as string | null }
+      : route.kind === "comment_private_reply"
+        ? await sendIgPrivateReply(token, route.commentId, text)
+        : await sendInstagramText(token, conversation.external_user_id as string, text);
     for (const att of attachments) {
       const url = await externalAttachmentUrl(att, ctx.accountId);
       if (!url) { result = { ok: false, messageId: result.messageId, error: "attachment_unavailable" }; break; }
@@ -93,7 +143,11 @@ export async function POST(request: Request) {
       source: "dm",
       external_message_id: result.messageId,
       status: result.ok ? "sent" : "failed",
+      error_detail: result.error, // [CUSTOM EDIT] shown in UI (103)
     });
+    if (!result.ok) {
+      console.error(`[instagram reply] send failed: ${result.error}`);
+    }
     if (result.ok) {
       await db
         .from("channel_conversations")
