@@ -115,7 +115,7 @@ export function PanelDragHandle({
       title="Drag to resize · double-click to reset"
       onPointerDown={onDrag}
       onDoubleClick={onReset}
-      className={`absolute top-0 z-20 hidden h-full w-2 cursor-col-resize touch-none select-none lg:block ${
+      className={`absolute top-0 z-10 hidden h-full w-1.5 cursor-col-resize touch-none select-none lg:block ${
         side === "left" ? "-right-1" : "-left-1"
       } after:absolute after:top-0 after:h-full after:w-px after:bg-transparent hover:after:bg-primary/50 active:after:bg-primary ${
         side === "left" ? "after:right-1" : "after:left-1"

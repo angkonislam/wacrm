@@ -42,6 +42,7 @@ import { AiDraftButton } from "@/features/ai-sales-agent/draft-button";
 // [CUSTOM EDIT] Omni Inbox: customer details + deep link
 import { ConversationDetails, contactOf, type ContactJoin } from "@/features/omni-inbox/contact-details";
 import { PanelShell, PanelBanner, PanelLeft, PanelCenter, PanelCenterHeader, PanelRight } from "@/features/omni-inbox/panel-shell";
+import { ConversationListSkeleton, ThreadSkeleton } from "@/features/speed-ux/loading-skeleton"; // [CUSTOM EDIT] QA skeleton
 import { useDeepLinkConversation } from "@/features/omni-inbox/use-deep-link";
 
 
@@ -82,6 +83,8 @@ export function WebsitePage() {
   const { canManageMembers } = useAuth();
   const [pendingMigration, setPendingMigration] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [listLoading, setListLoading] = useState(true); // [CUSTOM EDIT] QA: no false empty
+  const [messagesLoading, setMessagesLoading] = useState(false);
   const [panelSearch, setPanelSearch] = useState("");
   const convSel = useConversationSelection(); // [CUSTOM EDIT]
   const [archivedView, setArchivedView] = useState(false);
@@ -116,11 +119,15 @@ export function WebsitePage() {
   });
 
   const loadConversations = useCallback(async () => {
+    try {
     const res = await fetch(`/api/website/conversations${archivedView ? "?archived=1" : ""}`);
     if (!res.ok) return;
     const data = await res.json();
     setPendingMigration(Boolean(data.pendingMigration));
     setConversations(data.conversations ?? []);
+      } finally {
+      setListLoading(false);
+    }
   }, [archivedView]);
   const loadRules = useCallback(async () => {
     const res = await fetch("/api/website/rules");
@@ -136,6 +143,9 @@ export function WebsitePage() {
 
   const openConversation = async (conversation: Conversation) => {
     setSelected(conversation);
+    setMessages([]);
+    setMessagesLoading(true);
+    try {
     const res = await fetch(
       `/api/website/conversations?conversationId=${conversation.id}`,
     );
@@ -143,6 +153,9 @@ export function WebsitePage() {
       const data = await res.json();
       setMessages(data.messages ?? []);
       void loadConversations();
+    }
+    } finally {
+      setMessagesLoading(false);
     }
   };
 
@@ -222,7 +235,8 @@ export function WebsitePage() {
             />
             {/* [CUSTOM EDIT] bulk actions */}
             <ConversationBulkBar items={[...convSel.selected].map((id) => ({ id, channel: "website" as const }))} archivedView={archivedView} onToggleArchivedView={() => { setArchivedView((v) => !v); convSel.clear(); }} onDone={() => void loadConversations()} onClear={convSel.clear} selectMode={convSel.selectMode} onToggleSelectMode={convSel.toggleSelectMode} />
-            {visibleConversations.length === 0 && (
+            {listLoading && <ConversationListSkeleton />}
+            {!listLoading && visibleConversations.length === 0 && (
               <p className="text-sm text-muted-foreground">{t("noConversations")}</p>
             )}
             {visibleConversations.map((conversation) => (
@@ -335,7 +349,8 @@ export function WebsitePage() {
                   </div>
                 );
               })}
-              {selected && messages.length === 0 && (
+              {selected && messagesLoading && <ThreadSkeleton />}
+              {selected && !messagesLoading && messages.length === 0 && (
                 <p className="text-sm text-muted-foreground">{t("noMessages")}</p>
               )}
             </div>
@@ -348,9 +363,9 @@ export function WebsitePage() {
                   onInsert={setReply}
                 />
               <StagedAttachments value={staged} onChange={setStaged} />
-              <div className="flex gap-2">
+              <div className="flex items-end gap-2">
                 {/* [CUSTOM EDIT] canned-responses "/" picker */}
-                <div className="relative flex-1">
+                <div className="relative min-w-0 flex-1">
                   <CannedPicker value={reply} onInsert={setReply} />
                 <Input
                   value={reply}
@@ -385,7 +400,7 @@ export function WebsitePage() {
         <PanelRight>
 <div className="space-y-1">
             <h2 className="truncate text-sm font-semibold">{t("rulesTitle")}</h2>
-          <p className="truncate text-xs text-muted-foreground">{t("rulesHelp")}</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">{t("rulesHelp")}</p>
             {selected && (
               <div className="border-t pt-3">
                 <p className="mb-1 truncate font-medium">{selected.display_name ?? selected.external_user_id}</p>
@@ -447,7 +462,7 @@ export function WebsitePage() {
                 />
               </div>
               <Button
-                className="w-full"
+                className="w-full disabled:opacity-40 disabled:saturate-50"
                 disabled={busy || !ruleForm.keyword.trim() || !ruleForm.dmReplyText.trim()}
                 onClick={() => void addRule()}
               >

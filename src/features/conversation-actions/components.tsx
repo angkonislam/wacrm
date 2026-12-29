@@ -109,7 +109,7 @@ export function ConversationBulkBar({
     }
   };
   return (
-    <div className="mb-1 flex flex-wrap items-center gap-1">
+    <div className="relative z-10 mb-1 flex flex-wrap items-center gap-1">
       <Button size="sm" variant={archivedView ? "default" : "outline"} onClick={onToggleArchivedView}>
         <Archive className="mr-1 h-3.5 w-3.5" /> {t("archived")}
       </Button>
@@ -117,7 +117,7 @@ export function ConversationBulkBar({
         <CheckSquare className="mr-1 h-3.5 w-3.5" /> {selectMode ? t("done") : t("select")}
       </Button>
       {selectMode && items.length > 0 && (
-        <>
+        <div className="flex w-full flex-wrap items-center gap-1">
           <span className="text-xs text-muted-foreground">{t("selectedCount", { count: items.length })}</span>
           <Button size="sm" variant="outline" disabled={busy} onClick={() => void act(archivedView ? "unarchive" : "archive")}>
             {archivedView ? <ArchiveRestore className="mr-1 h-3.5 w-3.5" /> : <Archive className="mr-1 h-3.5 w-3.5" />}
@@ -135,7 +135,7 @@ export function ConversationBulkBar({
           <Button size="sm" variant="ghost" disabled={busy} onClick={onClear} aria-label="Clear selection">
             <X className="h-3.5 w-3.5" />
           </Button>
-        </>
+        </div>
       )}
     </div>
   );

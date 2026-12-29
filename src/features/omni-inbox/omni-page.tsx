@@ -10,7 +10,6 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   Camera,
   Globe,
-  Loader2,
   Mail,
   MessageSquare,
   MessagesSquare,
@@ -20,6 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 import { ConversationBulkBar, SelectableRow, useConversationSelection } from "@/features/conversation-actions/components"; // [CUSTOM EDIT]
 import { Badge } from "@/components/ui/badge";
+import { ConversationListSkeleton } from "@/features/speed-ux/loading-skeleton"; // [CUSTOM EDIT] QA skeleton
 import { Button } from "@/components/ui/button";
 import { PanelShell, PanelLeft, PanelCenter, PanelCenterHeader, PanelRight, PanelRightEmpty } from "./panel-shell";
 import {
@@ -103,11 +103,7 @@ export function OmniPage() {
         }
       >
 <ConversationBulkBar items={[...convSel.selected].map((key) => { const [channel, ...rest] = key.split(":"); return { id: rest.join(":"), channel: channel as OmniChannel }; })} archivedView={archivedView} onToggleArchivedView={() => { setArchivedView((v) => !v); convSel.clear(); }} onDone={() => void load()} onClear={convSel.clear} selectMode={convSel.selectMode} onToggleSelectMode={convSel.toggleSelectMode} />
-{loading && (
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> {t("loading")}
-            </p>
-          )}
+{loading && <ConversationListSkeleton />}
           {!loading && visible.length === 0 && (
             <p className="text-sm text-muted-foreground">{t("noConversations")}</p>
           )}

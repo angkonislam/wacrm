@@ -1258,7 +1258,7 @@ export function OrdersPage() {
           variant={statusFilter === "all" ? "default" : "outline"}
           onClick={() => setStatusFilter("all")}
         >
-          {t("all")} ({orders.length})
+          {t("all")} ({loading && orders.length === 0 ? "…" : orders.length})
         </Button>
         {ORDER_STATUSES.map((s) => (
           <Button
@@ -1267,7 +1267,7 @@ export function OrdersPage() {
             variant={statusFilter === s ? "default" : "outline"}
             onClick={() => setStatusFilter(s)}
           >
-            {t(`status.${s}`)} ({counts.get(s) ?? 0})
+            {t(`status.${s}`)} ({loading && orders.length === 0 ? "…" : (counts.get(s) ?? 0)})
           </Button>
         ))}
         {/* [CUSTOM EDIT] Courier Tracking: in-transit filter chip */}
@@ -1276,7 +1276,7 @@ export function OrdersPage() {
           variant={statusFilter === "in-transit" ? "default" : "outline"}
           onClick={() => setStatusFilter("in-transit")}
         >
-          <Truck className="size-4" /> {tc("inTransit")} ({inTransitCount})
+          <Truck className="size-4" /> {tc("inTransit")} ({loading && orders.length === 0 ? "…" : inTransitCount})
         </Button>
       </div>
 
@@ -1297,7 +1297,7 @@ export function OrdersPage() {
                 : f === "unpaid"
                   ? tp("filterUnpaid")
                   : tp("filterPartial")}{" "}
-            ({paymentCounts.get(f) ?? 0})
+            ({loading && orders.length === 0 ? "…" : (paymentCounts.get(f) ?? 0)})
           </Button>
         ))}
       </div>
@@ -1315,8 +1315,10 @@ export function OrdersPage() {
       )}
 
       {loading ? (
-        <div className="flex items-center gap-2 py-12 text-muted-foreground">
-          <Loader2 className="size-5 animate-spin" /> {t("loading")}
+        <div className="space-y-2 py-4" aria-busy="true" aria-label={t("loading")}>
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />
+          ))}
         </div>
       ) : visible.length === 0 ? (
         <div className="rounded-lg border border-dashed py-16 text-center">
