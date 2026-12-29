@@ -3536,7 +3536,8 @@
     "publicReplyOptional": "Public comment reply (optional)",
     "addRule": "Add rule",
     "noRules": "No rules yet.",
-    "delete": "Delete"
+    "delete": "Delete",
+    "searchPlaceholder": "Buscar conversaciones..."
   },
   "Instagram": {
     "pageTitle": "Instagram inbox",
@@ -3595,7 +3596,8 @@
     "publicReplyOptional": "Public comment reply (optional)",
     "addRule": "Add rule",
     "noRules": "No rules yet.",
-    "delete": "Delete"
+    "delete": "Delete",
+    "searchPlaceholder": "Buscar conversaciones..."
   },
   "TikTok": {
     "pageTitle": "TikTok inbox",
@@ -3650,7 +3652,8 @@
     "dmReply": "Auto-reply text",
     "addRule": "Add rule",
     "noRules": "No rules yet.",
-    "delete": "Delete"
+    "delete": "Delete",
+    "searchPlaceholder": "Buscar conversaciones..."
   },
   "Website": {
     "pageTitle": "Website inbox",
@@ -3701,7 +3704,8 @@
     "dmReply": "Auto-reply text",
     "addRule": "Add rule",
     "noRules": "No rules yet.",
-    "delete": "Delete"
+    "delete": "Delete",
+    "searchPlaceholder": "Buscar conversaciones..."
   },
   "EmailInbox": {
     "pageTitle": "Email inbox",
@@ -3771,7 +3775,8 @@
     "send": "Send reply",
     "sent": "Reply sent",
     "sendFailed": "Reply could not be sent",
-    "viewerOnly": "Viewer role is read-only — replies need agent or above."
+    "viewerOnly": "Viewer role is read-only — replies need agent or above.",
+    "searchPlaceholder": "Buscar conversaciones..."
   },
   "CannedResponses": {
     "pickerTitle": "Saved replies — click to insert",

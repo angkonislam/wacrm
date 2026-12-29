@@ -3536,7 +3536,8 @@
     "publicReplyOptional": "Public comment reply (optional)",
     "addRule": "Rule যোগ করুন",
     "noRules": "এখনো rule নেই।",
-    "delete": "মুছুন"
+    "delete": "মুছুন",
+    "searchPlaceholder": "কথোপকথন Search করুন..."
   },
   "Instagram": {
     "pageTitle": "Instagram inbox",
@@ -3595,7 +3596,8 @@
     "publicReplyOptional": "Public comment reply (optional)",
     "addRule": "Rule যোগ করুন",
     "noRules": "এখনো rule নেই।",
-    "delete": "মুছুন"
+    "delete": "মুছুন",
+    "searchPlaceholder": "কথোপকথন Search করুন..."
   },
   "TikTok": {
     "pageTitle": "TikTok inbox",
@@ -3650,7 +3652,8 @@
     "dmReply": "Auto-reply-এর লেখা",
     "addRule": "Rule যোগ করুন",
     "noRules": "এখনো কোনো rule নেই।",
-    "delete": "Delete"
+    "delete": "Delete",
+    "searchPlaceholder": "কথোপকথন Search করুন..."
   },
   "Website": {
     "pageTitle": "Website inbox",
@@ -3701,7 +3704,8 @@
     "dmReply": "Auto-reply text",
     "addRule": "Rule যোগ করো",
     "noRules": "এখনো rule নেই।",
-    "delete": "Delete"
+    "delete": "Delete",
+    "searchPlaceholder": "কথোপকথন Search করুন..."
   },
   "EmailInbox": {
     "pageTitle": "ইমেইল ইনবক্স",
@@ -3771,7 +3775,8 @@
     "send": "রিপ্লাই পাঠান",
     "sent": "রিপ্লাই পাঠানো হয়েছে",
     "sendFailed": "রিপ্লাই পাঠানো যায়নি",
-    "viewerOnly": "Viewer রোল read-only — রিপ্লাই দিতে agent বা তার উপরের রোল লাগবে।"
+    "viewerOnly": "Viewer রোল read-only — রিপ্লাই দিতে agent বা তার উপরের রোল লাগবে।",
+    "searchPlaceholder": "কথোপকথন Search করুন..."
   },
   "CannedResponses": {
     "pickerTitle": "তৈরি উত্তর — click করলেই বসবে",

@@ -10,22 +10,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Loader2, Mail, Send } from 'lucide-react';
+import { Loader2, Send } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 // [CUSTOM EDIT] Omni Inbox: customer details + deep link
 import { ConversationDetails, type ContactJoin } from '@/features/omni-inbox/contact-details';
+import { PanelShell, PanelBanner, PanelLeft, PanelCenter, PanelCenterHeader, PanelRight } from "@/features/omni-inbox/panel-shell";
 import { useDeepLinkConversation } from '@/features/omni-inbox/use-deep-link';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 // [CUSTOM EDIT] canned-responses "/" picker.
 import { CannedPicker } from '@/features/canned-responses/picker';
 
@@ -65,6 +59,8 @@ export function EmailPage() {
   const [pendingMigration, setPendingMigration] = useState(false);
   const [mailbox, setMailbox] = useState<Mailbox | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [panelSearch, setPanelSearch] = useState("");
+  const visibleConversations = conversations.filter((c) => !panelSearch.trim() || `${c.display_name ?? ""} ${c.customer_email ?? ""} ${c.subject ?? ""} ${c.last_message_text ?? ""}`.toLowerCase().includes(panelSearch.trim().toLowerCase()));
   const [selected, setSelected] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [reply, setReply] = useState('');
@@ -132,35 +128,16 @@ export function EmailPage() {
   const replyBlocked = !mailbox?.replyReady;
 
   return (
-    <div className="space-y-4 p-4">
-      <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-        <Mail className="h-6 w-6" /> {t('pageTitle')}
-        <Badge variant="secondary">Email</Badge>
-      </h1>
-      {pendingMigration && (
-        <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-          {t('pendingMigration')}
-        </p>
-      )}
-      {!pendingMigration && mailbox && !mailbox.inboundReady && (
-        <p className="text-muted-foreground rounded-md border p-3 text-sm">
-          {t('inboundNotConfigured')}
-        </p>
-      )}
+    <PanelShell banner={pendingMigration ? <PanelBanner>{t('pendingMigration')}</PanelBanner> : mailbox && !mailbox.inboundReady ? <PanelBanner>{t('inboundNotConfigured')}</PanelBanner> : undefined}>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)_360px]">
-        <Card className="flex max-h-[75vh] flex-col lg:sticky lg:top-4 lg:max-h-[calc(100vh-170px)]">
-          <CardHeader>
-            <CardTitle>{t('conversations')}</CardTitle>
-            <CardDescription>{t('conversationsHelp')}</CardDescription>
-          </CardHeader>
-          <CardContent className="min-h-0 flex-1 space-y-1 overflow-y-auto">
-            {conversations.length === 0 && (
+      <PanelLeft search={panelSearch} onSearch={setPanelSearch} searchPlaceholder={t('searchPlaceholder')}>
+<div className="space-y-1">
+            {visibleConversations.length === 0 && (
               <p className="text-muted-foreground text-sm">
                 {t('noConversations')}
               </p>
             )}
-            {conversations.map((conversation) => (
+            {visibleConversations.map((conversation) => (
               <button
                 key={conversation.id}
                 onClick={() => void openConversation(conversation)}
@@ -197,27 +174,27 @@ export function EmailPage() {
                 )}
               </button>
             ))}
-          </CardContent>
-        </Card>
+          </div>
+        </PanelLeft>
 
-        <Card className="flex min-h-[60vh] flex-col lg:sticky lg:top-4 lg:max-h-[calc(100vh-170px)]">
-          <CardHeader>
-            <CardTitle className="truncate">
+        <PanelCenter empty={!selected} emptyTitle={t('selectConversation')}>
+<PanelCenterHeader>
+            <h2 className="truncate text-sm font-semibold">
               {selected
                 ? (selected.subject ?? t('noSubject'))
                 : t('selectConversation')}
-            </CardTitle>
+            </h2>
             {selected && (
-              <CardDescription className="truncate">
+              <p className="truncate text-xs text-muted-foreground">
                 {selected.display_name ?? ''}{' '}
                 {selected.customer_email ? `<${selected.customer_email}>` : ''}
-              </CardDescription>
+              </p>
             )}
             {selected && (
               <ConversationDetails contact={selected.contact} email={selected.customer_email} />
             )}
-          </CardHeader>
-          <CardContent className="flex min-h-0 flex-1 flex-col space-y-3">
+          </PanelCenterHeader>
+          <div className="flex min-h-0 flex-1 flex-col space-y-3 p-4">
             <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
               {messages.map((message) => (
                 <div
@@ -289,14 +266,14 @@ export function EmailPage() {
             {selected && isViewer && (
               <p className="text-muted-foreground text-sm">{t('viewerOnly')}</p>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </PanelCenter>
 
-        <Card className="flex max-h-[75vh] flex-col lg:col-span-2 xl:col-span-1 lg:max-h-[calc(100vh-170px)]">
-          <CardHeader>
-            <CardTitle>{t('selectConversation')}</CardTitle>
-          </CardHeader>
-          <CardContent className="min-h-0 flex-1 space-y-3 overflow-y-auto">
+        <PanelRight>
+<div className="space-y-1">
+            <h2 className="truncate text-sm font-semibold">{t('selectConversation')}</h2>
+          </div>
+          <div className="space-y-4">
             {selected ? (
               <>
                 <p className="truncate font-medium">{selected.display_name ?? selected.customer_email ?? ''}</p>
@@ -312,9 +289,8 @@ export function EmailPage() {
                 <p>{mailbox.replyReady ? t('replyReady', { via: 'SMTP/Resend' }) : t('replyNotReady')}</p>
               </div>
             )}
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+          </div>
+        </PanelRight>
+    </PanelShell>
   );
 }
