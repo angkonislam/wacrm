@@ -41,7 +41,7 @@ export function AttachmentList({ value }: { value: unknown }) {
             <img
               src={att.url}
               alt={att.name}
-              className="max-h-48 w-auto max-w-full rounded-md object-cover"
+              className="max-h-56 w-auto max-w-full rounded-2xl object-cover"
               loading="lazy"
             />
           </a>

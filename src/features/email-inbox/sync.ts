@@ -486,6 +486,9 @@ export async function ingestInboundEmail(
           }
         );
       }
+      if (res && !res.ok) {
+        console.error('[email attachment] download failed', res.status, meta.name);
+      }
       if (res?.ok) {
         stored = await storeAttachmentBytes(
           db,
@@ -495,7 +498,8 @@ export async function ingestInboundEmail(
           Buffer.from(await res.arrayBuffer())
         );
       }
-    } catch {
+    } catch (err) {
+      console.error('[email attachment] store failed', meta.name, err);
       // metadata-only fallback above
     }
     storedAttachments.push(stored);
