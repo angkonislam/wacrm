@@ -3,7 +3,7 @@
 // lookup, profiles.user_id owner fallback, unique-violation
 // retry, and conversation-link error handling.
 import { describe, expect, it } from "vitest";
-import { captureContact, type WebsiteIntegration } from "./sync";
+import { captureContact, findConversation, type WebsiteIntegration } from "./sync";
 import { DEFAULT_WIDGET_CONFIG } from "./logic";
 
 const integration: WebsiteIntegration = {
@@ -23,6 +23,7 @@ interface FakeOpts {
   linkError?: { code: string } | null;
   /** contacts returned on the 2nd+ lookup (unique race retry) */
   retryContacts?: Array<Record<string, unknown>>;
+  conversation?: Record<string, unknown> | null;
 }
 
 function fakeDb(opts: FakeOpts) {
@@ -48,6 +49,9 @@ function fakeDb(opts: FakeOpts) {
         return chain();
       };
       builder.maybeSingle = async () => {
+        if (table === "channel_conversations") {
+          return { data: opts.conversation ?? null, error: null };
+        }
         if (table === "profiles") {
           return {
             data: opts.ownerUserId ? { user_id: opts.ownerUserId } : null,
@@ -123,5 +127,33 @@ describe("captureContact (2026-12-29 contact_required fix)", () => {
     });
     const id = await captureContact(db, integration, "conv-1", "Test", "+60123456789");
     expect(id).toBeNull();
+  });
+});
+
+describe("greeting-only fix (2026-12-29)", () => {
+  it("findConversation is read-only: no thread -> null, no inserts", async () => {
+    const { db, calls } = fakeDb({ conversation: null });
+    const conv = await findConversation(db, integration, "visitor-1");
+    expect(conv).toBeNull();
+    expect(calls.some((c) => c.op === "insert")).toBe(false);
+  });
+
+  it("findConversation returns the returning visitor's thread", async () => {
+    const { db } = fakeDb({
+      conversation: { id: "conv-9", contact_id: "c9", display_name: "Rahim" },
+    });
+    const conv = await findConversation(db, integration, "visitor-1");
+    expect(conv).toEqual({
+      id: "conv-9", contactId: "c9", displayName: "Rahim", isNew: false,
+    });
+  });
+
+  it("captureContact with null conversation only upserts the contact", async () => {
+    const { db, calls } = fakeDb({
+      contacts: [{ id: "c1", phone: "+60123456789", name: "Rahim" }],
+    });
+    const id = await captureContact(db, integration, null, "Rahim", "+60123456789");
+    expect(id).toBe("c1");
+    expect(calls.some((c) => c.table === "channel_conversations")).toBe(false);
   });
 });

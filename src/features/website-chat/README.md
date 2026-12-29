@@ -29,12 +29,22 @@ approves later (steps below).
   Conversations/messages reuse the 082 channel tables
   (`channel='website'`); FAQ rules reuse
   `comment_automation_rules` (`channel='website'`).
-- Auto greeting bot message on first open; FAQ keyword rules
-  answer instantly (e.g. "delivery" → delivery time + COD).
+- Greeting shows as a LOCAL widget bubble. **No CRM thread is
+  created by page load, polling, opening the chat, submitting
+  name+phone, or staging an attachment** (2026-12-29 fix:
+  greeting-only threads used to clutter the inbox). Name+phone
+  are held in widget localStorage (`wacrm_chat_pending_contact`)
+  and sent with the **first real message** — only then are the
+  contact upserted, the conversation created, and the greeting
+  stored ahead of the visitor's message. Returning visitors
+  with a real thread keep their history and skip the form.
+  Migration 102 deleted the old greeting-only threads (website,
+  no contact, no inbound, greeting messages only).
+- FAQ keyword rules answer instantly (e.g. "delivery" →
+  delivery time + COD).
 - Name+phone capture (toggleable, default on): contact upsert
   by normalized phone, linked to the conversation. Without it
-  (or before capture) messages are blocked when
-  `requireContact` is on.
+  messages are blocked when `requireContact` is on.
 - CRM: sidebar **Website** inbox (conversations, page URL
   context, reply — no window limit, visitor reads on next
   poll) + FAQ rule CRUD; Connections → **Website chat** (admin):

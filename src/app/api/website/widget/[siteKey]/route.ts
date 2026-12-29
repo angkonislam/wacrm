@@ -51,6 +51,7 @@ import {
 import {
   captureContact,
   ensureConversation,
+  findConversation,
   loadWebsiteIntegration,
   storeVisitorMessage,
   type WebsiteIntegration,
@@ -122,6 +123,23 @@ function rateLimited(
   return json(request, { error: "rate_limited" }, 429);
 }
 
+// [CUSTOM EDIT] 2026-12-29 greeting-only fix: name+phone are
+// validated but NOT saved until the first real message; the
+// widget keeps them locally and sends them with that message.
+function pendingContact(
+  request: Request,
+  body: { name?: string; phone?: string; countryCode?: string },
+): { name: string; phone: string } {
+  const name = (body.name ?? "").trim().slice(0, 80);
+  const phone =
+    normalizeWithCountry(
+      (body.phone ?? "").trim(),
+      body.countryCode ??
+        callingCodeForRegion(request.headers.get("cf-ipcountry")),
+    ) ?? (body.phone ?? "").trim();
+  return { name, phone };
+}
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ siteKey: string }> },
@@ -147,10 +165,16 @@ export async function GET(
     return json(request, { ...base, messages: [], hasContact: false });
   }
   const db = supabaseAdmin();
-  const conversation = await ensureConversation(db, integration, visitorId, null);
+  // Read-only: polling/page-load never creates a thread. No
+  // conversation yet -> empty messages; widget shows the
+  // greeting as a local bubble.
+  const conversation = await findConversation(db, integration, visitorId);
+  if (!conversation) {
+    return json(request, { ...base, messages: [], hasContact: false });
+  }
   const { data: messages } = await db
     .from("channel_messages")
-    .select("id, direction, sender_type, content_text, attachments, created_at")
+    .select("id, direction, sender_type, content_text, attachments, source, created_at")
     .eq("account_id", integration.accountId)
     .eq("channel", "website")
     .eq("conversation_id", conversation.id)
@@ -199,9 +223,19 @@ export async function POST(
       return json(request, { error: "file_not_allowed" }, 422);
     }
     const db = supabaseAdmin();
-    const conversation = await ensureConversation(db, integration, visitorId, null);
-    if (integration.config.requireContact && !conversation.contactId) {
-      return json(request, { error: "contact_required" }, 422);
+    // Staging a file must not create a thread either: allow
+    // when a real conversation/contact exists, or the widget
+    // sends its locally-held name+phone for validation.
+    const conversation = await findConversation(db, integration, visitorId);
+    if (integration.config.requireContact && !conversation?.contactId) {
+      const pending = pendingContact(request, {
+        name: String(form?.get("name") ?? ""),
+        phone: String(form?.get("phone") ?? ""),
+        countryCode: String(form?.get("countryCode") ?? "") || undefined,
+      });
+      if (!pending.phone || !isPlausiblePhone(pending.phone)) {
+        return json(request, { error: "contact_required" }, 422);
+      }
     }
     const att = await storeAttachmentBytes(
       db,
@@ -241,59 +275,22 @@ export async function POST(
     if (body.hp && body.hp.trim()) {
       return json(request, { error: "spam" }, 400);
     }
-    const conversation = await ensureConversation(
-      db,
-      integration,
-      visitorId,
-      pageUrl,
-    );
-    // [CUSTOM EDIT] Ad Attribution first-touch on the thread.
-    await applyFirstTouchToConversation(
-      db,
-      integration.accountId,
-      conversation.id,
-      attribution,
-    );
-    const name = (body.name ?? "").trim().slice(0, 80);
-    // [CUSTOM EDIT] Local number + selected/detected country
-    // code -> E.164 before capture (no double prefix).
-    const phone =
-      normalizeWithCountry(
-        (body.phone ?? "").trim(),
-        body.countryCode ??
-          callingCodeForRegion(request.headers.get("cf-ipcountry")),
-      ) ?? (body.phone ?? "").trim();
-    let hasContact = Boolean(conversation.contactId);
-    if (phone) {
-      if (!isPlausiblePhone(phone)) {
-        return json(request, { error: "bad_phone" }, 400);
-      }
-      const contactId = await captureContact(
-        db,
-        integration,
-        conversation.id,
-        name,
-        phone,
-      );
-      // [CUSTOM EDIT] Ad Attribution: contact keeps first touch.
-      if (contactId) {
-        await applyFirstTouchToContact(
-          db,
-          integration.accountId,
-          contactId,
-          attribution,
-        );
-      }
-      hasContact = Boolean(contactId) || hasContact;
-      // [CUSTOM EDIT] 2026-12-29: never report ok when capture
-      // failed — widget would show chat form then bounce on
-      // contact_required. Explicit error keeps visitor on the
-      // name/phone form with a retry message.
-      if (!hasContact && integration.config.requireContact) {
-        return json(request, { error: "contact_save_failed" }, 422);
-      }
+    // Validate only — nothing is written. The widget keeps
+    // name+phone locally and sends them with the first real
+    // message; only then are contact + conversation created.
+    // A returning visitor with a real thread reports contact.
+    const existing = await findConversation(db, integration, visitorId);
+    if (existing?.contactId) {
+      return json(request, { ok: true, hasContact: true });
     }
-    return json(request, { ok: true, hasContact });
+    const pending = pendingContact(request, body);
+    if (pending.phone && !isPlausiblePhone(pending.phone)) {
+      return json(request, { error: "bad_phone" }, 400);
+    }
+    if (integration.config.requireContact && !pending.phone) {
+      return json(request, { error: "bad_phone" }, 400);
+    }
+    return json(request, { ok: true, hasContact: Boolean(pending.phone) });
   }
 
   if (body.action === "message") {
@@ -313,12 +310,44 @@ export async function POST(
     if (!verdict.ok) {
       return json(request, { error: "spam", reason: verdict.reason }, 400);
     }
-    const conversation = await ensureConversation(
-      db,
-      integration,
-      visitorId,
-      pageUrl,
-    );
+    // First real message: NOW create contact + conversation.
+    // Contact is upserted first so a capture failure never
+    // leaves a greeting-only thread behind.
+    const existing = await findConversation(db, integration, visitorId);
+    const pending = pendingContact(request, body);
+    let contactId = existing?.contactId ?? null;
+    if (!contactId && pending.phone) {
+      if (!isPlausiblePhone(pending.phone)) {
+        return json(request, { error: "bad_phone" }, 400);
+      }
+      contactId = await captureContact(
+        db,
+        integration,
+        existing?.id ?? null,
+        pending.name,
+        pending.phone,
+      );
+    }
+    if (integration.config.requireContact && !contactId) {
+      return json(request, { error: "contact_required" }, 422);
+    }
+    const conversation =
+      existing ??
+      (await ensureConversation(db, integration, visitorId, pageUrl));
+    if (contactId && !existing?.contactId) {
+      // Link the just-upserted contact to the new thread.
+      const linked = await captureContact(
+        db,
+        integration,
+        conversation.id,
+        pending.name,
+        pending.phone,
+      );
+      if (!linked && integration.config.requireContact) {
+        return json(request, { error: "contact_save_failed" }, 422);
+      }
+      contactId = linked ?? contactId;
+    }
     // [CUSTOM EDIT] Ad Attribution first-touch (thread + contact).
     await applyFirstTouchToConversation(
       db,
@@ -326,16 +355,13 @@ export async function POST(
       conversation.id,
       attribution,
     );
-    if (conversation.contactId) {
+    if (contactId) {
       await applyFirstTouchToContact(
         db,
         integration.accountId,
-        conversation.contactId,
+        contactId,
         attribution,
       );
-    }
-    if (integration.config.requireContact && !conversation.contactId) {
-      return json(request, { error: "contact_required" }, 422);
     }
     const { botReply } = await storeVisitorMessage(
       db,

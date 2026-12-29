@@ -20,6 +20,14 @@
 
   var LS_VISITOR = "wacrm_chat_visitor";
   var LS_CONTACT = "wacrm_chat_contact_done";
+  // [CUSTOM EDIT] 2026-12-29 greeting-only fix: name+phone are
+  // held locally until the first real message; opening the
+  // chat / submitting the form creates NO CRM thread.
+  var LS_PENDING = "wacrm_chat_pending_contact";
+  function pendingContact() {
+    try { return JSON.parse(localStorage.getItem(LS_PENDING) || "null"); }
+    catch (e) { return null; }
+  }
   var visitorId = localStorage.getItem(LS_VISITOR);
   if (!visitorId) {
     visitorId =
@@ -140,7 +148,7 @@
     }
     return /^\d+$/.test(digits) ? "+" + digits : compact;
   }
-  var hasContact = localStorage.getItem(LS_CONTACT) === "1";
+  var hasContact = localStorage.getItem(LS_CONTACT) === "1" || !!pendingContact();
   var open = false;
   var pollTimer = null;
   var lastCount = 0;
@@ -245,6 +253,17 @@
 
   function renderMessages(messages) {
     msgsEl.innerHTML = "";
+    // Greeting is a local bubble until a real thread exists
+    // (stored greeting message carries source website_greeting).
+    var hasGreeting = (messages || []).some(function (m) {
+      return m.source === "website_greeting";
+    });
+    if (cfg.greeting && !hasGreeting) {
+      var greet = document.createElement("div");
+      greet.className = "wacrm-msg wacrm-msg-in";
+      greet.textContent = cfg.greeting;
+      msgsEl.appendChild(greet);
+    }
     (messages || []).forEach(function (m) {
       var div = document.createElement("div");
       var mine = m.direction === "inbound";
@@ -296,9 +315,12 @@
       if (res.data.hasContact) {
         hasContact = true;
         localStorage.setItem(LS_CONTACT, "1");
-      } else if (res.data.requireContact) {
+        localStorage.removeItem(LS_PENDING);
+      } else if (res.data.requireContact && !pendingContact()) {
         hasContact = false;
         localStorage.removeItem(LS_CONTACT);
+      } else if (pendingContact()) {
+        hasContact = true;
       }
       head.textContent = cfg.title;
       head.style.background = cfg.color;
@@ -333,6 +355,12 @@
           if (file.size > 10 * 1024 * 1024) { stagedEl.textContent = "File too large (max 10 MB)"; return; }
           var fd = new FormData();
           fd.append("visitorId", visitorId);
+          var pend = pendingContact();
+          if (pend) {
+            fd.append("name", pend.name || "");
+            fd.append("phone", pend.phone || "");
+            fd.append("countryCode", pend.countryCode || "");
+          }
           fd.append("file", file);
           stagedEl.textContent = "Uploading " + file.name + "…";
           api("", { method: "POST", body: fd }).then(function (res) {
@@ -388,7 +416,9 @@
           return;
         }
         hasContact = true;
-        localStorage.setItem(LS_CONTACT, "1");
+        localStorage.setItem(LS_PENDING, JSON.stringify({
+          name: name, phone: phone, countryCode: countryCode,
+        }));
         form.dataset.mode = "";
         refresh();
       }).catch(function () { err.textContent = "আবার চেষ্টা করুন"; });
@@ -402,18 +432,25 @@
     stagedAttachments = [];
     var stagedEl2 = form.querySelector(".wacrm-chat-staged");
     if (stagedEl2) stagedEl2.textContent = "";
+    var pend2 = pendingContact() || {};
     api("", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action: "message", visitorId: visitorId, text: text,
+        name: pend2.name || "", phone: pend2.phone || "",
+        countryCode: pend2.countryCode || "",
         attachments: sendingAttachments,
         pageUrl: location.href, hp: hp, attribution: attribution,
       }),
     }).then(function (res) {
-      if (!res.ok && res.data.error === "contact_required") {
+      if (res.ok) {
+        localStorage.removeItem(LS_PENDING);
+        localStorage.setItem(LS_CONTACT, "1");
+      } else if (res.data.error === "contact_required") {
         hasContact = false;
         localStorage.removeItem(LS_CONTACT);
+        localStorage.removeItem(LS_PENDING);
         form.dataset.mode = "";
       }
       refresh();

@@ -65,15 +65,16 @@ export interface WebsiteConversation {
 }
 
 /**
- * Find-or-create the visitor's conversation. On first contact
- * the bot greeting is inserted so the widget opens with it.
+ * Read-only lookup (2026-12-29 greeting-only fix): page load /
+ * poll / name+number submit must NOT create a CRM thread. A
+ * conversation is created only when the visitor sends their
+ * first real message (see ensureConversation callers).
  */
-export async function ensureConversation(
+export async function findConversation(
   db: SupabaseClient,
   integration: WebsiteIntegration,
   visitorId: string,
-  pageUrl: string | null,
-): Promise<WebsiteConversation> {
+): Promise<WebsiteConversation | null> {
   const { data: existing } = await db
     .from("channel_conversations")
     .select("id, contact_id, display_name")
@@ -81,6 +82,28 @@ export async function ensureConversation(
     .eq("channel", "website")
     .eq("external_user_id", visitorId)
     .maybeSingle();
+  if (!existing) return null;
+  return {
+    id: existing.id as string,
+    contactId: (existing.contact_id as string | null) ?? null,
+    displayName: (existing.display_name as string | null) ?? null,
+    isNew: false,
+  };
+}
+
+/**
+ * Find-or-create the visitor's conversation. Called ONLY on
+ * the first real visitor message; the bot greeting is then
+ * inserted ahead of it so the thread reads naturally. Before
+ * that the widget shows the greeting as a local bubble only.
+ */
+export async function ensureConversation(
+  db: SupabaseClient,
+  integration: WebsiteIntegration,
+  visitorId: string,
+  pageUrl: string | null,
+): Promise<WebsiteConversation> {
+  const existing = await findConversation(db, integration, visitorId);
   if (existing) {
     if (pageUrl) {
       await db
@@ -89,12 +112,7 @@ export async function ensureConversation(
         .eq("id", existing.id)
         .eq("account_id", integration.accountId);
     }
-    return {
-      id: existing.id as string,
-      contactId: (existing.contact_id as string | null) ?? null,
-      displayName: (existing.display_name as string | null) ?? null,
-      isNew: false,
-    };
+    return existing;
   }
 
   const { data: created, error } = await db
@@ -147,7 +165,7 @@ export async function ensureConversation(
 export async function captureContact(
   db: SupabaseClient,
   integration: WebsiteIntegration,
-  conversationId: string,
+  conversationId: string | null,
   name: string,
   phoneRaw: string,
 ): Promise<string | null> {
@@ -197,6 +215,7 @@ export async function captureContact(
       .eq("account_id", integration.accountId);
   }
 
+  if (!conversationId) return contactId;
   const { error: linkError } = await db
     .from("channel_conversations")
     .update({ contact_id: contactId, display_name: name || null })
