@@ -41,3 +41,5 @@ on the shop site is WordPress, not CRM — unchanged here.
 Live: website chat with `012-345 6789` → CRM contact
 `+60123456789`; Contacts → Add with `01712345678` + Bangladesh
 selected → `+8801712345678`.
+
+Selector is Google-style (2026-12-29): flag image + country name + dial code with search; Malaysia/Bangladesh pinned. Same picker in the website chat widget.

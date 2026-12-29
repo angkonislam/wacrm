@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   callingCodeForRegion,
+  flagImageUrl,
   normalizeWithCountry,
   phoneCountryChoices,
   splitPhone,
@@ -94,5 +95,17 @@ describe("phoneCountryChoices", () => {
     expect(choices[1]).toMatchObject({ callingCode: "880", region: "BD" });
     expect(choices[0].flag).toBe("🇲🇾");
     expect(choices[1].flag).toBe("🇧🇩");
+  });
+});
+
+describe("flagImageUrl", () => {
+  it("real flag image, not emoji (Windows shows letters)", () => {
+    expect(flagImageUrl("MY")).toBe("https://flagcdn.com/w40/my.png");
+    expect(flagImageUrl("BD", 80)).toBe("https://flagcdn.com/w80/bd.png");
+  });
+  it("choices pin Malaysia then Bangladesh", () => {
+    const choices = phoneCountryChoices();
+    expect(choices[0]).toMatchObject({ callingCode: "60", region: "MY" });
+    expect(choices[1]).toMatchObject({ callingCode: "880", region: "BD" });
   });
 });

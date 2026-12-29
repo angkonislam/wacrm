@@ -62,18 +62,66 @@
   // only the local number; selector (Malaysia/Bangladesh first)
   // or the server-detected country supplies the dial code.
   var COUNTRIES = [["60","MY"],["880","BD"],["1","US"],["7","RU"],["20","EG"],["27","ZA"],["30","GR"],["31","NL"],["32","BE"],["33","FR"],["34","ES"],["36","HU"],["39","IT"],["40","RO"],["41","CH"],["43","AT"],["44","GB"],["45","DK"],["46","SE"],["47","NO"],["48","PL"],["49","DE"],["51","PE"],["52","MX"],["54","AR"],["55","BR"],["56","CL"],["57","CO"],["58","VE"],["61","AU"],["62","ID"],["63","PH"],["64","NZ"],["65","SG"],["66","TH"],["81","JP"],["82","KR"],["84","VN"],["86","CN"],["90","TR"],["91","IN"],["92","PK"],["94","LK"],["212","MA"],["213","DZ"],["233","GH"],["234","NG"],["254","KE"],["255","TZ"],["256","UG"],["351","PT"],["353","IE"],["358","FI"],["359","BG"],["370","LT"],["371","LV"],["372","EE"],["380","UA"],["381","RS"],["385","HR"],["386","SI"],["420","CZ"],["421","SK"],["852","HK"],["886","TW"],["962","JO"],["965","KW"],["966","SA"],["971","AE"],["972","IL"],["974","QA"],["977","NP"]];
-  function flagFor(region) {
-    return String.fromCodePoint.apply(null, region.split("").map(function (c) {
-      return 0x1f1e6 + c.charCodeAt(0) - 65;
-    }));
+  // Google-style selector: flag image + country name + code,
+  // searchable (flag emoji show as letters on Windows).
+  function countryName(pair, names) {
+    return names ? names.of(pair[1]) : pair[1];
   }
-  function countryOptions(selected) {
+  function flagImg(region) {
+    return '<img src="https://flagcdn.com/w40/' + region.toLowerCase() + '.png" srcset="https://flagcdn.com/w80/' + region.toLowerCase() + '.png 2x" alt="" width="20" height="15" loading="lazy" style="border-radius:2px;object-fit:cover;flex-shrink:0">';
+  }
+  function countryPicker(selected) {
     var names = null;
     try { names = new Intl.DisplayNames([navigator.language || "en"], { type: "region" }); } catch (e) {}
-    return COUNTRIES.map(function (pair) {
-      var label = flagFor(pair[1]) + " " + (names ? names.of(pair[1]) : pair[1]) + " +" + pair[0];
-      return '<option value="' + pair[0] + '"' + (pair[0] === selected ? " selected" : "") + ">" + label + "</option>";
+    var sel = COUNTRIES.filter(function (p) { return p[0] === selected; })[0] || COUNTRIES[0];
+    var items = COUNTRIES.map(function (pair) {
+      var name = countryName(pair, names);
+      return '<button type="button" class="wacrm-country-item" data-code="' + pair[0] + '" data-search="' + (name + " " + pair[1] + " +" + pair[0]).toLowerCase() + '">' +
+        flagImg(pair[1]) + '<span style="flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + name + '</span>' +
+        '<span style="color:#6b7280">+' + pair[0] + '</span></button>';
     }).join("");
+    return '<div class="wacrm-country" data-code="' + sel[0] + '">' +
+      '<button type="button" class="wacrm-country-btn" aria-label="Country code" aria-haspopup="listbox">' +
+      flagImg(sel[1]) + '<span>+' + sel[0] + '</span><span style="color:#6b7280;font-size:11px">▾</span></button>' +
+      '<div class="wacrm-country-panel" hidden>' +
+      '<input class="wacrm-country-search" placeholder="Search country" autocomplete="off">' +
+      '<div class="wacrm-country-list">' + items + '</div></div></div>';
+  }
+  function wireCountryPicker(formEl) {
+    var wrap = formEl.querySelector(".wacrm-country");
+    if (!wrap) return;
+    var btn = wrap.querySelector(".wacrm-country-btn");
+    var panel = wrap.querySelector(".wacrm-country-panel");
+    var search = wrap.querySelector(".wacrm-country-search");
+    btn.addEventListener("click", function () {
+      panel.hidden = !panel.hidden;
+      if (!panel.hidden) { search.value = ""; filter(""); search.focus(); }
+    });
+    function filter(q) {
+      q = q.trim().toLowerCase().replace(/^\+/, "");
+      wrap.querySelectorAll(".wacrm-country-item").forEach(function (item) {
+        item.style.display = !q || item.dataset.search.indexOf(q) !== -1 ? "flex" : "none";
+      });
+    }
+    search.addEventListener("input", function () { filter(search.value); });
+    search.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        var first = wrap.querySelector('.wacrm-country-item:not([style*="none"])');
+        if (first) first.click();
+      }
+    });
+    wrap.querySelectorAll(".wacrm-country-item").forEach(function (item) {
+      item.addEventListener("click", function () {
+        var pair = COUNTRIES.filter(function (p) { return p[0] === item.dataset.code; })[0];
+        wrap.dataset.code = pair[0];
+        btn.innerHTML = flagImg(pair[1]) + '<span>+' + pair[0] + '</span><span style="color:#6b7280;font-size:11px">▾</span>';
+        panel.hidden = true;
+      });
+    });
+    document.addEventListener("click", function (e) {
+      if (!wrap.contains(e.target)) panel.hidden = true;
+    });
   }
   function normalizePhone(raw, code) {
     var compact = String(raw || "").trim().replace(/[\s().-]/g, "");
@@ -109,7 +157,11 @@
     ".wacrm-msg-out{align-self:flex-end;color:#fff;border-bottom-right-radius:4px}",
     ".wacrm-chat-form{padding:12px;border-top:1px solid #e6e8e6;display:flex;flex-direction:column;gap:8px}",
     ".wacrm-chat-form input,.wacrm-chat-form textarea{width:100%;box-sizing:border-box;border:1px solid #cfd4cf;border-radius:10px;padding:10px;font-size:14px;font-family:inherit}",
-    ".wacrm-chat-phone{display:flex;gap:8px}.wacrm-chat-phone select{width:132px;flex-shrink:0;box-sizing:border-box;border:1px solid #cfd4cf;border-radius:10px;padding:10px 6px;font-size:14px;font-family:inherit;background:#fff}.wacrm-chat-phone input{flex:1;min-width:0}",
+    ".wacrm-chat-phone{display:flex;gap:8px}.wacrm-chat-phone>input{flex:1;min-width:0}",
+    ".wacrm-country{position:relative;flex-shrink:0}.wacrm-country-btn{display:flex;align-items:center;gap:6px;border:1px solid #cfd4cf;border-radius:10px;padding:10px 8px;font-size:14px;font-family:inherit;background:#fff;cursor:pointer;height:100%}",
+    ".wacrm-country-panel{position:absolute;left:0;bottom:calc(100% + 6px);width:250px;background:#fff;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.22);overflow:hidden;z-index:10}",
+    ".wacrm-country-search{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid #e6e8e6;border-radius:0;padding:10px 12px;font-size:14px;font-family:inherit;outline:none}",
+    ".wacrm-country-list{max-height:220px;overflow-y:auto;padding:4px 0}.wacrm-country-item{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;border:0;background:none;padding:8px 12px;font-size:14px;font-family:inherit;cursor:pointer}.wacrm-country-item:hover{background:#f3f4f3}",
     ".wacrm-chat-send{border:0;border-radius:10px;padding:11px;color:#fff;font-weight:700;cursor:pointer;font-size:14px}",
     ".wacrm-chat-row{display:flex;gap:8px}.wacrm-chat-row textarea{flex:1;resize:none}",
     ".wacrm-chat-hp{position:absolute;left:-9999px;opacity:0;height:0}",
@@ -199,11 +251,12 @@
       form.innerHTML =
         '<input class="wacrm-chat-hp" name="hp" tabindex="-1" autocomplete="off">' +
         '<input name="name" placeholder="আপনার নাম" autocomplete="name">' +
-        '<div class="wacrm-chat-phone"><select name="countryCode" aria-label="Country code">' + countryOptions(cfg.countryCode) + '</select>' +
+        '<div class="wacrm-chat-phone">' + countryPicker(cfg.countryCode) +
         '<input name="phone" placeholder="012-345 6789" autocomplete="tel-national" inputmode="tel"></div>' +
         '<button class="wacrm-chat-send" type="submit">Chat শুরু করুন</button>' +
         '<div class="wacrm-chat-err"></div>';
       form.querySelector(".wacrm-chat-send").style.background = cfg.color;
+      wireCountryPicker(form);
     }
   }
 
@@ -214,8 +267,8 @@
     var hp = form.querySelector('[name="hp"]').value;
     if (form.dataset.mode.indexOf("contact") === 0) {
       var name = form.querySelector('[name="name"]').value.trim();
-      var codeEl = form.querySelector('[name="countryCode"]');
-      var countryCode = codeEl ? codeEl.value : cfg.countryCode;
+      var codeEl = form.querySelector(".wacrm-country");
+      var countryCode = codeEl ? codeEl.dataset.code : cfg.countryCode;
       var phone = normalizePhone(form.querySelector('[name="phone"]').value, countryCode);
       api("", {
         method: "POST",

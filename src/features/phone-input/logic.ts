@@ -21,6 +21,11 @@ export interface PhoneCountryChoice {
   flag: string;
 }
 
+/** Real flag image (flag emoji show as letters on Windows). */
+export function flagImageUrl(region: string, width: 40 | 80 = 40): string {
+  return `https://flagcdn.com/w${width}/${region.toLowerCase()}.png`;
+}
+
 export function flagForRegion(region: string): string {
   if (!/^[A-Z]{2}$/.test(region)) return "🌐";
   return String.fromCodePoint(

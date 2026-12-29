@@ -8,16 +8,15 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
-import { useLocale } from "next-intl";
+import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import {
   DEFAULT_CALLING_CODE,
   normalizeWithCountry,
-  phoneCountryChoices,
   splitPhone,
 } from "./logic";
+import { CountrySelect } from "./country-select";
 
 interface PhoneInputProps {
   id?: string;
@@ -44,16 +43,6 @@ export function PhoneInput({
   defaultCallingCode = DEFAULT_CALLING_CODE,
   disabled,
 }: PhoneInputProps) {
-  const locale = useLocale();
-  const choices = useMemo(() => phoneCountryChoices(), []);
-  const regionNames = useMemo(() => {
-    try {
-      return new Intl.DisplayNames([locale], { type: "region" });
-    } catch {
-      return null;
-    }
-  }, [locale]);
-
   const initial = splitPhone(value, defaultCallingCode);
   const [callingCode, setCallingCode] = useState(initial.callingCode);
   const [local, setLocal] = useState(initial.local);
@@ -98,23 +87,14 @@ export function PhoneInput({
 
   return (
     <div className={cn("flex gap-2", className)}>
-      <select
-        aria-label="Country code"
+      <CountrySelect
         value={callingCode}
         disabled={disabled}
-        onChange={(e) => {
-          setCallingCode(e.target.value);
-          emit(e.target.value, local);
+        onChange={(code) => {
+          setCallingCode(code);
+          emit(code, local);
         }}
-        className="bg-muted border-border text-foreground h-9 w-[8.25rem] shrink-0 rounded-md border px-2 text-sm outline-none disabled:opacity-50"
-      >
-        {choices.map((choice) => (
-          <option key={choice.callingCode} value={choice.callingCode}>
-            {choice.flag} {regionNames?.of(choice.region) ?? choice.region}{" "}
-            +{choice.callingCode}
-          </option>
-        ))}
-      </select>
+      />
       <Input
         id={id}
         type="tel"
