@@ -19,6 +19,8 @@ import { useLabels } from "@/features/labels-team-assign/use-labels";
 import { LabelsAssignBar } from "@/features/labels-team-assign/components";
 import { NewConversationDialog } from "@/components/inbox/new-conversation-dialog";
 import { toast } from "sonner";
+// [CUSTOM EDIT] Resizable panels (drag list/details widths)
+import { PanelDragHandle, usePanelWidths } from "@/features/omni-inbox/resizable-panels";
 import { WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -50,6 +52,7 @@ export default function InboxPage() {
 
 function InboxPageInner() {
   const t = useTranslations("Inbox.page");
+  const panels = usePanelWidths(); // [CUSTOM EDIT] resizable panels
   const router = useRouter();
   const searchParams = useSearchParams();
   /**
@@ -642,8 +645,9 @@ function InboxPageInner() {
             Hidden on mobile when a conversation is selected so the
             thread can occupy the full width. Always visible on lg+. */}
         <div
+          style={{ "--panel-w": `${panels.widths.left}px` } as React.CSSProperties}
           className={cn(
-            "flex h-full min-w-0 flex-1 lg:flex-none",
+            "relative flex h-full min-w-0 flex-1 lg:w-(--panel-w) lg:flex-none [&>*]:lg:w-full",
             hasActiveConv ? "hidden lg:flex" : "flex",
           )}
         >
@@ -656,6 +660,7 @@ function InboxPageInner() {
             initialFilter={parseInboxFilter(searchParams.get("filter"))}
             onNewConversation={handleOpenNewConversation}
           />
+          <PanelDragHandle side="left" onDrag={panels.drag("left")} onReset={panels.reset} />
         </div>
 
         {/* Center panel: Message thread.
@@ -710,8 +715,12 @@ function InboxPageInner() {
             Below `lg` it isn't rendered at all (`panelFits`), so the
             toggle — which is itself desktop-only — never affects it. */}
         {contactPanelOpen && panelFits && (
-          <div className="hidden lg:block">
+          <div
+            style={{ "--panel-w": `${panels.widths.right}px` } as React.CSSProperties}
+            className="relative hidden lg:block lg:w-(--panel-w) [&>*]:lg:w-full"
+          >
             <ContactSidebar contact={activeContact} />
+            <PanelDragHandle side="right" onDrag={panels.drag("right")} onReset={panels.reset} />
           </div>
         )}
       </div>
