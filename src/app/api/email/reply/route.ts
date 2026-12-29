@@ -16,6 +16,7 @@ import {
 } from '@/features/email-inbox/logic';
 import {
   loadEmailSettings,
+  insertEmailMessage,
   sendEmailReply,
   statusFor,
 } from '@/features/email-inbox/sync';
@@ -111,7 +112,7 @@ export async function POST(request: Request) {
     } catch (err) {
       const reason =
         err instanceof Error ? err.message.slice(0, 200) : 'send_failed';
-      await db.from('channel_messages').insert({
+      await insertEmailMessage(db, {
         account_id: ctx.accountId,
         conversation_id: conversation.id,
         channel: 'email',
@@ -139,7 +140,7 @@ export async function POST(request: Request) {
     }
 
     const now = new Date().toISOString();
-    const { error: insertError } = await db.from('channel_messages').insert({
+    const { error: insertError } = await insertEmailMessage(db, {
       account_id: ctx.accountId,
       conversation_id: conversation.id,
       channel: 'email',

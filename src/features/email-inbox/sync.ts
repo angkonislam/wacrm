@@ -570,6 +570,26 @@ export interface ReplyContext {
  * anything when the mailbox is disabled/unconfigured — the
  * caller must not store a "sent" message in that case.
  */
+
+// [CUSTOM EDIT] Bugfix 2026-12-29: compose mail was delivered
+// but CRM reported failure when the post-send insert hit a
+// not-yet-applied migration 098 (attachments column missing
+// during deploy window). Retry once without attachments so a
+// sent mail is never reported as failed / resent by the user.
+export async function insertEmailMessage(
+  db: SupabaseClient,
+  row: Record<string, unknown>
+): Promise<{ error: unknown }> {
+  const first = await db.from('channel_messages').insert(row);
+  if (!first.error) return { error: null };
+  const msg = `${(first.error as { message?: string }).message ?? ''} ${(first.error as { code?: string }).code ?? ''}`;
+  if (!/attachments|42703|PGRST204/.test(msg)) return { error: first.error };
+  const rest = { ...row };
+  delete rest.attachments;
+  const retry = await db.from('channel_messages').insert(rest);
+  return { error: retry.error ?? null };
+}
+
 export async function sendEmailReply(
   settings: EmailSettingsRow,
   ctx: ReplyContext,
