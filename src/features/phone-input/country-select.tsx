@@ -32,7 +32,7 @@ export function CountryFlag({ region, className }: { region: string; className?:
       width={20}
       height={15}
       loading="lazy"
-      className={cn("h-[15px] w-5 shrink-0 rounded-[2px] object-cover ring-1 ring-black/10", className)}
+      className={cn("block h-[15px] w-5 shrink-0 self-center rounded-[2px] object-cover ring-1 ring-black/10", className)}
     />
   );
 }

@@ -68,7 +68,7 @@
     return names ? names.of(pair[1]) : pair[1];
   }
   function flagImg(region) {
-    return '<img src="https://flagcdn.com/w40/' + region.toLowerCase() + '.png" srcset="https://flagcdn.com/w80/' + region.toLowerCase() + '.png 2x" alt="" width="20" height="15" loading="lazy" style="border-radius:2px;object-fit:cover;flex-shrink:0">';
+    return '<img src="https://flagcdn.com/w40/' + region.toLowerCase() + '.png" srcset="https://flagcdn.com/w80/' + region.toLowerCase() + '.png 2x" alt="" width="20" height="15" loading="lazy" style="display:block;border-radius:2px;object-fit:cover;flex:none;align-self:center">';
   }
   function countryPicker(selected) {
     var names = null;
