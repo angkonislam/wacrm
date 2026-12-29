@@ -32,6 +32,11 @@ export const ALLOWED_MIME_TYPES = [
   "audio/mpeg",
   "audio/ogg",
   "audio/mp4",
+  "audio/aac",
+  "audio/x-m4a",
+  "audio/webm",
+  "audio/amr",
+  "audio/wav",
   "application/pdf",
   "application/msword",
   "application/vnd.ms-excel",
@@ -51,8 +56,14 @@ export function kindFromMime(mime: string): ChannelAttachment["kind"] {
   return "file";
 }
 
+/** Strip codec params (audio/webm;codecs=opus) + alias m4a. */
+export function normalizeMime(mime: string): string {
+  const base = mime.split(";")[0].trim().toLowerCase();
+  return base === "audio/x-m4a" ? "audio/mp4" : base;
+}
+
 export function isAllowedMime(mime: string): boolean {
-  return (ALLOWED_MIME_TYPES as readonly string[]).includes(mime);
+  return (ALLOWED_MIME_TYPES as readonly string[]).includes(normalizeMime(mime));
 }
 
 /** Meta attachment type for Messenger/IG sends. */
@@ -90,7 +101,7 @@ export function sanitizeClientAttachments(
     const rec = asRecord(raw);
     if (!rec) return null;
     const name = asString(rec.name)?.slice(0, 200);
-    const mime = asString(rec.mime) ?? "";
+    const mime = normalizeMime(asString(rec.mime) ?? "");
     const url = asString(rec.url);
     const size =
       typeof rec.size === "number" && Number.isFinite(rec.size)

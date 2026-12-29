@@ -4,6 +4,8 @@ import {
   attachmentPreview,
   coerceAttachments,
   isMissingAttachmentsColumn,
+  isAllowedMime,
+  normalizeMime,
   parseMetaAttachments,
   sanitizeClientAttachments,
 } from "./logic";
@@ -95,5 +97,20 @@ describe("isMissingAttachmentsColumn", () => {
     expect(isMissingAttachmentsColumn({message:"Could not find the 'attachments' column in the schema cache",code:"PGRST204"})).toBe(true);
     expect(isMissingAttachmentsColumn({message:"duplicate key value",code:"23505"})).toBe(false);
     expect(isMissingAttachmentsColumn(null)).toBe(false);
+  });
+});
+
+describe("voice audio mimes", () => {
+  it("allows FB/IG voice + browser mic formats", () => {
+    for (const m of ["audio/aac","audio/x-m4a","audio/webm","audio/amr","audio/wav","audio/webm;codecs=opus"])
+      expect(isAllowedMime(m)).toBe(true);
+  });
+  it("normalizes codec params and m4a alias", () => {
+    expect(normalizeMime("audio/webm;codecs=opus")).toBe("audio/webm");
+    expect(normalizeMime("audio/x-m4a")).toBe("audio/mp4");
+  });
+  it("accepts staged voice attachment", () => {
+    const out = sanitizeClientAttachments([{name:"voice.webm",mime:"audio/webm;codecs=opus",size:999,url:`/api/media/chat-media/account-${ACCOUNT}/1-voice.webm`}]);
+    expect(out?.[0]).toMatchObject({mime:"audio/webm",kind:"audio"});
   });
 });

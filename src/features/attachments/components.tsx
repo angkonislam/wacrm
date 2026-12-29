@@ -7,7 +7,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, Loader2, Paperclip, X, ZoomIn, ZoomOut } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, Loader2, Mic, Paperclip, Pause, Play, Square, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { uploadAccountMedia } from "@/lib/storage/upload-media";
@@ -18,6 +18,7 @@ import {
   coerceAttachments,
   isAllowedMime,
   kindFromMime,
+  normalizeMime,
   type ChannelAttachment,
 } from "./logic";
 
@@ -126,6 +127,51 @@ function QuickLook({
   );
 }
 
+
+// [CUSTOM EDIT] Voice bubble (2026-12-29): Messenger-style round
+// play/pause + progress + duration instead of browser controls.
+function fmtTime(sec: number) {
+  if (!Number.isFinite(sec) || sec < 0) return "0:00";
+  return `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+}
+function waveBars(att: ChannelAttachment): number[] {
+  const base = (att.size ?? 7) + att.name.length * 31;
+  return Array.from({ length: 28 }, (_, i) => 25 + (((base * (i + 7) * 1103515245) >>> 8) % 70));
+}
+export function VoiceBubble({ att }: { att: ChannelAttachment }) {
+  const ref = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [cur, setCur] = useState(0);
+  const [dur, setDur] = useState(0);
+  if (!att.url) return null;
+  const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
+  const bars = waveBars(att);
+  return (
+    <span className="flex min-w-52 max-w-full items-center gap-2 rounded-full bg-black/10 py-1.5 pl-1.5 pr-3 dark:bg-white/10">
+      <button type="button" aria-label={playing ? "Pause voice" : "Play voice"}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
+        onClick={() => { const a = ref.current; if (!a) return; if (a.paused) void a.play(); else a.pause(); }}>
+        {playing ? <Pause className="h-4 w-4" /> : <Play className="ml-0.5 h-4 w-4" />}
+      </button>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        {/* Messenger-style waveform: deterministic bars, played part fills */}
+        <span className="flex h-7 items-center gap-[2px]" aria-hidden="true">
+          {bars.map((h, i) => (
+            <span key={i} className={`w-[3px] shrink-0 rounded-full ${i / bars.length * 100 <= pct ? "bg-primary" : "bg-black/25 dark:bg-white/30"}`}
+              style={{ height: `${h}%` }} />
+          ))}
+        </span>
+        <span className="text-[11px] tabular-nums opacity-80">🎤 {fmtTime(playing || cur > 0 ? cur : dur)}{dur > 0 && cur > 0 ? ` / ${fmtTime(dur)}` : ""}</span>
+      </span>
+      <audio ref={ref} src={att.url} preload="metadata" className="hidden"
+        onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
+        onEnded={() => { setPlaying(false); setCur(0); }}
+        onTimeUpdate={(e) => setCur(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => setDur(e.currentTarget.duration)} />
+    </span>
+  );
+}
+
 export function AttachmentList({ value }: { value: unknown }) {
   const attachments = coerceAttachments(value);
   const [look, setLook] = useState<number | null>(null);
@@ -194,7 +240,7 @@ export function AttachmentList({ value }: { value: unknown }) {
             onClick={() => openLook(att)}
           />
         ) : att.kind === "audio" && att.url ? (
-          <audio key={i} src={att.url} controls preload="metadata" className="max-w-full" />
+          <VoiceBubble key={i} att={att} />
         ) : (
           chip(att, i)
         ),
@@ -208,6 +254,94 @@ export function AttachmentList({ value }: { value: unknown }) {
         />
       )}
     </div>
+  );
+}
+
+
+// [CUSTOM EDIT] Mic voice recorder (2026-12-29): record in
+// browser (free, MediaRecorder), preview, stage as attachment.
+// Chrome/Android = WebM/Opus, Safari = MP4 — both allowed.
+export function VoiceRecorder({ value, onChange, disabled }: {
+  value: ChannelAttachment[]; onChange: (n: ChannelAttachment[]) => void; disabled?: boolean;
+}) {
+  const [state, setState] = useState<"idle" | "recording" | "preview" | "uploading">("idle");
+  const [seconds, setSeconds] = useState(0);
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const recRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const blobRef = useRef<Blob | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stopTimer = () => { if (timerRef.current) clearInterval(timerRef.current); timerRef.current = null; };
+  useEffect(() => () => { stopTimer(); if (blobUrl) URL.revokeObjectURL(blobUrl); }, [blobUrl]);
+
+  const start = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"]
+        .find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m));
+      const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      chunksRef.current = [];
+      rec.ondataavailable = (e) => { if (e.data.size) chunksRef.current.push(e.data); };
+      rec.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        stopTimer();
+        const blob = new Blob(chunksRef.current, { type: rec.mimeType || "audio/webm" });
+        blobRef.current = blob;
+        setBlobUrl(URL.createObjectURL(blob));
+        setState("preview");
+      };
+      recRef.current = rec;
+      rec.start();
+      setSeconds(0);
+      setState("recording");
+      timerRef.current = setInterval(() => setSeconds((v) => v + 1), 1000);
+    } catch {
+      toast.error("Microphone permission denied");
+    }
+  };
+  const discard = () => { blobRef.current = null; setBlobUrl(null); setState("idle"); setSeconds(0); };
+  const send = async () => {
+    const blob = blobRef.current;
+    if (!blob) return;
+    if (blob.size > MAX_ATTACHMENT_BYTES) { toast.error("Voice too large (max 10 MB)"); return; }
+    setState("uploading");
+    try {
+      const mime = normalizeMime(blob.type || "audio/webm");
+      const ext = mime === "audio/mp4" ? "m4a" : mime === "audio/ogg" ? "ogg" : "webm";
+      const file = new File([blob], `voice-${Date.now()}.${ext}`, { type: mime });
+      const { mediaUrl } = await uploadAccountMedia("chat-media", file);
+      onChange([...value, { name: file.name, mime, size: file.size, url: mediaUrl, kind: "audio" }]);
+      discard();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Upload failed");
+      setState("preview");
+    }
+  };
+  if (state === "recording") return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-2 py-1 text-xs text-red-600">
+      <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" /> {fmtTime(seconds)}
+      <Button type="button" size="icon" variant="outline" className="h-8 w-8" aria-label="Stop recording" onClick={() => recRef.current?.stop()}>
+        <Square className="h-3.5 w-3.5" />
+      </Button>
+    </span>
+  );
+  if (state === "preview" || state === "uploading") return (
+    <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-muted px-2 py-1">
+      {blobUrl && <audio src={blobUrl} controls preload="metadata" className="h-8 max-w-44" />}
+      <Button type="button" size="sm" disabled={state === "uploading"} onClick={() => void send()}>
+        {state === "uploading" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Use voice"}
+      </Button>
+      <Button type="button" size="icon" variant="ghost" className="h-8 w-8" aria-label="Discard voice" onClick={discard}>
+        <Trash2 className="h-3.5 w-3.5" />
+      </Button>
+    </span>
+  );
+  return (
+    <Button type="button" variant="outline" size="icon"
+      disabled={disabled || value.length >= MAX_ATTACHMENTS}
+      onClick={() => void start()} aria-label="Record voice" title="Record voice message">
+      <Mic className="h-4 w-4" />
+    </Button>
   );
 }
 
@@ -284,6 +418,7 @@ export function AttachPicker({
           <Paperclip className="h-4 w-4" />
         )}
       </Button>
+      <VoiceRecorder value={value} onChange={onChange} disabled={disabled || uploading} />
     </>
   );
 }
@@ -304,7 +439,7 @@ export function StagedAttachments({
           className="inline-flex max-w-full items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs"
         >
           <FileText className="h-3.5 w-3.5 shrink-0" />
-          <span className="max-w-40 truncate">{att.name}</span>
+          <span className="max-w-40 truncate">{att.kind === "audio" ? "🎤 Voice" : att.name}</span>
           <button
             type="button"
             aria-label={`Remove ${att.name}`}
