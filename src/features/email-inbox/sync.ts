@@ -22,6 +22,16 @@ import {
   type ResendInboundEvent,
 } from './logic';
 import { sendViaSmtp } from './smtp';
+// [CUSTOM EDIT] Attachments
+import {
+  storeAttachmentBytes,
+  readAttachmentBytes,
+} from '@/features/attachments/server';
+import {
+  kindFromMime,
+  type ChannelAttachment,
+} from '@/features/attachments/logic';
+import type { InboundEmailAttachment } from './logic';
 
 export interface EmailSettingsRow {
   id: string;
@@ -208,6 +218,7 @@ export interface FetchedEmail {
   text: string | null;
   headers: unknown;
   subject: string | null;
+  attachments?: InboundEmailAttachment[];
 }
 
 /**
@@ -240,6 +251,16 @@ export async function fetchResendEmail(
       text: text ? text.slice(0, 50_000) : null,
       headers: data.headers ?? null,
       subject: typeof data.subject === 'string' ? data.subject : null,
+      attachments: Array.isArray(data.attachments)
+        ? (data.attachments as Record<string, unknown>[]).map((a) => ({
+            name: String(a.filename ?? a.name ?? 'attachment').slice(0, 200),
+            mime: String(a.content_type ?? a.mime ?? 'application/octet-stream'),
+            size: typeof a.size === 'number' ? a.size : null,
+            downloadToken: typeof a.id === 'string' ? a.id : null,
+            downloadUrl:
+              typeof a.download_url === 'string' ? a.download_url : null,
+          }))
+        : [],
     };
   } catch {
     return null;
@@ -273,6 +294,16 @@ export async function sendViaResend(
       subject: email.subject,
       text: email.text,
       headers,
+      // [CUSTOM EDIT] Attachments via Resend API.
+      ...(email.attachments?.length
+        ? {
+            attachments: email.attachments.map((a) => ({
+              filename: a.name,
+              content: a.content.toString('base64'),
+              content_type: a.mime,
+            })),
+          }
+        : {}),
     }),
     signal: AbortSignal.timeout(20_000),
   });
@@ -420,11 +451,62 @@ export async function ingestInboundEmail(
       .eq('account_id', accountId);
   }
 
+  // [CUSTOM EDIT] Attachments: download + store when possible.
+  // Brevo needs BREVO_API_KEY env for its download endpoint;
+  // without it (or on failure) metadata-only chips are stored
+  // and the file remains in Gmail. Resend download_url is
+  // fetched directly when present.
+  const inboundMeta =
+    fetched?.attachments?.length ? fetched.attachments : event.attachments;
+  const storedAttachments: ChannelAttachment[] = [];
+  for (const meta of inboundMeta ?? []) {
+    let stored: ChannelAttachment = {
+      name: meta.name,
+      mime: meta.mime,
+      size: meta.size,
+      url: null,
+      kind: kindFromMime(meta.mime),
+    };
+    try {
+      let res: Response | null = null;
+      if (meta.downloadUrl) {
+        res = await fetch(meta.downloadUrl, {
+          signal: AbortSignal.timeout(20_000),
+        });
+      } else if (
+        meta.downloadToken &&
+        event.emailId.startsWith('brevo:') &&
+        process.env.BREVO_API_KEY?.trim()
+      ) {
+        res = await fetch(
+          `https://api.brevo.com/v3/inbound/attachments/${encodeURIComponent(meta.downloadToken)}`,
+          {
+            headers: { 'api-key': process.env.BREVO_API_KEY.trim() },
+            signal: AbortSignal.timeout(20_000),
+          }
+        );
+      }
+      if (res?.ok) {
+        stored = await storeAttachmentBytes(
+          db,
+          accountId,
+          meta.name,
+          meta.mime,
+          Buffer.from(await res.arrayBuffer())
+        );
+      }
+    } catch {
+      // metadata-only fallback above
+    }
+    storedAttachments.push(stored);
+  }
+
   const { error: insertError } = await db.from('channel_messages').insert({
     account_id: accountId,
     conversation_id: conversationId,
     channel: 'email',
     direction: 'inbound',
+    attachments: storedAttachments,
     sender_type: 'customer',
     content_text: bodyText,
     // Metadata-only rows are labelled so the UI can explain
@@ -492,7 +574,10 @@ export async function sendEmailReply(
   settings: EmailSettingsRow,
   ctx: ReplyContext,
   text: string,
-  messageId: string
+  messageId: string,
+  // [CUSTOM EDIT] Attachments: agent-uploaded files.
+  attachments: ChannelAttachment[] = [],
+  db?: SupabaseClient
 ): Promise<{ via: 'smtp' | 'resend'; providerId: string | null }> {
   const status = statusFor(settings);
   if (!settings.enabled || !status.replyReady || !settings.from_address) {
@@ -512,7 +597,13 @@ export async function sendEmailReply(
     inReplyTo: ctx.inReplyTo,
     references: ctx.references,
     date: new Date(),
+    attachments: [],
   };
+  for (const att of attachments) {
+    const bytes = db ? await readAttachmentBytes(db, att) : null;
+    if (!bytes) throw new Error('attachment_unavailable');
+    email.attachments!.push({ name: att.name, mime: att.mime, content: bytes });
+  }
   if (status.replyVia === 'smtp') {
     if (
       !settings.smtp_host ||

@@ -86,3 +86,19 @@ export function sendIgPublicCommentReply(
     message: text,
   });
 }
+
+/** [CUSTOM EDIT] Attachments: send image/video/audio/file by URL. */
+export function sendInstagramAttachment(
+  token: string,
+  recipientId: string,
+  type: "image" | "video" | "audio" | "file",
+  url: string,
+): Promise<GraphResult> {
+  return graphPost("me/messages", token, {
+    recipient: { id: recipientId },
+    messaging_type: "RESPONSE",
+    message: {
+      attachment: { type, payload: { url, is_reusable: true } },
+    },
+  });
+}

@@ -33,6 +33,7 @@ describe("parseInstagramEvents", () => {
         isEcho: false,
         source: "dm",
         storyId: null,
+        attachments: [],
       },
     ]);
   });

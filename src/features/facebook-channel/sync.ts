@@ -35,6 +35,9 @@ import {
   loadCommentRules,
 } from "@/features/ad-attribution/capture";
 import { manualCampaignAttribution } from "@/features/ad-attribution/logic";
+// [CUSTOM EDIT] Attachments: mirror inbound media to storage.
+import { mirrorInboundAttachments } from "@/features/attachments/server";
+import { attachmentPreview } from "@/features/attachments/logic";
 
 export interface FacebookIntegration {
   id: string;
@@ -109,6 +112,7 @@ async function recordMessage(
     post_id?: string | null;
     comment_id?: string | null;
     status?: string;
+    attachments?: unknown; // [CUSTOM EDIT] Attachments (098)
   },
 ): Promise<boolean> {
   const { error } = await db.from("channel_messages").insert({
@@ -179,15 +183,17 @@ export async function ingestFacebookEvent(
       event.psid,
       null,
     );
+    const attachments = await mirrorInboundAttachments(db, accountId, event.attachments);
     const inserted = await recordMessage(db, accountId, conversationId, {
       direction: "inbound",
       sender_type: "customer",
       content_text: event.text,
       source: "messenger",
       external_message_id: event.messageId,
+      attachments,
     });
     if (inserted) {
-      await touchConversation(db, accountId, conversationId, event.text, true);
+      await touchConversation(db, accountId, conversationId, attachmentPreview(event.text, attachments), true);
       // [CUSTOM EDIT] Automation Rules: fail-safe, never throws.
       if (event.text && pageToken) {
         const automation = await runAutomationRules(db, {

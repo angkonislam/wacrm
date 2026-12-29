@@ -144,6 +144,7 @@
   var open = false;
   var pollTimer = null;
   var lastCount = 0;
+  var stagedAttachments = []; // [CUSTOM EDIT] Attachments
 
   var style = document.createElement("style");
   style.textContent = [
@@ -166,6 +167,10 @@
     ".wacrm-chat-row{display:flex;gap:8px}.wacrm-chat-row textarea{flex:1;resize:none}",
     ".wacrm-chat-hp{position:absolute;left:-9999px;opacity:0;height:0}",
     ".wacrm-chat-err{color:#b91c1c;font-size:12px;min-height:14px}",
+    ".wacrm-msg img{max-width:100%;max-height:200px;border-radius:8px;display:block;margin-top:4px}",
+    ".wacrm-msg a{color:inherit;text-decoration:underline;word-break:break-all}",
+    ".wacrm-chat-attach{border:1px solid #cfd4cf;border-radius:10px;background:#fff;cursor:pointer;font-size:16px;padding:0 10px}",
+    ".wacrm-chat-staged{font-size:12px;color:#555}",
   ].join("");
   document.head.appendChild(style);
 
@@ -204,6 +209,23 @@
       div.className = "wacrm-msg " + (mine ? "wacrm-msg-out" : "wacrm-msg-in");
       if (mine) div.style.background = cfg.color;
       div.textContent = m.content_text || "";
+      // [CUSTOM EDIT] Attachments: image/file rendering.
+      (m.attachments || []).forEach(function (att) {
+        if (!att.url) return;
+        if (att.kind === "image") {
+          var a = document.createElement("a");
+          a.href = att.url; a.target = "_blank"; a.rel = "noreferrer";
+          var img = document.createElement("img");
+          img.src = att.url; img.alt = att.name || "image";
+          a.appendChild(img); div.appendChild(a);
+        } else {
+          var link = document.createElement("a");
+          link.href = att.url; link.target = "_blank"; link.rel = "noreferrer";
+          link.textContent = "📎 " + (att.name || "file");
+          div.appendChild(document.createElement("br"));
+          div.appendChild(link);
+        }
+      });
       msgsEl.appendChild(div);
     });
     msgsEl.scrollTop = msgsEl.scrollHeight;
@@ -242,10 +264,35 @@
       form.dataset.mode = "chat";
       form.innerHTML =
         '<input class="wacrm-chat-hp" name="hp" tabindex="-1" autocomplete="off">' +
-        '<div class="wacrm-chat-row"><textarea name="text" rows="1" placeholder="Message…"></textarea>' +
+        '<div class="wacrm-chat-staged"></div>' +
+        '<div class="wacrm-chat-row"><button class="wacrm-chat-attach" type="button" aria-label="Attach">📎</button>' +
+        '<input type="file" class="wacrm-chat-file" multiple accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.zip" style="display:none">' +
+        '<textarea name="text" rows="1" placeholder="Message…"></textarea>' +
         '<button class="wacrm-chat-send" type="submit">➤</button></div>' +
         '<div class="wacrm-chat-err"></div>';
       form.querySelector(".wacrm-chat-send").style.background = cfg.color;
+      // [CUSTOM EDIT] Attachments: visitor upload (max 10 MB).
+      var fileInput = form.querySelector(".wacrm-chat-file");
+      form.querySelector(".wacrm-chat-attach").addEventListener("click", function () { fileInput.click(); });
+      fileInput.addEventListener("change", function () {
+        var stagedEl = form.querySelector(".wacrm-chat-staged");
+        Array.prototype.slice.call(fileInput.files || [], 0, 5).forEach(function (file) {
+          if (file.size > 10 * 1024 * 1024) { stagedEl.textContent = "File too large (max 10 MB)"; return; }
+          var fd = new FormData();
+          fd.append("visitorId", visitorId);
+          fd.append("file", file);
+          stagedEl.textContent = "Uploading " + file.name + "…";
+          api("", { method: "POST", body: fd }).then(function (res) {
+            if (res.ok && res.data.attachment) {
+              stagedAttachments.push(res.data.attachment);
+              stagedEl.textContent = stagedAttachments.map(function (a) { return "📎 " + a.name; }).join("  ");
+            } else {
+              stagedEl.textContent = "Upload failed, try again";
+            }
+          }).catch(function () { stagedEl.textContent = "Upload failed, try again"; });
+        });
+        fileInput.value = "";
+      });
     } else {
       form.dataset.mode = mode;
       form.innerHTML =
@@ -296,13 +343,18 @@
     }
     var ta = form.querySelector('[name="text"]');
     var text = ta.value.trim();
-    if (!text) return;
+    if (!text && !stagedAttachments.length) return;
     ta.value = "";
+    var sendingAttachments = stagedAttachments;
+    stagedAttachments = [];
+    var stagedEl2 = form.querySelector(".wacrm-chat-staged");
+    if (stagedEl2) stagedEl2.textContent = "";
     api("", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action: "message", visitorId: visitorId, text: text,
+        attachments: sendingAttachments,
         pageUrl: location.href, hp: hp, attribution: attribution,
       }),
     }).then(function (res) {

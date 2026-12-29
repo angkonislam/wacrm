@@ -10,6 +10,8 @@ import { requireRole, toErrorResponse } from "@/lib/auth/account";
 import { insertChannelAgentMessage } from "@/features/reports/channel-message";
 import { supabaseAdmin } from "@/lib/flows/admin-client";
 import { isMissingChannelTable } from "@/features/website-chat/logic";
+// [CUSTOM EDIT] Attachments
+import { sanitizeClientAttachments, attachmentPreview } from "@/features/attachments/logic";
 
 export const maxDuration = 30;
 
@@ -19,9 +21,11 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => ({}))) as {
       conversationId?: string;
       text?: string;
+      attachments?: unknown;
     };
     const text = (body.text ?? "").trim();
-    if (!body.conversationId || !text) {
+    const attachments = sanitizeClientAttachments(body.attachments);
+    if (!body.conversationId || (!text && !attachments?.length) || !attachments) {
       return NextResponse.json({ error: "missing_fields" }, { status: 400 });
     }
     const db = supabaseAdmin();
@@ -48,7 +52,8 @@ export async function POST(request: Request) {
       channel: "website",
       direction: "outbound",
       sender_type: "agent",
-      content_text: text.slice(0, 4000),
+      content_text: text ? text.slice(0, 4000) : null,
+      attachments,
       source: "website",
       status: "sent",
     });
@@ -56,7 +61,7 @@ export async function POST(request: Request) {
     await db
       .from("channel_conversations")
       .update({
-        last_message_text: text.slice(0, 200),
+        last_message_text: (attachmentPreview(text || null, attachments) ?? "").slice(0, 200),
         last_message_at: new Date().toISOString(),
       })
       .eq("id", conversation.id)

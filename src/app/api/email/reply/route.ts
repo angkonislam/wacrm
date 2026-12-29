@@ -19,6 +19,8 @@ import {
   sendEmailReply,
   statusFor,
 } from '@/features/email-inbox/sync';
+// [CUSTOM EDIT] Attachments
+import { sanitizeClientAttachments } from '@/features/attachments/logic';
 
 export const maxDuration = 60;
 
@@ -28,9 +30,11 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => ({}))) as {
       conversationId?: string;
       text?: string;
+      attachments?: unknown;
     };
     const text = (body.text ?? '').trim().slice(0, 20_000);
-    if (!body.conversationId || !text) {
+    const attachments = sanitizeClientAttachments(body.attachments);
+    if (!body.conversationId || (!text && !attachments?.length) || !attachments) {
       return NextResponse.json({ error: 'missing_fields' }, { status: 400 });
     }
     const db = supabaseAdmin();
@@ -100,7 +104,9 @@ export async function POST(request: Request) {
           references: messageIds,
         },
         text,
-        messageId
+        messageId,
+        attachments,
+        db
       ));
     } catch (err) {
       const reason =
@@ -111,7 +117,8 @@ export async function POST(request: Request) {
         channel: 'email',
         direction: 'outbound',
         sender_type: 'agent',
-        content_text: text,
+        content_text: text || null,
+        attachments,
         source: 'email_reply_failed',
         subject,
         email_message_id: messageId,
@@ -138,7 +145,8 @@ export async function POST(request: Request) {
       channel: 'email',
       direction: 'outbound',
       sender_type: 'agent',
-      content_text: text,
+      content_text: text || null,
+      attachments,
       source: via === 'smtp' ? 'email_smtp' : 'email_resend',
       external_message_id: providerId,
       subject,

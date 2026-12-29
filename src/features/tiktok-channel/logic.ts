@@ -67,6 +67,8 @@ export function verifyTikTokSignature(
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+import type { ChannelAttachment } from "../attachments/logic";
+
 export interface InboundTikTokMessage {
   kind: "message";
   /** Business account open_id the event belongs to. */
@@ -82,6 +84,8 @@ export interface InboundTikTokMessage {
   /** im_send_msg echo of our own message — never automate. */
   isEcho: boolean;
   messageType: string | null;
+  // [CUSTOM EDIT] Attachments: best-effort media extraction.
+  attachments: ChannelAttachment[];
 }
 
 export type TikTokEvent = InboundTikTokMessage;
@@ -132,6 +136,7 @@ export function parseTikTokEvents(payload: unknown): TikTokEvent[] {
   return [
     {
       kind: "message",
+      attachments: parseTikTokAttachments(content),
       businessId,
       userId,
       username: asString(isEcho ? content.to : content.from),
@@ -144,4 +149,31 @@ export function parseTikTokEvents(payload: unknown): TikTokEvent[] {
       messageType: asString(content.type),
     },
   ];
+}
+
+/** [CUSTOM EDIT] Attachments: TikTok media payloads vary by
+ * region/API version; extract any image/file URL fields
+ * present (image_url, file_url, media_url, url, thumb_url). */
+export function parseTikTokAttachments(
+  content: Record<string, unknown>,
+): ChannelAttachment[] {
+  const type = typeof content.type === "string" ? content.type.toLowerCase() : "";
+  const candidates = [
+    content.image_url, content.file_url, content.media_url,
+    content.url, content.thumb_url,
+    (content.image as Record<string, unknown> | undefined)?.url,
+    (content.file as Record<string, unknown> | undefined)?.url,
+  ];
+  const url = candidates.find(
+    (v): v is string => typeof v === "string" && /^https?:\/\//.test(v),
+  );
+  if (!url || type === "text") return [];
+  const isImage = type.includes("image") || /\.(jpe?g|png|webp|gif)(\?|$)/i.test(url);
+  return [{
+    name: url.split(/[?#]/)[0].split("/").pop()?.slice(0, 200) || "tiktok-attachment",
+    mime: isImage ? "image/jpeg" : "application/octet-stream",
+    size: null,
+    url,
+    kind: isImage ? "image" : "file",
+  }];
 }

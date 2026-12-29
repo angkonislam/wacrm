@@ -13,7 +13,10 @@ import {
   isMissingChannelTable,
   isWithinReplyWindow,
 } from "@/features/tiktok-channel/logic";
-import { sendTikTokText } from "@/features/tiktok-channel/api";
+import { sendTikTokText, sendTikTokImage } from "@/features/tiktok-channel/api";
+// [CUSTOM EDIT] Attachments
+import { sanitizeClientAttachments, attachmentPreview } from "@/features/attachments/logic";
+import { externalAttachmentUrl } from "@/features/attachments/server";
 
 export const maxDuration = 30;
 
@@ -23,9 +26,11 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => ({}))) as {
       conversationId?: string;
       text?: string;
+      attachments?: unknown;
     };
     const text = (body.text ?? "").trim();
-    if (!body.conversationId || !text) {
+    const attachments = sanitizeClientAttachments(body.attachments);
+    if (!body.conversationId || (!text && !attachments?.length) || !attachments) {
       return NextResponse.json({ error: "missing_fields" }, { status: 400 });
     }
     const db = supabaseAdmin();
@@ -69,12 +74,24 @@ export async function POST(request: Request) {
     }
 
     const token = decrypt(integration.access_token_encrypted as string);
-    const result = await sendTikTokText(
-      token,
-      integration.external_id as string,
-      conversation.external_conversation_id as string,
-      text,
-    );
+    // [CUSTOM EDIT] Attachments: image send is best-effort on
+    // TikTok; on failure fall back to a signed-link text so
+    // the customer still receives the file.
+    let result = text
+      ? await sendTikTokText(token, integration.external_id as string, conversation.external_conversation_id as string, text)
+      : { ok: true, messageId: null as string | null, error: null as string | null };
+    for (const att of attachments) {
+      const url = await externalAttachmentUrl(att, ctx.accountId);
+      if (!url) { result = { ok: false, messageId: result.messageId, error: "attachment_unavailable" }; break; }
+      let sent = att.kind === "image"
+        ? await sendTikTokImage(token, integration.external_id as string, conversation.external_conversation_id as string, url)
+        : { ok: false, messageId: null, error: "unsupported" };
+      if (!sent.ok) {
+        sent = await sendTikTokText(token, integration.external_id as string, conversation.external_conversation_id as string, `📎 ${att.name}: ${url}`);
+      }
+      if (!sent.ok) { result = sent; break; }
+      result = sent;
+    }
 
     await insertChannelAgentMessage(db, {
       sender_id: ctx.userId, // [CUSTOM EDIT] per-staff reports (089)
@@ -83,7 +100,8 @@ export async function POST(request: Request) {
       channel: "tiktok",
       direction: "outbound",
       sender_type: "agent",
-      content_text: text,
+      content_text: text || null,
+      attachments,
       source: "dm",
       external_message_id: result.messageId,
       status: result.ok ? "sent" : "failed",
@@ -92,7 +110,7 @@ export async function POST(request: Request) {
       await db
         .from("channel_conversations")
         .update({
-          last_message_text: text.slice(0, 200),
+          last_message_text: (attachmentPreview(text || null, attachments) ?? "").slice(0, 200),
           last_message_at: new Date().toISOString(),
         })
         .eq("id", conversation.id)
