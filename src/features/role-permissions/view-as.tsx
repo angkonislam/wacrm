@@ -134,7 +134,7 @@ function ViewAsBanner() {
       <span>{t("viewingAs", { role: t(`roles.${viewAs}`) })}</span>
       <button
         onClick={() => setViewAs(null)}
-        className="inline-flex items-center gap-1 rounded bg-black/15 px-2 py-0.5 hover:bg-black/25"
+        className="inline-flex items-center gap-1 rounded bg-foreground/15 px-2 py-0.5 hover:bg-foreground/25"
       >
         <X className="size-3.5" /> {t("exitViewAs")}
       </button>

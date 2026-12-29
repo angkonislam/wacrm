@@ -4,7 +4,13 @@ import { useState } from 'react'
 import { MessageSquare } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 
-import { BarChart } from '@/components/tremor/bar-chart'
+// [CUSTOM EDIT] Lazy-load recharts (heavy) off the dashboard's
+// first paint (speed UX, 2026-12-29).
+import dynamic from 'next/dynamic'
+const BarChart = dynamic(
+  () => import('@/components/tremor/bar-chart').then((m) => m.BarChart),
+  { ssr: false, loading: () => <div className="h-40 animate-pulse rounded-md bg-muted" /> },
+)
 import {
   Card,
   CardAction,

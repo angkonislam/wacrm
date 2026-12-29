@@ -237,12 +237,12 @@ export function InstagramPage() {
               onAssigneeChange={setAssigneeFilter}
             />
             {/* [CUSTOM EDIT] bulk actions */}
-            <ConversationBulkBar items={[...convSel.selected].map((id) => ({ id, channel: "instagram" as const }))} archivedView={archivedView} onToggleArchivedView={() => { setArchivedView((v) => !v); convSel.clear(); }} onDone={() => void loadConversations()} onClear={convSel.clear} />
+            <ConversationBulkBar items={[...convSel.selected].map((id) => ({ id, channel: "instagram" as const }))} archivedView={archivedView} onToggleArchivedView={() => { setArchivedView((v) => !v); convSel.clear(); }} onDone={() => void loadConversations()} onClear={convSel.clear} selectMode={convSel.selectMode} onToggleSelectMode={convSel.toggleSelectMode} />
             {visibleConversations.length === 0 && (
               <p className="text-sm text-muted-foreground">{t("noConversations")}</p>
             )}
             {visibleConversations.map((conversation) => (
-              <SelectableRow key={conversation.id} checked={convSel.selected.has(conversation.id)} onToggle={() => convSel.toggle(conversation.id)} label="Select conversation">
+              <SelectableRow key={conversation.id} checked={convSel.selected.has(conversation.id)} onToggle={() => convSel.toggle(conversation.id)} label="Select conversation" selectMode={convSel.selectMode}>
               <button
                 key={conversation.id}
                 onClick={() => void openConversation(conversation)}

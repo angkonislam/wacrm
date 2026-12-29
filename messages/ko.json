@@ -4355,5 +4355,16 @@
     "email": "Email",
     "details": "Details",
     "selectChat": "Select a chat"
+  },
+  "ConversationActions": {
+    "select": "선택",
+    "done": "완료",
+    "archived": "보관됨",
+    "archive": "보관",
+    "unarchive": "보관 해제",
+    "markRead": "읽음",
+    "markUnread": "읽지 않음",
+    "delete": "삭제",
+    "selectedCount": "{count}개 선택됨"
   }
 }

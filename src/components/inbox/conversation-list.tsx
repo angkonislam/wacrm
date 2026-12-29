@@ -434,7 +434,7 @@ export function ConversationList({
           onAssigneeChange={setAssigneeFilter}
         />
         {/* [CUSTOM EDIT] bulk actions */}
-        <ConversationBulkBar items={[...convSel.selected].map((id) => ({ id, channel: "whatsapp" as const }))} archivedView={archivedView} onToggleArchivedView={() => { setArchivedView((v) => !v); convSel.clear(); }} onDone={() => setReloadToken((n) => n + 1)} onClear={convSel.clear} />
+        <ConversationBulkBar items={[...convSel.selected].map((id) => ({ id, channel: "whatsapp" as const }))} archivedView={archivedView} onToggleArchivedView={() => { setArchivedView((v) => !v); convSel.clear(); }} onDone={() => setReloadToken((n) => n + 1)} onClear={convSel.clear} selectMode={convSel.selectMode} onToggleSelectMode={convSel.toggleSelectMode} />
 
         {hasContactFilters && (
           <div className="flex flex-wrap items-center gap-1">
@@ -492,7 +492,7 @@ export function ConversationList({
         ) : (
           <div className="flex flex-col">
             {filtered.map((conv) => (
-              <SelectableRow key={conv.id} checked={convSel.selected.has(conv.id)} onToggle={() => convSel.toggle(conv.id)} label="Select conversation">
+              <SelectableRow key={conv.id} checked={convSel.selected.has(conv.id)} onToggle={() => convSel.toggle(conv.id)} label="Select conversation" selectMode={convSel.selectMode}>
               <ConversationItem
                 key={conv.id}
                 conversation={conv}

@@ -5,14 +5,19 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Archive, ArchiveRestore, Mail, MailOpen, Trash2, X } from "lucide-react";
+import { Archive, ArchiveRestore, CheckSquare, Mail, MailOpen, Trash2, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import type { ActionChannel, ConversationAction } from "./logic";
 
 export function useConversationSelection() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // [CUSTOM EDIT] Select mode (2026-12-29): checkboxes stay hidden
+  // until the user presses Select (Messenger/Gmail style).
+  const [selectMode, setSelectMode] = useState(false);
   const toggle = useCallback((key: string) => {
     setSelected((prev) => {
       const next = new Set(prev);
@@ -21,7 +26,15 @@ export function useConversationSelection() {
     });
   }, []);
   const clear = useCallback(() => setSelected(new Set()), []);
-  return { selected, toggle, clear };
+  const toggleSelectMode = useCallback(() => {
+    setSelectMode((v) => !v);
+    setSelected(new Set());
+  }, []);
+  const exitSelectMode = useCallback(() => {
+    setSelectMode(false);
+    setSelected(new Set());
+  }, []);
+  return { selected, toggle, clear, selectMode, toggleSelectMode, exitSelectMode };
 }
 
 export function RowCheckbox({
@@ -34,14 +47,9 @@ export function RowCheckbox({
   label: string;
 }) {
   return (
-    <input
-      type="checkbox"
-      checked={checked}
-      aria-label={label}
-      onClick={(e) => e.stopPropagation()}
-      onChange={onToggle}
-      className="h-4 w-4 shrink-0 cursor-pointer accent-primary"
-    />
+    <span onClick={(e) => e.stopPropagation()} className="inline-flex">
+      <Checkbox checked={checked} aria-label={label} onCheckedChange={onToggle} />
+    </span>
   );
 }
 
@@ -72,13 +80,18 @@ export function ConversationBulkBar({
   onToggleArchivedView,
   onDone,
   onClear,
+  selectMode,
+  onToggleSelectMode,
 }: {
   items: { id: string; channel: ActionChannel }[];
   archivedView: boolean;
   onToggleArchivedView: () => void;
   onDone: () => void;
   onClear: () => void;
+  selectMode: boolean;
+  onToggleSelectMode: () => void;
 }) {
+  const t = useTranslations("ConversationActions");
   const [busy, setBusy] = useState(false);
   const act = async (action: ConversationAction) => {
     if (action === "delete" && !window.confirm(
@@ -98,23 +111,26 @@ export function ConversationBulkBar({
   return (
     <div className="mb-1 flex flex-wrap items-center gap-1">
       <Button size="sm" variant={archivedView ? "default" : "outline"} onClick={onToggleArchivedView}>
-        <Archive className="mr-1 h-3.5 w-3.5" /> Archived
+        <Archive className="mr-1 h-3.5 w-3.5" /> {t("archived")}
       </Button>
-      {items.length > 0 && (
+      <Button size="sm" variant={selectMode ? "default" : "outline"} onClick={onToggleSelectMode} aria-pressed={selectMode}>
+        <CheckSquare className="mr-1 h-3.5 w-3.5" /> {selectMode ? t("done") : t("select")}
+      </Button>
+      {selectMode && items.length > 0 && (
         <>
-          <span className="text-xs text-muted-foreground">{items.length} selected</span>
+          <span className="text-xs text-muted-foreground">{t("selectedCount", { count: items.length })}</span>
           <Button size="sm" variant="outline" disabled={busy} onClick={() => void act(archivedView ? "unarchive" : "archive")}>
             {archivedView ? <ArchiveRestore className="mr-1 h-3.5 w-3.5" /> : <Archive className="mr-1 h-3.5 w-3.5" />}
-            {archivedView ? "Unarchive" : "Archive"}
+            {archivedView ? t("unarchive") : t("archive")}
           </Button>
           <Button size="sm" variant="outline" disabled={busy} onClick={() => void act("mark_read")}>
-            <MailOpen className="mr-1 h-3.5 w-3.5" /> Read
+            <MailOpen className="mr-1 h-3.5 w-3.5" /> {t("markRead")}
           </Button>
           <Button size="sm" variant="outline" disabled={busy} onClick={() => void act("mark_unread")}>
-            <Mail className="mr-1 h-3.5 w-3.5" /> Unread
+            <Mail className="mr-1 h-3.5 w-3.5" /> {t("markUnread")}
           </Button>
           <Button size="sm" variant="destructive" disabled={busy} onClick={() => void act("delete")}>
-            <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete
+            <Trash2 className="mr-1 h-3.5 w-3.5" /> {t("delete")}
           </Button>
           <Button size="sm" variant="ghost" disabled={busy} onClick={onClear} aria-label="Clear selection">
             <X className="h-3.5 w-3.5" />
@@ -131,15 +147,27 @@ export function SelectableRow({
   label,
   children,
   className,
+  selectMode,
 }: {
   checked: boolean;
   onToggle: () => void;
   label: string;
   children: React.ReactNode;
   className?: string;
+  selectMode: boolean;
 }) {
+  if (!selectMode) return <>{children}</>;
   return (
-    <div className={cn("flex items-start gap-1", className)}>
+    <div
+      className={cn("flex items-start gap-1 rounded-lg", checked && "bg-accent/60", className)}
+      onClickCapture={(e) => {
+        // In select mode a tap toggles selection instead of opening
+        // the conversation (Messenger/Gmail behaviour).
+        e.preventDefault();
+        e.stopPropagation();
+        onToggle();
+      }}
+    >
       <span className="pt-3 pl-1">
         <RowCheckbox checked={checked} onToggle={onToggle} label={label} />
       </span>
