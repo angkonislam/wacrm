@@ -15,6 +15,7 @@ import { useAuth } from '@/hooks/use-auth';
 // [CUSTOM EDIT] Omni Inbox: customer details + deep link
 import { ConversationDetails, type ContactJoin } from '@/features/omni-inbox/contact-details';
 import { PanelShell, PanelBanner, PanelLeft, PanelCenter, PanelCenterHeader, PanelRight } from "@/features/omni-inbox/panel-shell";
+import { ConversationListSkeleton, ThreadSkeleton } from "@/features/speed-ux/loading-skeleton"; // [CUSTOM EDIT] QA skeleton
 import { useDeepLinkConversation } from '@/features/omni-inbox/use-deep-link';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -73,7 +74,7 @@ function EmailBody({ text }: { text: string }) {
   const quoted = cut > 0 ? lines.slice(cut).join('\n').trim() : '';
   return (
     <div>
-      {main && <p className="whitespace-pre-wrap break-words">{main}</p>}
+      {main && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{main}</p>}
       {quoted && (
         <>
           <button type="button" onClick={() => setShowQuoted(!showQuoted)}
@@ -81,7 +82,7 @@ function EmailBody({ text }: { text: string }) {
             {showQuoted ? 'Hide quoted text' : '··· Show quoted text'}
           </button>
           {showQuoted && (
-            <p className="mt-1 whitespace-pre-wrap break-words border-l-2 pl-2 text-xs opacity-70">{quoted}</p>
+            <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] border-l-2 pl-2 text-xs opacity-70">{quoted}</p>
           )}
         </>
       )}
@@ -96,6 +97,8 @@ export function EmailPage() {
   const [pendingMigration, setPendingMigration] = useState(false);
   const [mailbox, setMailbox] = useState<Mailbox | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [listLoading, setListLoading] = useState(true); // [CUSTOM EDIT] QA: no false empty
+  const [messagesLoading, setMessagesLoading] = useState(false);
   const [panelSearch, setPanelSearch] = useState("");
   const convSel = useConversationSelection(); // [CUSTOM EDIT]
   const [archivedView, setArchivedView] = useState(false);
@@ -161,12 +164,16 @@ export function EmailPage() {
   };
 
   const loadConversations = useCallback(async () => {
+    try {
     const res = await fetch(`/api/email/conversations${archivedView ? '?archived=1' : ''}`);
     if (!res.ok) return;
     const data = await res.json();
     setPendingMigration(Boolean(data.pendingMigration));
     setMailbox(data.mailbox ?? null);
     setConversations(data.conversations ?? []);
+      } finally {
+      setListLoading(false);
+    }
   }, [archivedView]);
 
   useEffect(() => {
@@ -175,6 +182,9 @@ export function EmailPage() {
 
   const openConversation = async (conversation: Conversation) => {
     setSelected(conversation);
+    setMessages([]);
+    setMessagesLoading(true);
+    try {
     const res = await fetch(
       `/api/email/conversations?conversationId=${conversation.id}`
     );
@@ -183,6 +193,9 @@ export function EmailPage() {
       setMessages(data.messages ?? []);
       setMailbox(data.mailbox ?? mailbox);
       void loadConversations();
+    }
+    } finally {
+      setMessagesLoading(false);
     }
   };
 
@@ -233,7 +246,8 @@ export function EmailPage() {
 <div className="space-y-1">
             {/* [CUSTOM EDIT] bulk actions */}
             <ConversationBulkBar items={[...convSel.selected].map((id) => ({ id, channel: "email" as const }))} archivedView={archivedView} onToggleArchivedView={() => { setArchivedView((v) => !v); convSel.clear(); }} onDone={() => void loadConversations()} onClear={convSel.clear} selectMode={convSel.selectMode} onToggleSelectMode={convSel.toggleSelectMode} />
-            {visibleConversations.length === 0 && (
+            {listLoading && <ConversationListSkeleton />}
+            {!listLoading && visibleConversations.length === 0 && (
               <p className="text-muted-foreground text-sm">
                 {t('noConversations')}
               </p>
@@ -311,6 +325,7 @@ export function EmailPage() {
                       ? 'bg-primary text-primary-foreground rounded-3xl rounded-br-md'
                       : 'bg-muted rounded-3xl rounded-bl-md'
                   )}>
+                    <p className={cn('mb-1 truncate text-[11px] font-medium opacity-70', mine && 'text-right')}>{mine ? (message.email_from ?? 'You') : (message.email_from ?? selected?.customer_email ?? '')}</p>
                     {idx === 0 && message.subject && (
                       <p className="mb-1 font-semibold">{message.subject}</p>
                     )}
@@ -327,7 +342,8 @@ export function EmailPage() {
                 </div>
                 );
               })}
-              {selected && messages.length === 0 && (
+              {selected && messagesLoading && <ThreadSkeleton />}
+              {selected && !messagesLoading && messages.length === 0 && (
                 <p className="text-muted-foreground text-sm">
                   {t('noMessages')}
                 </p>
@@ -344,7 +360,7 @@ export function EmailPage() {
                 <div className="flex items-end gap-2">
                   <AttachPicker value={staged} onChange={setStaged} disabled={busy || replyBlocked} voice={false} />
                   {/* [CUSTOM EDIT] canned-responses "/" picker */}
-                  <div className="relative flex-1">
+                  <div className="relative min-w-0 flex-1">
                     <CannedPicker value={reply} onInsert={setReply} />
                     <Textarea
                       value={reply}
@@ -376,7 +392,7 @@ export function EmailPage() {
 
         <PanelRight>
 <div className="space-y-1">
-            <h2 className="truncate text-sm font-semibold">{t('selectConversation')}</h2>
+            <h2 className="truncate text-sm font-semibold">{selected ? (selected.display_name ?? selected.customer_email ?? t('conversations')) : t('selectConversation')}</h2>
           </div>
           <div className="space-y-4">
             {selected ? (

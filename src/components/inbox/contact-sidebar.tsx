@@ -169,7 +169,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
   if (!contact) {
     return (
       <div className="flex h-full w-70 items-center justify-center border-l border-border bg-card">
-        <p className="text-sm text-muted-foreground">{tThread("selectConversation")}</p>
+        <p className="px-4 text-center text-sm text-muted-foreground">{tThread("selectConversationHint")}</p> {/* [CUSTOM EDIT] QA: no duplicate heading */}
       </div>
     );
   }

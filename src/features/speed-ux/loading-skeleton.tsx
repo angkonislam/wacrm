@@ -26,3 +26,33 @@ export function SectionLoadingSkeleton() {
     </div>
   );
 }
+
+/** [CUSTOM EDIT] QA fix 2026-12-29: in-list skeleton so a channel
+ * list never flashes a false "no conversations" empty state while
+ * its first fetch is still running. */
+export function ConversationListSkeleton() {
+  return (
+    <div className="space-y-1" aria-busy="true" aria-label="Loading conversations">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div key={i} className="flex items-center gap-3 rounded-md px-3 py-2.5">
+          <div className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-muted" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="h-3 w-2/3 animate-pulse rounded bg-muted" />
+            <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Bubble-shaped placeholder while a thread's messages load. */
+export function ThreadSkeleton() {
+  return (
+    <div className="space-y-3" aria-busy="true" aria-label="Loading messages">
+      <div className="h-10 w-2/3 animate-pulse rounded-3xl rounded-bl-md bg-muted" />
+      <div className="ml-auto h-10 w-1/2 animate-pulse rounded-3xl rounded-br-md bg-muted" />
+      <div className="h-14 w-3/5 animate-pulse rounded-3xl rounded-bl-md bg-muted" />
+    </div>
+  );
+}

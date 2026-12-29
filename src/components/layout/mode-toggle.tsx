@@ -33,10 +33,11 @@ export function ModeToggle({ className }: { className?: string }) {
         className,
       )}
     >
+      {/* [CUSTOM EDIT] QA: icon shows the destination mode, matching the label */}
       {mode === "dark" ? (
-        <Moon className="h-5 w-5" />
-      ) : (
         <Sun className="h-5 w-5" />
+      ) : (
+        <Moon className="h-5 w-5" />
       )}
     </button>
   );
