@@ -65,3 +65,4 @@ See the registry in `CUSTOM-FEATURES.md`.
 | [branding](branding/README.md) | Customizable company name + logo in Settings → Branding (sidebar/auth/tab), defaults shipped, migration 096 | [branding/README.md](branding/README.md) |
 | [role-permissions](role-permissions/README.md) | 4 roles + sensitive agent switches + View as role preview, migration 097 | [role-permissions/README.md](role-permissions/README.md) |
 | [phone-input](phone-input/README.md) | Auto country code + flag selector on every phone entry (widget auto-detect via cf-ipcountry, contacts, orders, templates, CSV import); local number in, E.164 stored | [phone-input/README.md](phone-input/README.md) |
+| [omni-inbox](omni-inbox/README.md) | Omni Inbox (all channels one list) + sidebar Inbox renamed WhatsApp + customer phone/email/page details in channel headers, no migration | [omni-inbox/README.md](omni-inbox/README.md) |

@@ -20,7 +20,7 @@
     "title": "Miya'R Dokan",
     "primaryNav": "প্রধান",
     "dashboard": "Dashboard",
-    "inbox": "Inbox",
+    "inbox": "WhatsApp",
     "notifications": "নোটিফিকেশন",
     "contacts": "Contacts",
     "orders": "Orders",
@@ -53,11 +53,12 @@
     "mobile": "মোবাইল অ্যাপ",
     "calls": "Calls",
     "attribution": "বিজ্ঞাপনের ফলাফল",
-    "connections": "Connections"
+    "connections": "Connections",
+    "omniInbox": "Inbox"
   },
   "Header": {
     "dashboard": "Dashboard",
-    "inbox": "Inbox",
+    "inbox": "WhatsApp",
     "notifications": "নোটিফিকেশন",
     "contacts": "Contacts",
     "orders": "Orders",
@@ -83,7 +84,8 @@
     "attribution": "বিজ্ঞাপনের ফলাফল",
     "connections": "Connections",
     "flows": "Flows",
-    "agents": "AI Agents"
+    "agents": "AI Agents",
+    "omniInbox": "Inbox"
   },
   "ModeToggle": {
     "switchMode": "{mode} mode চালু করুন"
@@ -4315,5 +4317,25 @@
     "viewAsSelf": "আমি নিজে",
     "viewingAs": "{role} হিসেবে দেখছো — শুধু preview, পরিবর্তন বন্ধ",
     "exitViewAs": "বের হও"
+  },
+  "Omni": {
+    "pageTitle": "Inbox",
+    "help": "সব platform-এর chat এক জায়গায়, নতুনটা আগে। Click করলে সেই panel-এ chat খুলবে।",
+    "conversations": "সব conversation",
+    "conversationsHelp": "WhatsApp, Facebook, Instagram, TikTok, Website আর Email একসাথে।",
+    "noConversations": "এখনো কোনো conversation নেই।",
+    "loading": "লোড হচ্ছে…",
+    "refresh": "Refresh",
+    "searchPlaceholder": "নাম, phone বা message খুঁজুন…",
+    "unread": "{count}টি না-পড়া",
+    "all": "সব",
+    "whatsapp": "WhatsApp",
+    "facebook": "Facebook",
+    "instagram": "Instagram",
+    "tiktok": "TikTok",
+    "website": "Website",
+    "email": "ইমেইল",
+    "details": "বিস্তারিত",
+    "selectChat": "একটা chat বেছে নিন"
   }
 }

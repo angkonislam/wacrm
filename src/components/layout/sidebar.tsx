@@ -29,6 +29,7 @@ import {
   PhoneCall, // [CUSTOM EDIT] Calls nav icon (call centre lite)
   Target, // [CUSTOM EDIT] Ad Attribution nav icon
   Plug, // [CUSTOM EDIT] Connections hub nav icon
+  Inbox, // [CUSTOM EDIT] Omni Inbox nav icon
   Shield,
   User,
   UserCog,
@@ -106,15 +107,10 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
+  // [CUSTOM EDIT] Inbox = all platforms in one list (2026-12-29);
+  // WhatsApp sits with the other channels below (route /inbox kept)
+  { href: "/omni", labelKey: "omniInbox", icon: Inbox },
   { href: "/inbox", labelKey: "inbox", icon: MessageSquare },
-  { href: "/notifications", labelKey: "notifications", icon: Bell },
-  { href: "/contacts", labelKey: "contacts", icon: Users },
-  // [CUSTOM EDIT] Order Management (roadmap #1)
-  { href: "/orders", labelKey: "orders", icon: ShoppingBag },
-  // [CUSTOM EDIT] Product Catalog (roadmap #7)
-  { href: "/products", labelKey: "products", icon: Package },
-  // [CUSTOM EDIT] Call Centre Lite (callback queue + call logs)
-  { href: "/calls", labelKey: "calls", icon: PhoneCall },
   // [CUSTOM EDIT] Facebook channel (Phase 2 #1)
   { href: "/facebook", labelKey: "facebook", icon: MessagesSquare },
   // [CUSTOM EDIT] Instagram channel (Phase 2 #2)
@@ -123,10 +119,18 @@ const navItems: NavItem[] = [
   { href: "/tiktok", labelKey: "tiktok", icon: Music2 },
   // [CUSTOM EDIT] Website live chat (Phase 2 #3)
   { href: "/website", labelKey: "website", icon: Globe },
-  // [CUSTOM EDIT] Reports + CSAT (Chatwoot-gap #4)
-  { href: "/reports", labelKey: "reports", icon: BarChart3 },
   // [CUSTOM EDIT] Email inbox (Chatwoot-gap #5)
   { href: "/email", labelKey: "email", icon: Mail },
+  { href: "/notifications", labelKey: "notifications", icon: Bell },
+  { href: "/contacts", labelKey: "contacts", icon: Users },
+  // [CUSTOM EDIT] Order Management (roadmap #1)
+  { href: "/orders", labelKey: "orders", icon: ShoppingBag },
+  // [CUSTOM EDIT] Product Catalog (roadmap #7)
+  { href: "/products", labelKey: "products", icon: Package },
+  // [CUSTOM EDIT] Call Centre Lite (callback queue + call logs)
+  { href: "/calls", labelKey: "calls", icon: PhoneCall },
+  // [CUSTOM EDIT] Reports + CSAT (Chatwoot-gap #4)
+  { href: "/reports", labelKey: "reports", icon: BarChart3 },
   // [CUSTOM EDIT] Ad Attribution
   { href: "/attribution", labelKey: "attribution", icon: Target },
   { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },

@@ -325,6 +325,14 @@ point; every commit after that is Angkon's.
     never doubles. No migration. See
     `src/features/phone-input/README.md`.
 
+36. **Omni Inbox (2026-12-29)** — sidebar Inbox renamed
+    **WhatsApp** (route `/inbox` kept); new `/omni` lists every
+    channel conversation latest-first with platform badge/unread/
+    filter/search, click deep-links into the channel panel
+    (`?c=<id>`); channel headers show customer phone/email (Website
+    also page URL). No migration. See
+    `src/features/omni-inbox/README.md`.
+
 **Current state (through PR #31):** all code above is merged and
 live, but **no backend is connected yet** — WhatsApp number,
 Facebook Page, Instagram, TikTok, website snippet, WooCommerce

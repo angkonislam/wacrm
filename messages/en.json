@@ -20,7 +20,7 @@
     "title": "Miya'R Dokan",
     "primaryNav": "Primary",
     "dashboard": "Dashboard",
-    "inbox": "Inbox",
+    "inbox": "WhatsApp",
     "notifications": "Notifications",
     "contacts": "Contacts",
     "orders": "Orders",
@@ -53,11 +53,12 @@
     "mobile": "Mobile app",
     "calls": "Calls",
     "attribution": "Ad Attribution",
-    "connections": "Connections"
+    "connections": "Connections",
+    "omniInbox": "Inbox"
   },
   "Header": {
     "dashboard": "Dashboard",
-    "inbox": "Inbox",
+    "inbox": "WhatsApp",
     "notifications": "Notifications",
     "contacts": "Contacts",
     "orders": "Orders",
@@ -83,7 +84,8 @@
     "attribution": "Ad Attribution",
     "connections": "Connections",
     "flows": "Flows",
-    "agents": "AI Agents"
+    "agents": "AI Agents",
+    "omniInbox": "Inbox"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -4315,5 +4317,25 @@
     "viewAsSelf": "Myself",
     "viewingAs": "Viewing as {role} — preview only, changes are blocked",
     "exitViewAs": "Exit"
+  },
+  "Omni": {
+    "pageTitle": "Inbox",
+    "help": "Every platform chat in one place, newest first. Click a chat to open it in its own panel.",
+    "conversations": "All conversations",
+    "conversationsHelp": "WhatsApp, Facebook, Instagram, TikTok, Website and Email together.",
+    "noConversations": "No conversations yet.",
+    "loading": "Loading…",
+    "refresh": "Refresh",
+    "searchPlaceholder": "Search name, phone or message…",
+    "unread": "{count} unread",
+    "all": "All",
+    "whatsapp": "WhatsApp",
+    "facebook": "Facebook",
+    "instagram": "Instagram",
+    "tiktok": "TikTok",
+    "website": "Website",
+    "email": "Email",
+    "details": "Details",
+    "selectChat": "Select a chat"
   }
 }
