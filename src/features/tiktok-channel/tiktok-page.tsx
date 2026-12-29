@@ -286,25 +286,52 @@ export function TikTokPage() {
               />
             )}
             <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
-              {messages.map((message) => (
-                <div
-                  key={message.id}
-                  className={cn(
-                    "max-w-[80%] rounded-lg px-3 py-2 text-sm",
-                    message.direction === "outbound"
-                      ? "ml-auto bg-primary text-primary-foreground"
-                      : "bg-muted",
-                  )}
-                >
-                  <p className="whitespace-pre-wrap">{message.content_text}</p>
-                  <AttachmentList value={message.attachments} />
-                  <p className="mt-1 text-[11px] opacity-70">
-                    {message.source} ·{" "}
-                    {new Date(message.created_at).toLocaleString(locale)}
-                    {message.status === "failed" ? ` · ${t("failed")}` : ""}
-                  </p>
-                </div>
-              ))}
+              {messages.map((message, idx) => {
+                const mine = message.direction === "outbound";
+                const grouped =
+                  messages[idx - 1]?.direction === message.direction;
+                return (
+                  <div
+                    key={message.id}
+                    className={cn(
+                      "flex w-full",
+                      mine ? "justify-end" : "justify-start",
+                      grouped ? "mt-0.5" : "mt-3",
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        "max-w-[85%] px-3.5 py-2.5 text-sm shadow-sm sm:max-w-[75%]",
+                        mine
+                          ? "rounded-3xl rounded-br-md bg-primary text-primary-foreground"
+                          : "rounded-3xl rounded-bl-md bg-muted",
+                      )}
+                    >
+                      {message.content_text ? (
+                        <p className="whitespace-pre-wrap break-words">
+                          {message.content_text}
+                        </p>
+                      ) : null}
+                      <AttachmentList value={message.attachments} />
+                      <p
+                        title={message.source}
+                        className={cn(
+                          "mt-1 text-[10px] opacity-60",
+                          mine && "text-right",
+                        )}
+                      >
+                        {new Date(message.created_at).toLocaleTimeString(
+                          locale,
+                          { hour: "numeric", minute: "2-digit" },
+                        )}
+                        {message.status === "failed"
+                          ? ` · ${t("failed")}`
+                          : ""}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
               {selected && messages.length === 0 && (
                 <p className="text-sm text-muted-foreground">{t("noMessages")}</p>
               )}

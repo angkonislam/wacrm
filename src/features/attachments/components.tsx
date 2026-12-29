@@ -6,8 +6,8 @@
 
 "use client";
 
-import { useRef, useState } from "react";
-import { FileText, Loader2, Paperclip, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, Loader2, Paperclip, X, ZoomIn, ZoomOut } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { uploadAccountMedia } from "@/lib/storage/upload-media";
@@ -23,19 +23,157 @@ import {
 
 export type { ChannelAttachment };
 
+// [CUSTOM EDIT] Quick Look (2026-12-29): Messenger-style in-CRM
+// preview — image/video open in a lightbox (zoom, prev/next,
+// download, open-original, Esc), video/audio play inline in
+// the bubble. No new tab on click. Mobile: overlay fits the
+// viewport (max-h/max-w with dvh), controls stay reachable.
+function QuickLook({
+  items,
+  index,
+  onClose,
+  onIndex,
+}: {
+  items: ChannelAttachment[];
+  index: number;
+  onClose: () => void;
+  onIndex: (i: number) => void;
+}) {
+  const [zoom, setZoom] = useState(false);
+  const att = items[index];
+  const step = useCallback(
+    (d: number) => {
+      setZoom(false);
+      onIndex((index + d + items.length) % items.length);
+    },
+    [index, items.length, onIndex],
+  );
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight") step(1);
+      if (e.key === "ArrowLeft") step(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose, step]);
+  if (!att?.url) return null;
+  const btn =
+    "flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20";
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex flex-col bg-black/90"
+      role="dialog"
+      aria-modal="true"
+      aria-label={att.name}
+      onClick={onClose}
+    >
+      <div
+        className="flex items-center gap-2 p-3"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <span className="min-w-0 flex-1 truncate text-sm text-white">
+          {att.name}
+          {items.length > 1 ? ` · ${index + 1}/${items.length}` : ""}
+        </span>
+        {att.kind === "image" && (
+          <button type="button" className={btn} aria-label="Zoom" onClick={() => setZoom((z) => !z)}>
+            {zoom ? <ZoomOut className="h-5 w-5" /> : <ZoomIn className="h-5 w-5" />}
+          </button>
+        )}
+        <a className={btn} href={att.url} download={att.name} aria-label="Download">
+          <Download className="h-5 w-5" />
+        </a>
+        <a className={btn} href={att.url} target="_blank" rel="noreferrer" aria-label="Open original">
+          <ExternalLink className="h-5 w-5" />
+        </a>
+        <button type="button" className={btn} aria-label="Close" onClick={onClose}>
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto p-3">
+        {items.length > 1 && (
+          <button type="button" className={`${btn} absolute left-2 z-10`} aria-label="Previous" onClick={(e) => { e.stopPropagation(); step(-1); }}>
+            <ChevronLeft className="h-6 w-6" />
+          </button>
+        )}
+        {att.kind === "video" ? (
+          <video
+            key={att.url}
+            src={att.url}
+            controls
+            autoPlay
+            className="max-h-full max-w-full rounded-lg"
+            onClick={(e) => e.stopPropagation()}
+          />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={att.url}
+            src={att.url}
+            alt={att.name}
+            onClick={(e) => { e.stopPropagation(); setZoom((z) => !z); }}
+            className={zoom ? "max-w-none cursor-zoom-out" : "max-h-full max-w-full cursor-zoom-in object-contain"}
+          />
+        )}
+        {items.length > 1 && (
+          <button type="button" className={`${btn} absolute right-2 z-10`} aria-label="Next" onClick={(e) => { e.stopPropagation(); step(1); }}>
+            <ChevronRight className="h-6 w-6" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function AttachmentList({ value }: { value: unknown }) {
   const attachments = coerceAttachments(value);
+  const [look, setLook] = useState<number | null>(null);
+  const [broken, setBroken] = useState<Set<number>>(new Set());
   if (!attachments.length) return null;
+  const viewable = attachments.filter(
+    (a) => a.url && (a.kind === "image" || a.kind === "video"),
+  );
+  const openLook = (att: ChannelAttachment) =>
+    setLook(Math.max(0, viewable.indexOf(att)));
+  const chip = (att: ChannelAttachment, i: number) =>
+    att.url ? (
+      <a
+        key={i}
+        href={att.url}
+        target="_blank"
+        rel="noreferrer"
+        download={att.name}
+        className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-black/10 px-2.5 py-1 text-xs underline-offset-2 hover:underline dark:bg-white/10"
+      >
+        <FileText className="h-3.5 w-3.5 shrink-0" />
+        <span className="truncate">{att.name}</span>
+        {att.size ? (
+          <span className="shrink-0 opacity-70">
+            {Math.max(1, Math.round(att.size / 1024))} KB
+          </span>
+        ) : null}
+      </a>
+    ) : (
+      <span
+        key={i}
+        className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-black/10 px-2.5 py-1 text-xs dark:bg-white/10"
+        title="File is in the original mailbox"
+      >
+        <FileText className="h-3.5 w-3.5 shrink-0" />
+        <span className="truncate">{att.name}</span>
+      </span>
+    );
   return (
     <div className="mt-1 flex flex-wrap gap-2">
       {attachments.map((att, i) =>
-        att.kind === "image" && att.url ? (
-          <a
+        att.kind === "image" && att.url && !broken.has(i) ? (
+          <button
             key={i}
-            href={att.url}
-            target="_blank"
-            rel="noreferrer"
-            className="block max-w-full"
+            type="button"
+            onClick={() => openLook(att)}
+            className="block max-w-full cursor-zoom-in"
+            aria-label={`Preview ${att.name}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -43,35 +181,31 @@ export function AttachmentList({ value }: { value: unknown }) {
               alt={att.name}
               className="max-h-56 w-auto max-w-full rounded-2xl object-cover"
               loading="lazy"
+              onError={() => setBroken((b) => new Set(b).add(i))}
             />
-          </a>
-        ) : att.url ? (
-          <a
+          </button>
+        ) : att.kind === "video" && att.url ? (
+          <video
             key={i}
-            href={att.url}
-            target="_blank"
-            rel="noreferrer"
-            download={att.name}
-            className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-black/10 px-2 py-1 text-xs underline-offset-2 hover:underline dark:bg-white/10"
-          >
-            <FileText className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">{att.name}</span>
-            {att.size ? (
-              <span className="shrink-0 opacity-70">
-                {Math.max(1, Math.round(att.size / 1024))} KB
-              </span>
-            ) : null}
-          </a>
+            src={att.url}
+            controls
+            preload="metadata"
+            className="max-h-56 w-auto max-w-full rounded-2xl"
+            onClick={() => openLook(att)}
+          />
+        ) : att.kind === "audio" && att.url ? (
+          <audio key={i} src={att.url} controls preload="metadata" className="max-w-full" />
         ) : (
-          <span
-            key={i}
-            className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-black/10 px-2 py-1 text-xs dark:bg-white/10"
-            title="File is in the original mailbox"
-          >
-            <FileText className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">{att.name}</span>
-          </span>
+          chip(att, i)
         ),
+      )}
+      {look !== null && (
+        <QuickLook
+          items={viewable}
+          index={look}
+          onClose={() => setLook(null)}
+          onIndex={setLook}
+        />
       )}
     </div>
   );

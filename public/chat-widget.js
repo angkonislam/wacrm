@@ -171,6 +171,14 @@
     ".wacrm-msg a{color:inherit;text-decoration:underline;word-break:break-all}",
     ".wacrm-chat-attach{border:1px solid #cfd4cf;border-radius:10px;background:#fff;cursor:pointer;font-size:16px;padding:0 10px}",
     ".wacrm-chat-staged{font-size:12px;color:#555}",
+    ".wacrm-look{position:fixed;inset:0;z-index:1000000;background:rgba(0,0,0,.92);display:flex;flex-direction:column}",
+    ".wacrm-look-bar{display:flex;align-items:center;gap:8px;padding:10px;color:#fff;font-size:13px;font-family:system-ui,sans-serif}",
+    ".wacrm-look-bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".wacrm-look-bar a,.wacrm-look-bar button{color:#fff;background:rgba(255,255,255,.12);border:0;border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;font-size:17px;flex:none}",
+    ".wacrm-look-body{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px;overflow:auto}",
+    ".wacrm-look-body img,.wacrm-look-body video{max-width:100%;max-height:100%;border-radius:8px}",
+    ".wacrm-msg video{max-width:100%;max-height:200px;border-radius:8px;display:block;margin-top:4px}",
+    ".wacrm-msg audio{max-width:100%;display:block;margin-top:4px}",
   ].join("");
   document.head.appendChild(style);
 
@@ -201,6 +209,40 @@
     });
   }
 
+  // [CUSTOM EDIT] Quick Look overlay for the visitor.
+  function openLook(att) {
+    var look = document.createElement("div");
+    look.className = "wacrm-look";
+    var bar = document.createElement("div");
+    bar.className = "wacrm-look-bar";
+    var name = document.createElement("span");
+    name.textContent = att.name || "image";
+    var dl = document.createElement("a");
+    dl.href = att.url; dl.download = att.name || ""; dl.textContent = "⬇";
+    dl.setAttribute("aria-label", "Download");
+    var close = document.createElement("button");
+    close.type = "button"; close.textContent = "✕";
+    close.setAttribute("aria-label", "Close");
+    bar.appendChild(name); bar.appendChild(dl); bar.appendChild(close);
+    var body = document.createElement("div");
+    body.className = "wacrm-look-body";
+    var media = document.createElement(att.kind === "video" ? "video" : "img");
+    media.src = att.url;
+    if (att.kind === "video") { media.controls = true; media.autoplay = true; }
+    else media.alt = att.name || "image";
+    body.appendChild(media);
+    look.appendChild(bar); look.appendChild(body);
+    function shut() {
+      look.remove();
+      document.removeEventListener("keydown", onKey);
+    }
+    function onKey(e) { if (e.key === "Escape") shut(); }
+    close.addEventListener("click", shut);
+    look.addEventListener("click", function (e) { if (e.target === look || e.target === body) shut(); });
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(look);
+  }
+
   function renderMessages(messages) {
     msgsEl.innerHTML = "";
     (messages || []).forEach(function (m) {
@@ -210,14 +252,25 @@
       if (mine) div.style.background = cfg.color;
       div.textContent = m.content_text || "";
       // [CUSTOM EDIT] Attachments: image/file rendering.
+      // Quick Look (2026-12-29): image/video click opens an
+      // in-page overlay preview, not a new tab; video/audio
+      // play inline in the bubble.
       (m.attachments || []).forEach(function (att) {
         if (!att.url) return;
         if (att.kind === "image") {
-          var a = document.createElement("a");
-          a.href = att.url; a.target = "_blank"; a.rel = "noreferrer";
           var img = document.createElement("img");
           img.src = att.url; img.alt = att.name || "image";
-          a.appendChild(img); div.appendChild(a);
+          img.style.cursor = "zoom-in";
+          img.addEventListener("click", function () { openLook(att); });
+          div.appendChild(img);
+        } else if (att.kind === "video") {
+          var vid = document.createElement("video");
+          vid.src = att.url; vid.controls = true; vid.preload = "metadata";
+          div.appendChild(vid);
+        } else if (att.kind === "audio") {
+          var aud = document.createElement("audio");
+          aud.src = att.url; aud.controls = true; aud.preload = "metadata";
+          div.appendChild(aud);
         } else {
           var link = document.createElement("a");
           link.href = att.url; link.target = "_blank"; link.rel = "noreferrer";
