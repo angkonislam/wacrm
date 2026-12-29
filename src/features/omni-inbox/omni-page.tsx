@@ -10,7 +10,6 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   Camera,
   Globe,
-  Inbox,
   Loader2,
   Mail,
   MessageSquare,
@@ -21,14 +20,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { PanelShell, PanelLeft, PanelCenter, PanelCenterHeader, PanelRight, PanelRightEmpty } from "./panel-shell";
 import {
   filterOmni,
   omniHref,
@@ -88,49 +80,26 @@ export function OmniPage() {
   const unread = omniUnreadTotal(rows);
 
   return (
-    <div className="space-y-4 p-4">
-      <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight">
-        <Inbox className="h-6 w-6" /> {t("pageTitle")}
-        {unread > 0 && <Badge>{t("unread", { count: unread })}</Badge>}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="ml-auto"
-          onClick={() => void load()}
-          aria-label={t("refresh")}
-        >
-          <RefreshCw className="h-4 w-4" />
-        </Button>
-      </h1>
-      <p className="text-sm text-muted-foreground">{t("help")}</p>
-
-      <div className="flex flex-wrap items-center gap-2">
-        {(["all", ...OMNI_CHANNELS] as const).map((c) => (
-          <Button
-            key={c}
-            size="sm"
-            variant={channel === c ? "default" : "outline"}
-            onClick={() => setChannel(c)}
-          >
-            {t(c)}
-          </Button>
-        ))}
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("searchPlaceholder")}
-          className="min-w-40 flex-1 sm:max-w-xs"
-        />
-      </div>
-
-      <div className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)_340px]">
-      <Card className="flex max-h-[75vh] flex-col lg:sticky lg:top-4 lg:max-h-[calc(100vh-220px)]">
-        <CardHeader>
-          <CardTitle>{t("conversations")}</CardTitle>
-          <CardDescription>{t("conversationsHelp")}</CardDescription>
-        </CardHeader>
-        <CardContent className="min-h-0 flex-1 space-y-1 overflow-y-auto">
-          {loading && (
+    <PanelShell>
+      <PanelLeft
+        search={query}
+        onSearch={setQuery}
+        searchPlaceholder={t("searchPlaceholder")}
+        headerExtra={
+          <div className="flex flex-wrap items-center gap-1">
+            {unread > 0 && <Badge>{t("unread", { count: unread })}</Badge>}
+            {(["all", ...OMNI_CHANNELS] as const).map((c) => (
+              <Button key={c} size="sm" variant={channel === c ? "default" : "outline"} onClick={() => setChannel(c)}>
+                {t(c)}
+              </Button>
+            ))}
+            <Button variant="ghost" size="icon" className="ml-auto" onClick={() => void load()} aria-label={t("refresh")}>
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+          </div>
+        }
+      >
+{loading && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" /> {t("loading")}
             </p>
@@ -183,15 +152,13 @@ export function OmniPage() {
               </button>
             );
           })}
-        </CardContent>
-      </Card>
-
-      <Card className="flex min-h-[50vh] flex-col lg:sticky lg:top-4 lg:max-h-[calc(100vh-220px)]">
-        <CardHeader>
-          <CardTitle>{selected ? selected.displayName : t("selectChat")}</CardTitle>
-          {selected && <CardDescription>{t(selected.channel)}</CardDescription>}
-        </CardHeader>
-        <CardContent className="min-h-0 flex-1 space-y-3 overflow-y-auto">
+      </PanelLeft>
+      <PanelCenter empty={!selected} emptyTitle={t("selectChat")}>
+        <PanelCenterHeader>
+          <h2 className="truncate text-sm font-semibold">{selected?.displayName}</h2>
+          {selected && <p className="text-xs text-muted-foreground">{t(selected.channel)}</p>}
+        </PanelCenterHeader>
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
           {selected ? (
             <>
               {selected.subject && <p className="font-medium">{selected.subject}</p>}
@@ -207,17 +174,12 @@ export function OmniPage() {
                 {t("conversations")} →
               </Button>
             </>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t("help")}</p>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card className="flex max-h-[75vh] flex-col lg:col-span-2 xl:col-span-1 lg:max-h-[calc(100vh-220px)]">
-        <CardHeader>
-          <CardTitle>{t("details")}</CardTitle>
-        </CardHeader>
-        <CardContent className="min-h-0 flex-1 space-y-2 overflow-y-auto text-sm">
+          ) : null}
+        </div>
+      </PanelCenter>
+      <PanelRight>
+        <h2 className="text-sm font-semibold">{t("details")}</h2>
+        <div className="space-y-2 text-sm">
           {selected ? (
             <>
               <p className="font-medium">{selected.displayName}</p>
@@ -228,11 +190,10 @@ export function OmniPage() {
               {selected.unreadCount > 0 && <Badge>{t("unread", { count: selected.unreadCount })}</Badge>}
             </>
           ) : (
-            <p className="text-muted-foreground">{t("selectChat")}</p>
+            <PanelRightEmpty>{t("selectChat")}</PanelRightEmpty>
           )}
-        </CardContent>
-      </Card>
-      </div>
-    </div>
+        </div>
+      </PanelRight>
+    </PanelShell>
   );
 }

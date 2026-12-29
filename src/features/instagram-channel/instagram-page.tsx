@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Loader2, Camera, Plus, Send, Trash2 } from "lucide-react";
+import { Loader2, Plus, Send, Trash2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -18,13 +18,6 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { isWithinReplyWindow } from "../facebook-channel/window";
 // [CUSTOM EDIT] canned-responses "/" picker.
 import { CannedPicker } from "@/features/canned-responses/picker";
@@ -46,6 +39,7 @@ import { AskRatingButton } from "@/features/reports/ask-rating-button";
 import { AiDraftButton } from "@/features/ai-sales-agent/draft-button";
 // [CUSTOM EDIT] Omni Inbox: customer details + deep link
 import { ConversationDetails, type ContactJoin } from "@/features/omni-inbox/contact-details";
+import { PanelShell, PanelBanner, PanelLeft, PanelCenter, PanelCenterHeader, PanelRight } from "@/features/omni-inbox/panel-shell";
 import { useDeepLinkConversation } from "@/features/omni-inbox/use-deep-link";
 
 
@@ -85,11 +79,12 @@ export function InstagramPage() {
   const { canManageMembers } = useAuth();
   const [pendingMigration, setPendingMigration] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [panelSearch, setPanelSearch] = useState("");
   // [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2)
   const labelsState = useLabels("instagram");
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
   const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>("all");
-  const visibleConversations = filterByLabelsAssign(
+  const labelVisibleConversations = filterByLabelsAssign(
     conversations,
     (c) => c.id,
     (c) => labelsState.assignments[c.id] ?? null,
@@ -99,6 +94,10 @@ export function InstagramPage() {
       assignee: assigneeFilter,
       currentUserId: labelsState.currentUserId,
     },
+  );
+  const visibleConversations = labelVisibleConversations.filter((c) =>
+    !panelSearch.trim() ||
+    `${c.display_name ?? ""} ${c.last_message_text ?? ""}`.toLowerCase().includes(panelSearch.trim().toLowerCase()),
   );
   const [selected, setSelected] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -218,24 +217,9 @@ export function InstagramPage() {
     : false;
 
   return (
-    <div className="space-y-4 p-4">
-      <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-        <Camera className="h-6 w-6" /> {t("pageTitle")}
-        <Badge variant="secondary">Instagram</Badge>
-      </h1>
-      {pendingMigration && (
-        <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-          {t("pendingMigration")}
-        </p>
-      )}
-
-      <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)_360px]">
-        <Card className="flex max-h-[75vh] flex-col lg:sticky lg:top-4 lg:max-h-[calc(100vh-170px)]">
-          <CardHeader>
-            <CardTitle>{t("conversations")}</CardTitle>
-            <CardDescription>{t("conversationsHelp")}</CardDescription>
-          </CardHeader>
-          <CardContent className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+    <PanelShell banner={pendingMigration ? <PanelBanner>{t("pendingMigration")}</PanelBanner> : undefined}>
+<PanelLeft search={panelSearch} onSearch={setPanelSearch} searchPlaceholder={t("searchPlaceholder")}>
+<div className="space-y-1">
             {/* [CUSTOM EDIT] Labels + team assign filters */}
             <LabelsFilterBar
               state={labelsState}
@@ -279,24 +263,24 @@ export function InstagramPage() {
                 )}
               </button>
             ))}
-          </CardContent>
-        </Card>
+          </div>
+        </PanelLeft>
 
-        <Card className="flex min-h-[60vh] flex-col lg:sticky lg:top-4 lg:max-h-[calc(100vh-170px)]">
-          <CardHeader>
-            <CardTitle>
+        <PanelCenter empty={!selected} emptyTitle={t("selectConversation")}>
+<PanelCenterHeader>
+            <h2 className="truncate text-sm font-semibold">
               {selected
                 ? (selected.display_name ?? selected.external_user_id)
                 : t("selectConversation")}
-            </CardTitle>
+            </h2>
             {selected && (
-              <CardDescription>
+              <p className="truncate text-xs text-muted-foreground">
                 {withinWindow ? t("withinWindow") : t("outsideWindow")}
-              </CardDescription>
+              </p>
             )}
             {selected && <ConversationDetails contact={selected.contact} />}
-          </CardHeader>
-          <CardContent className="flex min-h-0 flex-1 flex-col space-y-3">
+          </PanelCenterHeader>
+          <div className="flex min-h-0 flex-1 flex-col space-y-3 p-4">
             {/* [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2) */}
             {selected && (
               <LabelsAssignBar
@@ -365,21 +349,21 @@ export function InstagramPage() {
               </div>
               </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </PanelCenter>
 
-        <Card className="flex max-h-[75vh] flex-col lg:col-span-2 xl:col-span-1 lg:max-h-[calc(100vh-170px)]">
-          <CardHeader>
-            <CardTitle>{t("rulesTitle")}</CardTitle>
-          <CardDescription>{t("rulesHelp")}</CardDescription>
+        <PanelRight>
+<div className="space-y-1">
+            <h2 className="truncate text-sm font-semibold">{t("rulesTitle")}</h2>
+          <p className="truncate text-xs text-muted-foreground">{t("rulesHelp")}</p>
             {selected && (
               <div className="border-t pt-3">
                 <p className="mb-1 truncate font-medium">{selected.display_name ?? selected.external_user_id}</p>
                 <ConversationDetails contact={selected.contact} />
               </div>
             )}
-          </CardHeader>
-        <CardContent className="min-h-0 flex-1 space-y-4 overflow-y-auto">
+          </div>
+        <div className="space-y-4">
           {rules.map((rule) => (
             <div
               key={rule.id}
@@ -483,9 +467,8 @@ export function InstagramPage() {
               </Button>
             </div>
           )}
-        </CardContent>
-        </Card>
-      </div>
-    </div>
+        </div>
+        </PanelRight>
+    </PanelShell>
   );
 }
