@@ -32,6 +32,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { setContactOptIn } from '@/features/opt-in-out/opt-in-ui';
 // [CUSTOM EDIT] Ad Attribution: optional campaign on manual create.
 import { manualCampaignAttribution } from '@/features/ad-attribution/logic';
+// [CUSTOM EDIT] Phone country code: local number + selector.
+import { PhoneInput } from '@/features/phone-input/phone-input';
 
 interface ContactFormProps {
   open: boolean;
@@ -295,16 +297,16 @@ export function ContactForm({
             <Label htmlFor="cf-phone" className="text-muted-foreground">
               {t('phoneLabel')} <span className="text-red-400">*</span>
             </Label>
-            <Input
+            {/* [CUSTOM EDIT] Phone country code selector */}
+            <PhoneInput
               id="cf-phone"
               value={phone}
-              onChange={(e) => {
-                setPhone(e.target.value);
+              onChange={(value) => {
+                setPhone(value);
                 if (dupMatch) setDupMatch(null);
               }}
               onBlur={checkDuplicate}
               placeholder={t('phonePlaceholder')}
-              className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
             />
             {dupMatch ? (
               <div

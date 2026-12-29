@@ -40,6 +40,12 @@ import {
 import { useTranslations } from 'next-intl';
 // [CUSTOM EDIT] Opt-in/Opt-out (roadmap #6): marketing_opt_in column.
 import { isMissingOptInColumn } from '@/features/opt-in-out/logic';
+// [CUSTOM EDIT] Phone country code: local CSV numbers get the
+// selected country's dial code instead of being rejected.
+import {
+  normalizeWithCountry,
+  phoneCountryChoices,
+} from '@/features/phone-input/logic';
 
 const DEFAULT_TAG_COLOR = '#3b82f6';
 const PREVIEW_LIMIT = 5;
@@ -142,6 +148,7 @@ export function ImportModal({
     new Map()
   );
   const [importing, setImporting] = useState(false);
+  const [importCallingCode, setImportCallingCode] = useState('60'); // [CUSTOM EDIT]
   const [result, setResult] = useState<{
     imported: number;
     skipped: number;
@@ -233,11 +240,17 @@ export function ImportModal({
       //    Rows with no usable phone at all are counted separately —
       //    they never duplicated anything, so lumping them into
       //    `skipped` would misreport them as dupes (see dedupeByPhone).
+      // [CUSTOM EDIT] Local numbers in the CSV (012…, 017…)
+      // take the selected country code; +880… rows stay as-is.
+      const normalizedRows = parsedRows.map((row) => ({
+        ...row,
+        phone: normalizeWithCountry(row.phone, importCallingCode) ?? row.phone,
+      }));
       const {
         unique,
         duplicates: inFileDupes,
         invalid: invalidPhone,
-      } = dedupeByPhone(parsedRows);
+      } = dedupeByPhone(normalizedRows);
       skipped += inFileDupes;
 
       // 2) Skip numbers already in this account. One read of the
@@ -706,6 +719,25 @@ export function ImportModal({
             </div>
           )}
         </div>
+
+        {/* [CUSTOM EDIT] Default country for local CSV numbers */}
+        {!result && (
+          <div className="flex items-center gap-2 px-6 pb-3 text-xs text-muted-foreground">
+            <span>Local numbers are from</span>
+            <select
+              aria-label="Default country for local numbers"
+              value={importCallingCode}
+              onChange={(e) => setImportCallingCode(e.target.value)}
+              className="bg-muted border-border text-foreground h-8 rounded-md border px-2 text-sm outline-none"
+            >
+              {phoneCountryChoices().map((choice) => (
+                <option key={choice.callingCode} value={choice.callingCode}>
+                  {choice.flag} {choice.region} +{choice.callingCode}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <DialogFooter className="mt-0 shrink-0 gap-2 border-t border-border/80 bg-background/50 px-6 py-4 sm:justify-end">
           <Button

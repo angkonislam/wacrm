@@ -151,8 +151,10 @@ export async function captureContact(
   name: string,
   phoneRaw: string,
 ): Promise<string | null> {
-  const phone = normalizePhone(phoneRaw);
-  if (!phone) return null;
+  // [CUSTOM EDIT] Phone country code: keep E.164 '+' form.
+  const digits = normalizePhone(phoneRaw);
+  const phone = phoneRaw.trim().startsWith("+") ? `+${digits}` : digits;
+  if (!digits) return null;
 
   const existing = await findExistingContact(db, integration.accountId, phoneRaw);
   let contactId = existing?.id;

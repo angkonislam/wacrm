@@ -32,6 +32,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { useTranslations } from 'next-intl';
+// [CUSTOM EDIT] Phone country code: local number + selector.
+import { PhoneInput } from '@/features/phone-input/phone-input';
 import { Card, CardContent } from '@/components/ui/card';
 import { SettingsPanelHead } from './settings-panel-head';
 import {
@@ -1071,13 +1073,14 @@ export function TemplateManager() {
                         </div>
                       )}
                       {btn.type === 'PHONE_NUMBER' && (
-                        <Input
+                        // [CUSTOM EDIT] Phone country code selector
+                        <PhoneInput
                           placeholder={t('phonePlaceholder')}
                           value={btn.phone_number}
-                          onChange={(e) =>
-                            updateButton(i, { phone_number: e.target.value })
+                          onChange={(value) =>
+                            updateButton(i, { phone_number: value })
                           }
-                          className="bg-muted border-border text-foreground placeholder:text-muted-foreground h-8 text-xs"
+                          inputClassName="h-8 text-xs"
                         />
                       )}
                       {btn.type === 'COPY_CODE' && (
