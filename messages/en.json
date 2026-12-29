@@ -4355,5 +4355,16 @@
     "email": "Email",
     "details": "Details",
     "selectChat": "Select a chat"
+  },
+  "ConversationActions": {
+    "select": "Select",
+    "done": "Done",
+    "archived": "Archived",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "markRead": "Read",
+    "markUnread": "Unread",
+    "delete": "Delete",
+    "selectedCount": "{count} selected"
   }
 }

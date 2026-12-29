@@ -10,7 +10,12 @@ import {
   type DashboardOverview,
 } from '@/lib/dashboard/overview'
 import { KpiTile, KpiTileSkeleton, TargetBar } from './kpi-tile'
-import { Sparkline } from './sparkline'
+// [CUSTOM EDIT] Lazy-load recharts sparkline (speed UX, 2026-12-29).
+import dynamic from 'next/dynamic'
+const Sparkline = dynamic(
+  () => import('./sparkline').then((m) => m.Sparkline),
+  { ssr: false, loading: () => <div className="h-8 animate-pulse rounded bg-muted" /> },
+)
 import { useFormatDuration } from './use-format-duration'
 
 export function KpiRow({

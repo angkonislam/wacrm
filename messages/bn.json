@@ -4355,5 +4355,16 @@
     "email": "ইমেইল",
     "details": "বিস্তারিত",
     "selectChat": "একটা chat বেছে নিন"
+  },
+  "ConversationActions": {
+    "select": "সিলেক্ট",
+    "done": "হয়ে গেছে",
+    "archived": "আর্কাইভ",
+    "archive": "আর্কাইভ",
+    "unarchive": "আর্কাইভ থেকে ফেরত",
+    "markRead": "পড়া",
+    "markUnread": "না-পড়া",
+    "delete": "ডিলিট",
+    "selectedCount": "{count}টা সিলেক্ট হয়েছে"
   }
 }

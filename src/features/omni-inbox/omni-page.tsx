@@ -102,7 +102,7 @@ export function OmniPage() {
           </div>
         }
       >
-<ConversationBulkBar items={[...convSel.selected].map((key) => { const [channel, ...rest] = key.split(":"); return { id: rest.join(":"), channel: channel as OmniChannel }; })} archivedView={archivedView} onToggleArchivedView={() => { setArchivedView((v) => !v); convSel.clear(); }} onDone={() => void load()} onClear={convSel.clear} />
+<ConversationBulkBar items={[...convSel.selected].map((key) => { const [channel, ...rest] = key.split(":"); return { id: rest.join(":"), channel: channel as OmniChannel }; })} archivedView={archivedView} onToggleArchivedView={() => { setArchivedView((v) => !v); convSel.clear(); }} onDone={() => void load()} onClear={convSel.clear} selectMode={convSel.selectMode} onToggleSelectMode={convSel.toggleSelectMode} />
 {loading && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" /> {t("loading")}
@@ -115,7 +115,7 @@ export function OmniPage() {
             const meta = CHANNEL_META[row.channel];
             const Icon = meta.icon;
             return (
-              <SelectableRow key={`${row.channel}-${row.id}`} checked={convSel.selected.has(`${row.channel}:${row.id}`)} onToggle={() => convSel.toggle(`${row.channel}:${row.id}`)} label="Select conversation">
+              <SelectableRow key={`${row.channel}-${row.id}`} checked={convSel.selected.has(`${row.channel}:${row.id}`)} onToggle={() => convSel.toggle(`${row.channel}:${row.id}`)} label="Select conversation" selectMode={convSel.selectMode}>
               <button
                 key={`${row.channel}-${row.id}`}
                 type="button"

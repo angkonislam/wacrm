@@ -88,6 +88,11 @@ const nextConfig: NextConfig = {
   experimental: {
     turbopackPluginRuntimeStrategy: "workerThreads",
     cpus: 4,
+    // [CUSTOM EDIT] Router cache: revisiting a section within 30s
+    // reuses the already-loaded page instead of a full reload
+    // (speed UX, 2026-12-29). Data still refetches on its own
+    // timers/actions; this only skips the navigation round-trip.
+    staleTimes: { dynamic: 30, static: 180 },
   },
   // Stop `next dev` from overwriting the repo's hand-written AGENTS.md.
   agentRules: false,

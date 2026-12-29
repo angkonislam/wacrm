@@ -147,7 +147,7 @@ export function VoiceBubble({ att }: { att: ChannelAttachment }) {
   const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
   const bars = waveBars(att);
   return (
-    <span className="flex min-w-52 max-w-full items-center gap-2 rounded-full bg-black/10 py-1.5 pl-1.5 pr-3 dark:bg-white/10">
+    <span className="flex min-w-52 max-w-full items-center gap-2 rounded-full bg-foreground/10 py-1.5 pl-1.5 pr-3 ">
       <button type="button" aria-label={playing ? "Pause voice" : "Play voice"}
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
         onClick={() => { const a = ref.current; if (!a) return; if (a.paused) void a.play(); else a.pause(); }}>
@@ -157,7 +157,7 @@ export function VoiceBubble({ att }: { att: ChannelAttachment }) {
         {/* Messenger-style waveform: deterministic bars, played part fills */}
         <span className="flex h-7 items-center gap-[2px]" aria-hidden="true">
           {bars.map((h, i) => (
-            <span key={i} className={`w-[3px] shrink-0 rounded-full ${i / bars.length * 100 <= pct ? "bg-primary" : "bg-black/25 dark:bg-white/30"}`}
+            <span key={i} className={`w-[3px] shrink-0 rounded-full ${i / bars.length * 100 <= pct ? "bg-primary" : "bg-foreground/25"}`}
               style={{ height: `${h}%` }} />
           ))}
         </span>
@@ -190,7 +190,7 @@ export function AttachmentList({ value }: { value: unknown }) {
         target="_blank"
         rel="noreferrer"
         download={att.name}
-        className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-black/10 px-2.5 py-1 text-xs underline-offset-2 hover:underline dark:bg-white/10"
+        className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-foreground/10 px-2.5 py-1 text-xs underline-offset-2 hover:underline "
       >
         <FileText className="h-3.5 w-3.5 shrink-0" />
         <span className="truncate">{att.name}</span>
@@ -203,7 +203,7 @@ export function AttachmentList({ value }: { value: unknown }) {
     ) : (
       <span
         key={i}
-        className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-black/10 px-2.5 py-1 text-xs dark:bg-white/10"
+        className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-foreground/10 px-2.5 py-1 text-xs "
         title="File is in the original mailbox"
       >
         <FileText className="h-3.5 w-3.5 shrink-0" />
@@ -318,8 +318,8 @@ export function VoiceRecorder({ value, onChange, disabled }: {
     }
   };
   if (state === "recording") return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-2 py-1 text-xs text-red-600">
-      <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" /> {fmtTime(seconds)}
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-2 py-1 text-xs text-destructive">
+      <span className="h-2 w-2 animate-pulse rounded-full bg-destructive" /> {fmtTime(seconds)}
       <Button type="button" size="icon" variant="outline" className="h-8 w-8" aria-label="Stop recording" onClick={() => recRef.current?.stop()}>
         <Square className="h-3.5 w-3.5" />
       </Button>

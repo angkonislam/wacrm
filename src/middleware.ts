@@ -23,7 +23,24 @@ export async function middleware(request: NextRequest) {
     }
   )
 
-  const { data: { user } } = await supabase.auth.getUser()
+  // [CUSTOM EDIT] Speed (2026-12-29): verify the session JWT locally
+  // (getClaims, JWKS cached in-process) instead of a Supabase network
+  // round-trip on EVERY request (navigation, prefetch, API). Only a
+  // signature-valid, unexpired token counts. Anything else (expired,
+  // missing, unverifiable) falls back to getUser() below, which is
+  // also the path that refreshes/rotates the refresh token — so the
+  // issue-#288 cookie handling further down is unchanged. This only
+  // decides page redirects; API routes + RLS still enforce access.
+  let user: { id: string } | null = null
+  try {
+    const { data: claimsData } = await supabase.auth.getClaims()
+    const sub = claimsData?.claims?.sub
+    if (typeof sub === 'string' && sub) user = { id: sub }
+  } catch { /* fall through to getUser */ }
+  if (!user) {
+    const { data } = await supabase.auth.getUser()
+    user = data.user
+  }
 
   // getUser() transparently refreshes an expired access token, which
   // ROTATES the refresh token and writes the new cookies onto
