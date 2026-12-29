@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   attachmentPreview,
   coerceAttachments,
+  isMissingAttachmentsColumn,
   parseMetaAttachments,
   sanitizeClientAttachments,
 } from "./logic";
@@ -85,5 +86,14 @@ describe("preview + coerce", () => {
       .toHaveLength(1);
     expect(coerceAttachments("nope")).toEqual([]);
     expect(coerceAttachments([{}])).toEqual([]);
+  });
+});
+
+describe("isMissingAttachmentsColumn", () => {
+  it("detects pending migration 098 errors only", () => {
+    expect(isMissingAttachmentsColumn({message:"column channel_messages.attachments does not exist",code:"42703"})).toBe(true);
+    expect(isMissingAttachmentsColumn({message:"Could not find the 'attachments' column in the schema cache",code:"PGRST204"})).toBe(true);
+    expect(isMissingAttachmentsColumn({message:"duplicate key value",code:"23505"})).toBe(false);
+    expect(isMissingAttachmentsColumn(null)).toBe(false);
   });
 });

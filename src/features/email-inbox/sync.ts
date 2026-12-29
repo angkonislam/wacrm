@@ -501,7 +501,11 @@ export async function ingestInboundEmail(
     storedAttachments.push(stored);
   }
 
-  const { error: insertError } = await db.from('channel_messages').insert({
+  // [CUSTOM EDIT] Bugfix 2026-12-29: inbound insert must use the
+  // same migration-window fallback as compose/reply, else the
+  // conversation preview updates but the message never saves
+  // and the thread opens empty.
+  const { error: insertError } = await insertEmailMessage(db, {
     account_id: accountId,
     conversation_id: conversationId,
     channel: 'email',
@@ -526,7 +530,7 @@ export async function ingestInboundEmail(
   });
   if (insertError) {
     // Unique-index race with a webhook retry = duplicate, fine.
-    if (/duplicate|unique/i.test(insertError.message)) {
+    if (/duplicate|unique/i.test((insertError as { message?: string }).message ?? '')) {
       return {
         conversationId,
         duplicate: true,

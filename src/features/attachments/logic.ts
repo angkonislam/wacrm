@@ -186,3 +186,20 @@ export function coerceAttachments(value: unknown): ChannelAttachment[] {
   }
   return out;
 }
+
+/**
+ * True when a channel_messages query failed only because
+ * migration 098 (attachments column) has not applied yet
+ * (deploy window). Callers retry without the column so
+ * threads/messages never disappear over a pending migration.
+ */
+export function isMissingAttachmentsColumn(error: unknown): boolean {
+  const e =
+    error && typeof error === "object"
+      ? (error as Record<string, unknown>)
+      : null;
+  const message = `${typeof e?.message === "string" ? e.message : ""} ${
+    typeof e?.code === "string" ? e.code : ""
+  }`;
+  return /attachments/.test(message) && /42703|PGRST204|does not exist|schema cache/.test(message);
+}
