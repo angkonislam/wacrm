@@ -18,6 +18,7 @@ import {
   threadKeyFor,
   type MailboxStatus,
   type OutboundEmail,
+  type BrevoInboundEmail,
   type ResendInboundEvent,
 } from './logic';
 import { sendViaSmtp } from './smtp';
@@ -107,6 +108,8 @@ export function presentEmailSettings(
   return {
     pendingMigration,
     webhookUrl: `${base}/api/email/webhook/${accountId}`,
+    brevoWebhookUrl: `${base}/api/email/webhook/${accountId}?provider=brevo`,
+    brevoConfigured: Boolean(process.env.BREVO_INBOUND_SECRET?.trim()),
     enabled: row?.enabled ?? false,
     fromAddress: row?.from_address ?? '',
     fromName: row?.from_name ?? '',
@@ -282,7 +285,7 @@ export async function sendViaResend(
 }
 
 // ------------------------------------------------------------
-// Inbound ingest (Resend webhook)
+// Inbound ingest (Resend + Brevo webhooks)
 // ------------------------------------------------------------
 
 export interface IngestResult {
@@ -301,7 +304,7 @@ export interface IngestResult {
 export async function ingestInboundEmail(
   db: SupabaseClient,
   settings: EmailSettingsRow,
-  event: ResendInboundEvent,
+  event: ResendInboundEvent | BrevoInboundEmail,
   fetched: FetchedEmail | null
 ): Promise<IngestResult> {
   const accountId = settings.account_id;
@@ -426,7 +429,11 @@ export async function ingestInboundEmail(
     content_text: bodyText,
     // Metadata-only rows are labelled so the UI can explain
     // why the body is missing instead of showing a blank.
-    source: bodyText ? 'resend_inbound' : 'resend_metadata_only',
+    source: event.emailId.startsWith('brevo:')
+      ? 'brevo_inbound'
+      : bodyText
+        ? 'resend_inbound'
+        : 'resend_metadata_only',
     external_message_id: event.emailId,
     subject,
     email_message_id: messageId,

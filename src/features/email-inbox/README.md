@@ -116,3 +116,16 @@ conversations,reply}/route.ts`,
 webhook signature (valid/tampered/stale/missing), threading
 parse, address parsing, secret masking, config/SSRF, SMTP
 message building. No real mailbox, no real email.
+
+
+## Brevo inbound (added 2026-12-29)
+
+Same endpoint, second provider: Brevo inbound parsing POSTs
+`inboundEmailProcessed` with `items[]` (full body inline) to
+`/api/email/webhook/<accountId>?provider=brevo`. Auth is a shared
+secret from the `BREVO_INBOUND_SECRET` env var (Hostinger), sent as
+`Authorization: Bearer <secret>` (preferred), `x-brevo-secret`, or
+`?secret=<secret>` if the Brevo form only allows a URL. Fail-closed
+when the env var is unset. Conversations/contacts/threading/dedupe
+(`brevo:<Uuid>`) reuse the Resend ingest path; Resend keeps working
+unchanged. Mailbox must be enabled in Connections → Email.

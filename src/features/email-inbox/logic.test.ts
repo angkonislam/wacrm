@@ -16,11 +16,13 @@ import {
   normalizeMessageId,
   normalizeSubject,
   parseAddressList,
+  parseBrevoInboundEvent,
   parseEmailAddress,
   parseMailboxConfig,
   parseResendInboundEvent,
   replySubject,
   threadKeyFor,
+  verifyBrevoSecret,
   verifyResendSignature,
 } from './logic';
 
@@ -304,5 +306,67 @@ describe('SMTP message building', () => {
   it('dot-stuffs leading dots', () => {
     expect(dotStuff('a\r\n.b\r\nc')).toBe('a\r\n..b\r\nc');
     expect(dotStuff('.first')).toBe('..first');
+  });
+});
+
+describe('Brevo inbound parsing', () => {
+  const payload = {
+    event: 'inboundEmailProcessed',
+    items: [
+      {
+        Uuid: 'uuid-1',
+        MessageId: '<m9@example.com>',
+        InReplyTo: '<m8@example.com>',
+        From: { Address: 'Customer@Example.com', Name: 'Rahim' },
+        To: [{ Address: 'support@miyardokan.com', Name: 'Support' }],
+        Cc: [],
+        Subject: 'Re: Order #5',
+        RawTextBody: 'দাম কত?',
+        RawHtmlBody: '<p>ignored</p>',
+        Attachments: [{ Name: 'a.pdf' }],
+        Headers: { References: '<m7@example.com> <m8@example.com>' },
+      },
+    ],
+  };
+  it('parses items with body, threading headers, namespaced dedupe id', () => {
+    const [item] = parseBrevoInboundEvent(payload);
+    expect(item.emailId).toBe('brevo:uuid-1');
+    expect(item.from).toEqual({ address: 'customer@example.com', name: 'Rahim' });
+    expect(item.to.map((t) => t.address)).toEqual(['support@miyardokan.com']);
+    expect(item.text).toBe('দাম কত?');
+    expect(item.attachmentCount).toBe(1);
+    expect(extractThreadRefs(item.headers)).toEqual({
+      messageId: '<m9@example.com>',
+      inReplyTo: '<m8@example.com>',
+      references: ['<m7@example.com>', '<m8@example.com>'],
+    });
+  });
+  it('falls back to HTML body and MessageId dedupe', () => {
+    const [item] = parseBrevoInboundEvent({
+      items: [
+        {
+          MessageId: 'm10@example.com',
+          From: 'a@x.com',
+          To: 'support@miyardokan.com',
+          RawHtmlBody: '<p>Hello<br>world</p>',
+        },
+      ],
+    });
+    expect(item.emailId).toBe('brevo:<m10@example.com>');
+    expect(item.text).toBe('Hello\nworld');
+    expect(item.subject).toBe('(no subject)');
+  });
+  it('ignores other events and malformed payloads', () => {
+    expect(parseBrevoInboundEvent({ event: 'delivered', items: [{}] })).toEqual([]);
+    expect(parseBrevoInboundEvent({ items: 'nope' })).toEqual([]);
+    expect(parseBrevoInboundEvent(null)).toEqual([]);
+    expect(parseBrevoInboundEvent({ items: [{ From: 'a@x.com' }] })).toEqual([]);
+  });
+  it('secret check is exact and fail-closed', () => {
+    expect(verifyBrevoSecret('s3cret', 's3cret')).toBe(true);
+    expect(verifyBrevoSecret('wrong', 's3cret')).toBe(false);
+    expect(verifyBrevoSecret(null, 's3cret')).toBe(false);
+    expect(verifyBrevoSecret('s3cret', null)).toBe(false);
+    expect(verifyBrevoSecret('', '')).toBe(false);
   });
 });
