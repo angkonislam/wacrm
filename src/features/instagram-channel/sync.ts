@@ -8,6 +8,9 @@
 // Reuses the channel-agnostic tables from migration 082.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+// [CUSTOM EDIT] Attachments
+import { mirrorInboundAttachments } from "@/features/attachments/server";
+import { attachmentPreview } from "@/features/attachments/logic";
 // [CUSTOM EDIT] PWA push (Chatwoot-gap #6)
 import { notifyAccountPush } from "@/features/pwa-push/server";
 import {
@@ -200,6 +203,7 @@ async function recordMessage(
     post_id?: string | null;
     comment_id?: string | null;
     status?: string;
+    attachments?: unknown; // [CUSTOM EDIT] Attachments (098)
   },
 ): Promise<boolean> {
   const { error } = await db.from("channel_messages").insert({
@@ -276,6 +280,7 @@ export async function ingestInstagramEvent(
       event.igsid,
       null,
     );
+    const attachments = await mirrorInboundAttachments(db, accountId, event.attachments);
     const inserted = await recordMessage(db, accountId, conversation.id, {
       direction: "inbound",
       sender_type: "customer",
@@ -283,9 +288,10 @@ export async function ingestInstagramEvent(
       source: event.source,
       external_message_id: event.messageId,
       post_id: event.storyId,
+      attachments,
     });
     if (inserted) {
-      await touchConversation(db, accountId, conversation.id, event.text, true);
+      await touchConversation(db, accountId, conversation.id, attachmentPreview(event.text, attachments), true);
       // [CUSTOM EDIT] CSAT keyword rating (fail-safe).
       await maybeCaptureKeywordRating(db, {
         accountId, channel: "instagram",

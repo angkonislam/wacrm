@@ -42,6 +42,8 @@ export function generateVerifyToken(): string {
   );
 }
 
+import { parseMetaAttachments, type ChannelAttachment } from "../attachments/logic";
+
 export interface InboundMessengerMessage {
   kind: "message";
   pageId: string;
@@ -50,6 +52,8 @@ export interface InboundMessengerMessage {
   messageId: string | null;
   timestampMs: number | null;
   isEcho: boolean;
+  // [CUSTOM EDIT] Attachments: inbound image/file list.
+  attachments: ChannelAttachment[];
 }
 
 export interface InboundComment {
@@ -108,6 +112,7 @@ export function parseFacebookEvents(payload: unknown): FacebookEvent[] {
         timestampMs:
           typeof msg.timestamp === "number" ? msg.timestamp : null,
         isEcho: message.is_echo === true,
+        attachments: parseMetaAttachments(message),
       });
     }
 

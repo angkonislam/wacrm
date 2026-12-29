@@ -216,6 +216,8 @@ export async function storeVisitorMessage(
   conversationId: string,
   text: string,
   pageUrl: string | null,
+  // [CUSTOM EDIT] Attachments: visitor image/file uploads.
+  attachments: import("@/features/attachments/logic").ChannelAttachment[] = [],
 ): Promise<{ botReply: string | null }> {
   const now = new Date().toISOString();
   await db.from("channel_messages").insert({
@@ -224,7 +226,8 @@ export async function storeVisitorMessage(
     channel: "website",
     direction: "inbound",
     sender_type: "customer",
-    content_text: text,
+    content_text: text || null,
+    attachments,
     source: "website",
     status: "sent",
   });
@@ -255,7 +258,7 @@ export async function storeVisitorMessage(
   await db
     .from("channel_conversations")
     .update({
-      last_message_text: text.slice(0, 200),
+      last_message_text: (text || (attachments.length ? "📎 Attachment" : "")).slice(0, 200),
       last_message_at: now,
       last_customer_message_at: now,
       unread_count: ((conv?.unread_count as number) ?? 0) + 1,

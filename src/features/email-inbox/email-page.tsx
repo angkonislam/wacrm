@@ -24,6 +24,8 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 // [CUSTOM EDIT] canned-responses "/" picker.
 import { CannedPicker } from '@/features/canned-responses/picker';
+// [CUSTOM EDIT] Attachments
+import { AttachmentList, AttachPicker, StagedAttachments, type ChannelAttachment } from '@/features/attachments/components';
 
 interface Conversation {
   id: string;
@@ -41,6 +43,7 @@ interface Message {
   direction: 'inbound' | 'outbound';
   sender_type: string;
   content_text: string | null;
+  attachments?: unknown;
   source: string;
   subject: string | null;
   email_from: string | null;
@@ -66,6 +69,8 @@ export function EmailPage() {
   const [selected, setSelected] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [reply, setReply] = useState('');
+  const [staged, setStaged] = useState<ChannelAttachment[]>([]);
+  const [composeStaged, setComposeStaged] = useState<ChannelAttachment[]>([]);
   const [busy, setBusy] = useState(false);
   // [CUSTOM EDIT] Compose new email (not only replies).
   const [composeOpen, setComposeOpen] = useState(false);
@@ -93,7 +98,7 @@ export function EmailPage() {
       const res = await fetch('/api/email/compose', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ to: composeTo, subject: composeSubject, text: composeBody }),
+        body: JSON.stringify({ to: composeTo, subject: composeSubject, text: composeBody, attachments: composeStaged }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string; field?: string; reason?: string; conversationId?: string };
       if (!res.ok) {
@@ -109,7 +114,7 @@ export function EmailPage() {
       }
       toast.success(t('composeSent'));
       setComposeOpen(false);
-      setComposeTo(''); setComposeSubject(''); setComposeBody('');
+      setComposeTo(''); setComposeSubject(''); setComposeBody(''); setComposeStaged([]);
       await loadConversations();
       if (data.conversationId) {
         const fresh = await fetch('/api/email/conversations').then((r) => r.json()).catch(() => null);
@@ -151,13 +156,13 @@ export function EmailPage() {
   useDeepLinkConversation(conversations, openConversation);
 
   const sendReply = async () => {
-    if (!selected || !reply.trim()) return;
+    if (!selected || (!reply.trim() && !staged.length)) return;
     setBusy(true);
     try {
       const res = await fetch('/api/email/reply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ conversationId: selected.id, text: reply }),
+        body: JSON.stringify({ conversationId: selected.id, text: reply, attachments: staged }),
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as {
@@ -173,6 +178,7 @@ export function EmailPage() {
         return;
       }
       setReply('');
+      setStaged([]);
       toast.success(t('sent'));
       await openConversation(selected);
     } finally {
@@ -274,6 +280,7 @@ export function EmailPage() {
                         ? t('bodyNotFetched')
                         : '')}
                   </p>
+                  <AttachmentList value={message.attachments} />
                   <p className="mt-1 text-[11px] opacity-70">
                     {message.direction === 'inbound'
                       ? (message.email_from ?? '')
@@ -296,7 +303,9 @@ export function EmailPage() {
                     {t('mailboxNotConfigured')}
                   </p>
                 )}
+                <StagedAttachments value={staged} onChange={setStaged} />
                 <div className="flex items-end gap-2">
+                  <AttachPicker value={staged} onChange={setStaged} disabled={busy || replyBlocked} />
                   {/* [CUSTOM EDIT] canned-responses "/" picker */}
                   <div className="relative flex-1">
                     <CannedPicker value={reply} onInsert={setReply} />
@@ -310,7 +319,7 @@ export function EmailPage() {
                   </div>
                   <Button
                     onClick={() => void sendReply()}
-                    disabled={busy || replyBlocked || !reply.trim()}
+                    disabled={busy || replyBlocked || (!reply.trim() && !staged.length)}
                   >
                     {busy ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -382,6 +391,10 @@ export function EmailPage() {
                 <CannedPicker value={composeBody} onInsert={setComposeBody} />
                 <Textarea value={composeBody} onChange={(e) => setComposeBody(e.target.value)} placeholder={t('composeBodyPlaceholder')} rows={8} />
               </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <AttachPicker value={composeStaged} onChange={setComposeStaged} disabled={composeBusy || replyBlocked} />
+              <StagedAttachments value={composeStaged} onChange={setComposeStaged} />
             </div>
             <Button className="w-full sm:w-auto" onClick={() => void sendCompose()}
               disabled={composeBusy || replyBlocked || !composeTo.trim() || !composeSubject.trim() || !composeBody.trim()}>

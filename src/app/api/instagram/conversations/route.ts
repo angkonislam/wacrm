@@ -19,7 +19,7 @@ export async function GET(request: Request) {
       const { data, error } = await db
         .from("channel_messages")
         .select(
-          "id, direction, sender_type, content_text, source, post_id, comment_id, status, created_at",
+          "id, direction, sender_type, content_text, attachments, source, post_id, comment_id, status, created_at",
         )
         .eq("account_id", ctx.accountId)
         .eq("channel", "instagram")

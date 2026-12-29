@@ -21,6 +21,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { isWithinReplyWindow } from "./window";
 // [CUSTOM EDIT] canned-responses "/" picker.
 import { CannedPicker } from "@/features/canned-responses/picker";
+// [CUSTOM EDIT] Attachments
+import { AttachmentList, AttachPicker, StagedAttachments, type ChannelAttachment } from "@/features/attachments/components";
 // [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2)
 import { useLabels } from "@/features/labels-team-assign/use-labels";
 import {
@@ -58,6 +60,7 @@ interface Message {
   direction: "inbound" | "outbound";
   sender_type: string;
   content_text: string | null;
+  attachments?: unknown;
   source: string;
   status: string;
   created_at: string;
@@ -102,6 +105,7 @@ export function FacebookPage() {
   const [selected, setSelected] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [reply, setReply] = useState("");
+  const [staged, setStaged] = useState<ChannelAttachment[]>([]); // [CUSTOM EDIT] Attachments
   const [busy, setBusy] = useState(false);
   const [rules, setRules] = useState<Rule[]>([]);
   const [ruleForm, setRuleForm] = useState({
@@ -147,13 +151,13 @@ export function FacebookPage() {
   useDeepLinkConversation(conversations, openConversation);
 
   const sendReply = async () => {
-    if (!selected || !reply.trim()) return;
+    if (!selected || (!reply.trim() && !staged.length)) return;
     setBusy(true);
     try {
       const res = await fetch("/api/facebook/reply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ conversationId: selected.id, text: reply }),
+        body: JSON.stringify({ conversationId: selected.id, text: reply, attachments: staged }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -165,6 +169,7 @@ export function FacebookPage() {
         return;
       }
       setReply("");
+      setStaged([]);
       await openConversation(selected);
     } finally {
       setBusy(false);
@@ -300,6 +305,7 @@ export function FacebookPage() {
                   )}
                 >
                   <p className="whitespace-pre-wrap">{message.content_text}</p>
+                  <AttachmentList value={message.attachments} />
                   <p className="mt-1 text-[11px] opacity-70">
                     {message.source} ·{" "}
                     {new Date(message.created_at).toLocaleString(locale)}
@@ -319,6 +325,7 @@ export function FacebookPage() {
                   conversationId={selected.id}
                   onInsert={setReply}
                 />
+              <StagedAttachments value={staged} onChange={setStaged} />
               <div className="flex gap-2">
                 {/* [CUSTOM EDIT] canned-responses "/" picker */}
                 <div className="relative flex-1">
@@ -334,10 +341,11 @@ export function FacebookPage() {
                 />
                 </div>
                 {/* [CUSTOM EDIT] CSAT ask rating */}
+                <AttachPicker value={staged} onChange={setStaged} disabled={busy} />
                 <AskRatingButton channel="facebook" conversationId={selected.id} onMessage={setReply} />
                 <Button
                   onClick={() => void sendReply()}
-                  disabled={!withinWindow || busy || !reply.trim()}
+                  disabled={!withinWindow || busy || (!reply.trim() && !staged.length)}
                 >
                   {busy ? (
                     <Loader2 className="h-4 w-4 animate-spin" />

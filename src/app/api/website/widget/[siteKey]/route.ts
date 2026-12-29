@@ -36,6 +36,18 @@ import {
   callingCodeForRegion,
   normalizeWithCountry,
 } from "@/features/phone-input/logic";
+// [CUSTOM EDIT] Attachments: visitor upload + signed display.
+import {
+  sanitizeClientAttachments,
+  isAllowedMime,
+  MAX_ATTACHMENT_BYTES,
+  kindFromMime,
+  coerceAttachments,
+} from "@/features/attachments/logic";
+import {
+  storeAttachmentBytes,
+  externalAttachmentUrl,
+} from "@/features/attachments/server";
 import {
   captureContact,
   ensureConversation,
@@ -138,15 +150,28 @@ export async function GET(
   const conversation = await ensureConversation(db, integration, visitorId, null);
   const { data: messages } = await db
     .from("channel_messages")
-    .select("id, direction, sender_type, content_text, created_at")
+    .select("id, direction, sender_type, content_text, attachments, created_at")
     .eq("account_id", integration.accountId)
     .eq("channel", "website")
     .eq("conversation_id", conversation.id)
     .order("created_at", { ascending: true })
     .limit(200);
+  // Sign attachment URLs so the (unauthenticated) visitor can
+  // view agent-sent images/files; proxy URLs need CRM auth.
+  const signedMessages = await Promise.all(
+    (messages ?? []).map(async (m) => ({
+      ...m,
+      attachments: await Promise.all(
+        coerceAttachments(m.attachments).map(async (att) => ({
+          ...att,
+          url: await externalAttachmentUrl(att, integration.accountId),
+        })),
+      ),
+    })),
+  );
   return json(request, {
     ...base,
-    messages: messages ?? [],
+    messages: signedMessages,
     hasContact: Boolean(conversation.contactId),
   });
 }
@@ -160,6 +185,35 @@ export async function POST(
   if ("error" in gated) return gated.error;
   const { integration } = gated;
 
+  // [CUSTOM EDIT] Attachments: multipart visitor upload.
+  if ((request.headers.get("content-type") ?? "").includes("multipart/form-data")) {
+    const limited = rateLimited(request, siteKey, "upload", 20, 60_000);
+    if (limited) return limited;
+    const form = await request.formData().catch(() => null);
+    const visitorId = String(form?.get("visitorId") ?? "").trim();
+    const file = form?.get("file");
+    if (!isValidVisitorId(visitorId) || !(file instanceof File)) {
+      return json(request, { error: "bad_upload" }, 400);
+    }
+    if (!isAllowedMime(file.type) || file.size > MAX_ATTACHMENT_BYTES) {
+      return json(request, { error: "file_not_allowed" }, 422);
+    }
+    const db = supabaseAdmin();
+    const conversation = await ensureConversation(db, integration, visitorId, null);
+    if (integration.config.requireContact && !conversation.contactId) {
+      return json(request, { error: "contact_required" }, 422);
+    }
+    const att = await storeAttachmentBytes(
+      db,
+      integration.accountId,
+      file.name.slice(0, 200),
+      file.type,
+      Buffer.from(await file.arrayBuffer()),
+    );
+    if (!att.url) return json(request, { error: "upload_failed" }, 502);
+    return json(request, { ok: true, attachment: { ...att, kind: kindFromMime(file.type) } });
+  }
+
   const body = (await request.json().catch(() => ({}))) as {
     action?: string;
     visitorId?: string;
@@ -170,6 +224,7 @@ export async function POST(
     pageUrl?: string;
     hp?: string;
     attribution?: unknown; // [CUSTOM EDIT] Ad Attribution
+    attachments?: unknown; // [CUSTOM EDIT] Attachments
   };
   const visitorId = (body.visitorId ?? "").trim();
   if (!isValidVisitorId(visitorId)) {
@@ -245,7 +300,16 @@ export async function POST(
     const limited = rateLimited(request, siteKey, "message", 30, 60_000);
     if (limited) return limited;
     const text = (body.text ?? "").trim();
-    const verdict = checkSpam(text, body.hp);
+    const attachments = sanitizeClientAttachments(body.attachments);
+    if (
+      !attachments ||
+      attachments.some(
+        (a) => !a.url?.includes(`/account-${integration.accountId}/`),
+      )
+    ) {
+      return json(request, { error: "bad_attachments" }, 400);
+    }
+    const verdict = checkSpam(text || (attachments.length ? "attachment" : ""), body.hp);
     if (!verdict.ok) {
       return json(request, { error: "spam", reason: verdict.reason }, 400);
     }
@@ -279,6 +343,7 @@ export async function POST(
       conversation.id,
       text,
       pageUrl,
+      attachments,
     );
     return json(request, { ok: true, botReply });
   }

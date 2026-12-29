@@ -25,6 +25,8 @@ import {
   statusFor,
   upsertContactByEmail,
 } from '@/features/email-inbox/sync';
+// [CUSTOM EDIT] Attachments
+import { sanitizeClientAttachments } from '@/features/attachments/logic';
 
 export const maxDuration = 60;
 
@@ -64,7 +66,12 @@ export async function POST(request: Request) {
       to?: string;
       subject?: string;
       text?: string;
+      attachments?: unknown;
     };
+    const attachments = sanitizeClientAttachments(body.attachments);
+    if (!attachments) {
+      return NextResponse.json({ error: 'bad_attachments' }, { status: 400 });
+    }
     const parsed = parseComposeInput(body);
     if (!parsed.ok) {
       return NextResponse.json(
@@ -153,7 +160,9 @@ export async function POST(request: Request) {
           references: [],
         },
         text,
-        messageId
+        messageId,
+        attachments,
+        db
       ));
     } catch (err) {
       const reason =
@@ -165,6 +174,7 @@ export async function POST(request: Request) {
         direction: 'outbound',
         sender_type: 'agent',
         content_text: text,
+        attachments,
         source: 'email_compose_failed',
         subject,
         email_message_id: messageId,
@@ -190,6 +200,7 @@ export async function POST(request: Request) {
       direction: 'outbound',
       sender_type: 'agent',
       content_text: text,
+      attachments,
       source: via === 'smtp' ? 'email_compose_smtp' : 'email_compose_resend',
       external_message_id: providerId,
       subject,

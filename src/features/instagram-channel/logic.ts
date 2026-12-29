@@ -18,6 +18,8 @@ export {
   isWithinReplyWindow,
 } from "../facebook-channel/window";
 
+import { parseMetaAttachments, type ChannelAttachment } from "../attachments/logic";
+
 export interface InboundIgMessage {
   kind: "message";
   igAccountId: string;
@@ -29,6 +31,8 @@ export interface InboundIgMessage {
   /** 'dm' | 'story_reply' | 'story_mention' */
   source: "dm" | "story_reply" | "story_mention";
   storyId: string | null;
+  // [CUSTOM EDIT] Attachments: inbound image/file list.
+  attachments: ChannelAttachment[];
 }
 
 export interface InboundIgComment {
@@ -125,6 +129,7 @@ export function parseInstagramEvents(payload: unknown): InstagramEvent[] {
         isEcho: message.is_echo === true || igsid === igAccountId,
         source,
         storyId,
+        attachments: parseMetaAttachments(message),
       });
     }
 

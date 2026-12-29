@@ -13,11 +13,13 @@ export async function insertChannelAgentMessage(
   const first = await db.from('channel_messages').insert(row);
   if (!first.error) return { error: null };
   const message = `${first.error.code ?? ''} ${first.error.message}`;
-  if (!/sender_id|42703|PGRST204/.test(message)) {
+  if (!/sender_id|attachments|42703|PGRST204/.test(message)) {
     return { error: first.error };
   }
   const withoutSender = { ...row };
   delete (withoutSender as Record<string, unknown>).sender_id;
+  // [CUSTOM EDIT] Attachments: pre-098 preview DB fallback.
+  delete (withoutSender as Record<string, unknown>).attachments;
   const retry = await db.from('channel_messages').insert(withoutSender);
   return { error: retry.error };
 }

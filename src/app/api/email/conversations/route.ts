@@ -43,7 +43,7 @@ export async function GET(request: Request) {
       const { data, error } = await db
         .from('channel_messages')
         .select(
-          'id, direction, sender_type, content_text, source, subject, email_from, email_to, status, created_at'
+          'id, direction, sender_type, content_text, attachments, source, subject, email_from, email_to, status, created_at'
         )
         .eq('account_id', ctx.accountId)
         .eq('channel', 'email')

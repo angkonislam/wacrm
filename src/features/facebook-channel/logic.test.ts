@@ -62,6 +62,7 @@ describe("parseFacebookEvents", () => {
         messageId: "m_1",
         timestampMs: 1766700000000,
         isEcho: false,
+        attachments: [],
       },
     ]);
   });

@@ -313,6 +313,54 @@ export function verifyResendSignature(
   return false;
 }
 
+// [CUSTOM EDIT] Attachments: inbound file metadata.
+export interface InboundEmailAttachment {
+  name: string;
+  mime: string;
+  size: number | null;
+  /** Brevo DownloadToken / Resend attachment id, when given. */
+  downloadToken: string | null;
+  downloadUrl: string | null;
+}
+
+function parseAttachmentMeta(list: unknown): InboundEmailAttachment[] {
+  if (!Array.isArray(list)) return [];
+  const out: InboundEmailAttachment[] = [];
+  for (const raw of list) {
+    if (!raw || typeof raw !== 'object') continue;
+    const rec = raw as Record<string, unknown>;
+    const name =
+      (typeof rec.Name === 'string' && rec.Name) ||
+      (typeof rec.filename === 'string' && rec.filename) ||
+      (typeof rec.name === 'string' && rec.name) ||
+      'attachment';
+    const mime =
+      (typeof rec.ContentType === 'string' && rec.ContentType) ||
+      (typeof rec.content_type === 'string' && rec.content_type) ||
+      (typeof rec.mime === 'string' && rec.mime) ||
+      'application/octet-stream';
+    const size =
+      typeof rec.ContentLength === 'number'
+        ? rec.ContentLength
+        : typeof rec.size === 'number'
+          ? rec.size
+          : null;
+    out.push({
+      name: String(name).slice(0, 200),
+      mime: String(mime).split(';')[0].trim(),
+      size,
+      downloadToken:
+        (typeof rec.DownloadToken === 'string' && rec.DownloadToken) ||
+        (typeof rec.id === 'string' && rec.id) ||
+        null,
+      downloadUrl:
+        (typeof rec.download_url === 'string' && rec.download_url) || null,
+    });
+    if (out.length >= 5) break;
+  }
+  return out;
+}
+
 export interface ResendInboundEvent {
   /** Resend's id for the received email (body fetch + dedupe). */
   emailId: string;
@@ -321,6 +369,7 @@ export interface ResendInboundEvent {
   subject: string;
   messageId: string | null;
   attachmentCount: number;
+  attachments: InboundEmailAttachment[];
 }
 
 /**
@@ -362,6 +411,7 @@ export function parseResendInboundEvent(
     attachmentCount: Array.isArray(data.attachments)
       ? data.attachments.length
       : 0,
+    attachments: parseAttachmentMeta(data.attachments),
   };
 }
 
@@ -374,6 +424,7 @@ export interface BrevoInboundEmail {
   subject: string;
   messageId: string | null;
   attachmentCount: number;
+  attachments: InboundEmailAttachment[];
   text: string | null;
   headers: unknown;
 }
@@ -495,6 +546,7 @@ export function parseBrevoInboundEvent(payload: unknown): BrevoInboundEmail[] {
       attachmentCount: Array.isArray(item.Attachments)
         ? item.Attachments.length
         : 0,
+      attachments: parseAttachmentMeta(item.Attachments),
       text: rawText ? rawText.slice(0, 50_000) : null,
       headers,
     });
@@ -714,6 +766,8 @@ export interface OutboundEmail {
   inReplyTo: string | null;
   references: string[];
   date: Date;
+  // [CUSTOM EDIT] Attachments: files to send with the email.
+  attachments?: { name: string; mime: string; content: Buffer }[];
 }
 
 /** Full RFC 5322 message for the SMTP DATA phase (CRLF, base64 body). */
@@ -733,16 +787,44 @@ export function buildSmtpMessage(email: OutboundEmail): string {
     ]),
   ];
   if (refs.length) headers.push(`References: ${refs.join(' ')}`);
+  const b64 = (buf: Buffer) =>
+    buf.toString('base64').replace(/.{1,76}/g, '$&\r\n').trimEnd();
+  const textPart = b64(Buffer.from(email.text, 'utf8'));
+  const files = email.attachments ?? [];
+  if (!files.length) {
+    headers.push(
+      'MIME-Version: 1.0',
+      'Content-Type: text/plain; charset="UTF-8"',
+      'Content-Transfer-Encoding: base64'
+    );
+    return `${headers.join('\r\n')}\r\n\r\n${textPart}\r\n`;
+  }
+  // [CUSTOM EDIT] Attachments: multipart/mixed with base64 parts.
+  const boundary = `wacrm-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   headers.push(
     'MIME-Version: 1.0',
-    'Content-Type: text/plain; charset="UTF-8"',
-    'Content-Transfer-Encoding: base64'
+    `Content-Type: multipart/mixed; boundary="${boundary}"`
   );
-  const body = Buffer.from(email.text, 'utf8')
-    .toString('base64')
-    .replace(/.{1,76}/g, '$&\r\n')
-    .trimEnd();
-  return `${headers.join('\r\n')}\r\n\r\n${body}\r\n`;
+  const parts = [
+    `--${boundary}`,
+    'Content-Type: text/plain; charset="UTF-8"',
+    'Content-Transfer-Encoding: base64',
+    '',
+    textPart,
+  ];
+  for (const file of files) {
+    const safeName = file.name.replace(/["\r\n]/g, '_').slice(0, 200);
+    parts.push(
+      `--${boundary}`,
+      `Content-Type: ${file.mime}; name="${safeName}"`,
+      'Content-Transfer-Encoding: base64',
+      `Content-Disposition: attachment; filename="${safeName}"`,
+      '',
+      b64(file.content)
+    );
+  }
+  parts.push(`--${boundary}--`, '');
+  return `${headers.join('\r\n')}\r\n\r\n${parts.join('\r\n')}`;
 }
 
 /** SMTP transparency: lines starting with "." get an extra dot. */

@@ -387,3 +387,46 @@ describe('compose input', () => {
     expect(r.ok && r.value.subject).toBe('Hi Bcc: x@y.com');
   });
 });
+
+// [CUSTOM EDIT] Attachments
+describe('email attachments', () => {
+  it('builds multipart/mixed SMTP message with file part', () => {
+    const raw = buildSmtpMessage({
+      fromName: "Miya'R Dokan",
+      fromAddress: 'support@miyardokan.com',
+      toAddress: 'customer@example.com',
+      subject: 'Price list',
+      text: 'Attached.',
+      messageId: '<test@miyardokan.com>',
+      inReplyTo: null,
+      references: [],
+      date: new Date('2026-12-29T12:00:00Z'),
+      attachments: [
+        { name: 'price.pdf', mime: 'application/pdf', content: Buffer.from('%PDF-fake') },
+      ],
+    });
+    expect(raw).toContain('multipart/mixed');
+    expect(raw).toContain('filename="price.pdf"');
+    expect(raw).toContain(Buffer.from('%PDF-fake').toString('base64'));
+    expect(raw).toContain(Buffer.from('Attached.').toString('base64'));
+  });
+  it('parses Brevo attachment metadata', () => {
+    const [item] = parseBrevoInboundEvent({
+      event: 'inboundEmailProcessed',
+      items: [{
+        Uuid: 'u1',
+        From: { Address: 'a@x.com' },
+        Subject: 'Photo',
+        RawTextBody: 'see attached',
+        Attachments: [{
+          Name: 'shot.jpg', ContentType: 'image/jpeg',
+          ContentLength: 123, DownloadToken: 'tok1',
+        }],
+      }],
+    });
+    expect(item.attachments).toEqual([{
+      name: 'shot.jpg', mime: 'image/jpeg', size: 123,
+      downloadToken: 'tok1', downloadUrl: null,
+    }]);
+  });
+});
