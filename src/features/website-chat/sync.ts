@@ -6,6 +6,7 @@
 // the customer can be followed up on WhatsApp later.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { findExistingContact, isUniqueViolation } from "@/lib/contacts/dedupe";
 // [CUSTOM EDIT] PWA push (Chatwoot-gap #6)
 import { notifyAccountPush } from "@/features/pwa-push/server";
 import {
@@ -132,6 +133,16 @@ export async function ensureConversation(
 /**
  * Name+phone capture: upsert a CRM contact by normalized phone
  * and link it to the conversation. Returns contact id or null.
+ *
+ * [CUSTOM EDIT] 2026-12-29 live bug fix: exact `phone =` lookup
+ * missed format variants (+6012… stored vs 6012… typed), the
+ * insert then hit the UNIQUE (account_id, phone_normalized)
+ * index and silently returned null, so messages failed with
+ * contact_required. Use the shared dedupe lookup (same as
+ * Woo/WhatsApp) + unique-violation retry. Owner fallback must
+ * be profiles.user_id (auth id) — contacts.user_id FKs
+ * auth.users, NOT profiles.id. Conversation link errors are
+ * checked so a failed link never reports success.
  */
 export async function captureContact(
   db: SupabaseClient,
@@ -143,25 +154,19 @@ export async function captureContact(
   const phone = normalizePhone(phoneRaw);
   if (!phone) return null;
 
-  const { data: existing } = await db
-    .from("contacts")
-    .select("id, name")
-    .eq("account_id", integration.accountId)
-    .eq("phone", phone)
-    .maybeSingle();
-
-  let contactId = existing?.id as string | undefined;
+  const existing = await findExistingContact(db, integration.accountId, phoneRaw);
+  let contactId = existing?.id;
   if (!contactId) {
     let userId = integration.createdBy;
     if (!userId) {
       const { data: owner } = await db
         .from("profiles")
-        .select("id")
+        .select("user_id")
         .eq("account_id", integration.accountId)
         .eq("account_role", "owner")
         .limit(1)
         .maybeSingle();
-      userId = (owner?.id as string | undefined) ?? null;
+      userId = (owner?.user_id as string | undefined) ?? null;
     }
     if (!userId) return null;
     const { data: inserted, error } = await db
@@ -174,8 +179,14 @@ export async function captureContact(
       })
       .select("id")
       .single();
-    if (error || !inserted) return null;
-    contactId = inserted.id as string;
+    if (error || !inserted) {
+      if (!isUniqueViolation(error)) return null;
+      const retry = await findExistingContact(db, integration.accountId, phoneRaw);
+      if (!retry) return null;
+      contactId = retry.id;
+    } else {
+      contactId = inserted.id as string;
+    }
   } else if (name && !existing?.name) {
     await db
       .from("contacts")
@@ -184,11 +195,12 @@ export async function captureContact(
       .eq("account_id", integration.accountId);
   }
 
-  await db
+  const { error: linkError } = await db
     .from("channel_conversations")
     .update({ contact_id: contactId, display_name: name || null })
     .eq("id", conversationId)
     .eq("account_id", integration.accountId);
+  if (linkError) return null;
   return contactId;
 }
 

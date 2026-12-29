@@ -211,6 +211,13 @@ export async function POST(
         );
       }
       hasContact = Boolean(contactId) || hasContact;
+      // [CUSTOM EDIT] 2026-12-29: never report ok when capture
+      // failed — widget would show chat form then bounce on
+      // contact_required. Explicit error keeps visitor on the
+      // name/phone form with a retry message.
+      if (!hasContact && integration.config.requireContact) {
+        return json(request, { error: "contact_save_failed" }, 422);
+      }
     }
     return json(request, { ok: true, hasContact });
   }
