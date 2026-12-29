@@ -3776,7 +3776,20 @@
     "sent": "রিপ্লাই পাঠানো হয়েছে",
     "sendFailed": "রিপ্লাই পাঠানো যায়নি",
     "viewerOnly": "Viewer রোল read-only — রিপ্লাই দিতে agent বা তার উপরের রোল লাগবে।",
-    "searchPlaceholder": "কথোপকথন Search করুন..."
+    "searchPlaceholder": "কথোপকথন Search করুন...",
+    "compose": "নতুন ইমেইল",
+    "composeTitle": "নতুন ইমেইল",
+    "composeTo": "প্রাপক",
+    "composeToPlaceholder": "Contact খুঁজুন বা ইমেইল ঠিকানা লিখুন",
+    "composeSubject": "বিষয়",
+    "composeSubjectPlaceholder": "কী বিষয়ে?",
+    "composeBody": "বার্তা",
+    "composeBodyPlaceholder": "বার্তা লিখুন… (/ দিলে saved reply)",
+    "composeSend": "ইমেইল পাঠান",
+    "composeSent": "ইমেইল পাঠানো হয়েছে",
+    "composeInvalidTo": "সঠিক ইমেইল ঠিকানা দিন।",
+    "composeInvalidSubject": "বিষয় লিখতে হবে।",
+    "composeInvalidBody": "বার্তা লিখতে হবে।"
   },
   "CannedResponses": {
     "pickerTitle": "তৈরি উত্তর — click করলেই বসবে",

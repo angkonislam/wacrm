@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Loader2, Send } from 'lucide-react';
+import { Loader2, PenSquare, Send } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 // [CUSTOM EDIT] Omni Inbox: customer details + deep link
 import { ConversationDetails, type ContactJoin } from '@/features/omni-inbox/contact-details';
@@ -20,6 +20,8 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 // [CUSTOM EDIT] canned-responses "/" picker.
 import { CannedPicker } from '@/features/canned-responses/picker';
 
@@ -65,6 +67,59 @@ export function EmailPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [reply, setReply] = useState('');
   const [busy, setBusy] = useState(false);
+  // [CUSTOM EDIT] Compose new email (not only replies).
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [composeTo, setComposeTo] = useState('');
+  const [composeSubject, setComposeSubject] = useState('');
+  const [composeBody, setComposeBody] = useState('');
+  const [composeBusy, setComposeBusy] = useState(false);
+  const [contactHits, setContactHits] = useState<{ id: string; name: string | null; email: string }[]>([]);
+
+  useEffect(() => {
+    if (!composeOpen) return;
+    const q = composeTo.trim();
+    const timer = setTimeout(() => {
+      void fetch(`/api/email/compose?q=${encodeURIComponent(q)}`)
+        .then((r) => (r.ok ? r.json() : { contacts: [] }))
+        .then((d) => setContactHits(d.contacts ?? []))
+        .catch(() => setContactHits([]));
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [composeOpen, composeTo]);
+
+  const sendCompose = async () => {
+    setComposeBusy(true);
+    try {
+      const res = await fetch('/api/email/compose', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: composeTo, subject: composeSubject, text: composeBody }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; field?: string; reason?: string; conversationId?: string };
+      if (!res.ok) {
+        toast.error(
+          data.error === 'mailbox_not_configured'
+            ? t('mailboxNotConfigured')
+            : data.error === 'invalid_fields'
+              ? t(data.field === 'to' ? 'composeInvalidTo' : data.field === 'subject' ? 'composeInvalidSubject' : 'composeInvalidBody')
+              : `${t('sendFailed')}${data.reason ? `: ${data.reason}` : ''}`
+        );
+        if (data.conversationId) await loadConversations();
+        return;
+      }
+      toast.success(t('composeSent'));
+      setComposeOpen(false);
+      setComposeTo(''); setComposeSubject(''); setComposeBody('');
+      await loadConversations();
+      if (data.conversationId) {
+        const fresh = await fetch('/api/email/conversations').then((r) => r.json()).catch(() => null);
+        const conv = fresh?.conversations?.find((c: Conversation) => c.id === data.conversationId);
+        if (conv) await openConversation(conv);
+      }
+    } finally {
+      setComposeBusy(false);
+    }
+  };
 
   const loadConversations = useCallback(async () => {
     const res = await fetch('/api/email/conversations');
@@ -130,7 +185,11 @@ export function EmailPage() {
   return (
     <PanelShell banner={pendingMigration ? <PanelBanner>{t('pendingMigration')}</PanelBanner> : mailbox && !mailbox.inboundReady ? <PanelBanner>{t('inboundNotConfigured')}</PanelBanner> : undefined}>
 
-      <PanelLeft search={panelSearch} onSearch={setPanelSearch} searchPlaceholder={t('searchPlaceholder')}>
+      <PanelLeft search={panelSearch} onSearch={setPanelSearch} searchPlaceholder={t('searchPlaceholder')} headerExtra={!isViewer ? (
+        <Button className="w-full" onClick={() => setComposeOpen(true)}>
+          <PenSquare className="h-4 w-4" /> {t('compose')}
+        </Button>
+      ) : undefined}>
 <div className="space-y-1">
             {visibleConversations.length === 0 && (
               <p className="text-muted-foreground text-sm">
@@ -291,6 +350,47 @@ export function EmailPage() {
             )}
           </div>
         </PanelRight>
+      <Dialog open={composeOpen} onOpenChange={setComposeOpen}>
+        <DialogContent className="max-h-[90dvh] w-[calc(100vw-2rem)] max-w-lg overflow-y-auto">
+          <DialogHeader><DialogTitle>{t('composeTitle')}</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            {replyBlocked && (
+              <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">{t('mailboxNotConfigured')}</p>
+            )}
+            <div className="space-y-1">
+              <label className="text-sm font-medium">{t('composeTo')}</label>
+              <Input value={composeTo} onChange={(e) => setComposeTo(e.target.value)} placeholder={t('composeToPlaceholder')} inputMode="email" autoComplete="off" />
+              {contactHits.length > 0 && (
+                <div className="max-h-36 overflow-y-auto rounded-md border">
+                  {contactHits.map((c) => (
+                    <button key={c.id} type="button" className="hover:bg-muted block w-full px-3 py-2 text-left text-sm"
+                      onClick={() => setComposeTo(c.name ? `${c.name} <${c.email}>` : c.email)}>
+                      <span className="block truncate font-medium">{c.name ?? c.email}</span>
+                      <span className="text-muted-foreground block truncate text-xs">{c.email}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm font-medium">{t('composeSubject')}</label>
+              <Input value={composeSubject} onChange={(e) => setComposeSubject(e.target.value)} placeholder={t('composeSubjectPlaceholder')} />
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm font-medium">{t('composeBody')}</label>
+              <div className="relative">
+                <CannedPicker value={composeBody} onInsert={setComposeBody} />
+                <Textarea value={composeBody} onChange={(e) => setComposeBody(e.target.value)} placeholder={t('composeBodyPlaceholder')} rows={8} />
+              </div>
+            </div>
+            <Button className="w-full sm:w-auto" onClick={() => void sendCompose()}
+              disabled={composeBusy || replyBlocked || !composeTo.trim() || !composeSubject.trim() || !composeBody.trim()}>
+              {composeBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              {t('composeSend')}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </PanelShell>
   );
 }

@@ -475,6 +475,8 @@ export interface ReplyContext {
   conversationId: string;
   customerEmail: string;
   subject: string | null;
+  /** Compose: use subject as-is, no "Re: " prefix. */
+  subjectExact?: boolean;
   /** Last inbound Message-ID + chain for In-Reply-To/References. */
   inReplyTo: string | null;
   references: string[];
@@ -502,7 +504,9 @@ export async function sendEmailReply(
     fromName: settings.from_name,
     fromAddress: settings.from_address,
     toAddress: to.address,
-    subject: replySubject(ctx.subject),
+    subject: ctx.subjectExact
+      ? (ctx.subject?.trim() || '(no subject)')
+      : replySubject(ctx.subject),
     text,
     messageId,
     inReplyTo: ctx.inReplyTo,

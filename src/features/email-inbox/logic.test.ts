@@ -17,6 +17,7 @@ import {
   normalizeSubject,
   parseAddressList,
   parseBrevoInboundEvent,
+  parseComposeInput,
   parseEmailAddress,
   parseMailboxConfig,
   parseResendInboundEvent,
@@ -368,5 +369,21 @@ describe('Brevo inbound parsing', () => {
     expect(verifyBrevoSecret(null, 's3cret')).toBe(false);
     expect(verifyBrevoSecret('s3cret', null)).toBe(false);
     expect(verifyBrevoSecret('', '')).toBe(false);
+  });
+});
+
+describe('compose input', () => {
+  it('accepts contact-style recipient, subject, body', () => {
+    expect(parseComposeInput({ to: 'Rahim <Rahim@Example.com>', subject: ' Order update ', text: ' Hello ' }))
+      .toEqual({ ok: true, value: { to: { name: 'Rahim', address: 'rahim@example.com' }, subject: 'Order update', text: 'Hello' } });
+  });
+  it('rejects bad address / empty subject / empty body by field', () => {
+    expect(parseComposeInput({ to: 'nope', subject: 'x', text: 'y' })).toEqual({ ok: false, field: 'to' });
+    expect(parseComposeInput({ to: 'a@b.com', subject: ' ', text: 'y' })).toEqual({ ok: false, field: 'subject' });
+    expect(parseComposeInput({ to: 'a@b.com', subject: 'x', text: '' })).toEqual({ ok: false, field: 'text' });
+  });
+  it('strips header injection from subject', () => {
+    const r = parseComposeInput({ to: 'a@b.com', subject: 'Hi\r\nBcc: x@y.com', text: 'y' });
+    expect(r.ok && r.value.subject).toBe('Hi Bcc: x@y.com');
   });
 });

@@ -137,6 +137,33 @@ export function replySubject(subject: string | null | undefined): string {
   return /^re\s*:/i.test(base) ? base : `Re: ${base}`;
 }
 
+export interface ComposeInput {
+  to?: string;
+  subject?: string;
+  text?: string;
+}
+
+/**
+ * Validate a Compose (new email) submission. Recipient may be a
+ * bare address or "Name <a@b.com>"; subject required (thread
+ * identity), body required. Lengths capped like replies.
+ */
+export function parseComposeInput(
+  input: ComposeInput
+):
+  | { ok: true; value: { to: ParsedAddress; subject: string; text: string } }
+  | { ok: false; field: 'to' | 'subject' | 'text' } {
+  const to = parseEmailAddress(input.to ?? null);
+  if (!to) return { ok: false, field: 'to' };
+  const subject = decodeEncodedWords((input.subject ?? '').trim())
+    .replace(/[\r\n]+/g, ' ')
+    .slice(0, 500);
+  if (!subject) return { ok: false, field: 'subject' };
+  const text = (input.text ?? '').trim().slice(0, 20_000);
+  if (!text) return { ok: false, field: 'text' };
+  return { ok: true, value: { to, subject, text } };
+}
+
 /**
  * Conversation identity for one email thread. Message-ID
  * threading wins when headers are available; this subject+
