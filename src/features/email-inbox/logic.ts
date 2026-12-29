@@ -331,6 +331,7 @@ function parseAttachmentMeta(list: unknown): InboundEmailAttachment[] {
     const rec = raw as Record<string, unknown>;
     const name =
       (typeof rec.Name === 'string' && rec.Name) ||
+      (typeof rec.FileName === 'string' && rec.FileName) ||
       (typeof rec.filename === 'string' && rec.filename) ||
       (typeof rec.name === 'string' && rec.name) ||
       'attachment';
@@ -351,6 +352,7 @@ function parseAttachmentMeta(list: unknown): InboundEmailAttachment[] {
       size,
       downloadToken:
         (typeof rec.DownloadToken === 'string' && rec.DownloadToken) ||
+        (typeof rec.downloadToken === 'string' && rec.downloadToken) ||
         (typeof rec.id === 'string' && rec.id) ||
         null,
       downloadUrl:
@@ -543,10 +545,10 @@ export function parseBrevoInboundEvent(payload: unknown): BrevoInboundEmail[] {
           ? decodeEncodedWords(item.Subject.trim()).slice(0, 500)
           : '(no subject)',
       messageId,
-      attachmentCount: Array.isArray(item.Attachments)
-        ? item.Attachments.length
+      attachmentCount: Array.isArray(item.Attachments ?? item.attachments)
+        ? ((item.Attachments ?? item.attachments) as unknown[]).length
         : 0,
-      attachments: parseAttachmentMeta(item.Attachments),
+      attachments: parseAttachmentMeta(item.Attachments ?? item.attachments),
       text: rawText ? rawText.slice(0, 50_000) : null,
       headers,
     });

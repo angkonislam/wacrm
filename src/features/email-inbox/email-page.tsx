@@ -57,6 +57,37 @@ interface Mailbox {
   inboundReady: boolean;
 }
 
+
+// [CUSTOM EDIT] Messenger-style email body: quoted history
+// collapsed behind a toggle, never code-like.
+function EmailBody({ text }: { text: string }) {
+  const [showQuoted, setShowQuoted] = useState(false);
+  const lines = text.split('\n');
+  const cut = lines.findIndex((l) =>
+    /^>/.test(l) || /^On .+wrote:$/.test(l.trim()) ||
+    /^-{2,}\s*(Original Message|Forwarded message)/i.test(l.trim()) ||
+    /^From:\s.+/.test(l.trim()) && lines.some((x) => /^Sent:\s/.test(x.trim()))
+  );
+  const main = (cut > 0 ? lines.slice(0, cut) : lines).join('\n').trim();
+  const quoted = cut > 0 ? lines.slice(cut).join('\n').trim() : '';
+  return (
+    <div>
+      {main && <p className="whitespace-pre-wrap break-words">{main}</p>}
+      {quoted && (
+        <>
+          <button type="button" onClick={() => setShowQuoted(!showQuoted)}
+            className="mt-1 text-[11px] underline opacity-70">
+            {showQuoted ? 'Hide quoted text' : '··· Show quoted text'}
+          </button>
+          {showQuoted && (
+            <p className="mt-1 whitespace-pre-wrap break-words border-l-2 pl-2 text-xs opacity-70">{quoted}</p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 export function EmailPage() {
   const t = useTranslations('EmailInbox');
   const locale = useLocale();
@@ -261,35 +292,34 @@ export function EmailPage() {
           </PanelCenterHeader>
           <div className="flex min-h-0 flex-1 flex-col space-y-3 p-4">
             <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
-              {messages.map((message) => (
-                <div
-                  key={message.id}
-                  className={cn(
-                    'max-w-[85%] rounded-lg px-3 py-2 text-sm',
-                    message.direction === 'outbound'
-                      ? 'bg-primary text-primary-foreground ml-auto'
-                      : 'bg-muted'
-                  )}
-                >
-                  {message.subject && (
-                    <p className="mb-1 font-medium">{message.subject}</p>
-                  )}
-                  <p className="whitespace-pre-wrap">
-                    {message.content_text ??
-                      (message.source === 'resend_metadata_only'
-                        ? t('bodyNotFetched')
-                        : '')}
-                  </p>
-                  <AttachmentList value={message.attachments} />
-                  <p className="mt-1 text-[11px] opacity-70">
-                    {message.direction === 'inbound'
-                      ? (message.email_from ?? '')
-                      : (message.email_to ?? '')}{' '}
-                    · {new Date(message.created_at).toLocaleString(locale)}
-                    {message.status === 'failed' ? ` · ${t('failed')}` : ''}
-                  </p>
+              {messages.map((message, idx) => {
+                const mine = message.direction === 'outbound';
+                const prev = messages[idx - 1];
+                const grouped = prev && prev.direction === message.direction;
+                return (
+                <div key={message.id} className={cn('flex w-full', mine ? 'justify-end' : 'justify-start', grouped ? 'mt-0.5' : 'mt-3')}>
+                  <div className={cn(
+                    'max-w-[85%] px-3.5 py-2.5 text-sm shadow-sm sm:max-w-[75%]',
+                    mine
+                      ? 'bg-primary text-primary-foreground rounded-3xl rounded-br-md'
+                      : 'bg-muted rounded-3xl rounded-bl-md'
+                  )}>
+                    {idx === 0 && message.subject && (
+                      <p className="mb-1 font-semibold">{message.subject}</p>
+                    )}
+                    {message.content_text
+                      ? <EmailBody text={message.content_text} />
+                      : message.source === 'resend_metadata_only'
+                        ? <p>{t('bodyNotFetched')}</p> : null}
+                    <AttachmentList value={message.attachments} />
+                    <p className={cn('mt-1 text-[10px] opacity-60', mine && 'text-right')}>
+                      {new Date(message.created_at).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })}
+                      {message.status === 'failed' ? ` · ${t('failed')}` : ''}
+                    </p>
+                  </div>
                 </div>
-              ))}
+                );
+              })}
               {selected && messages.length === 0 && (
                 <p className="text-muted-foreground text-sm">
                   {t('noMessages')}
