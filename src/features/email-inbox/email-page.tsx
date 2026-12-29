@@ -26,6 +26,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { CannedPicker } from '@/features/canned-responses/picker';
 // [CUSTOM EDIT] Attachments
 import { AttachmentList, AttachPicker, StagedAttachments, type ChannelAttachment } from '@/features/attachments/components';
+import { ConversationBulkBar, SelectableRow, useConversationSelection } from "@/features/conversation-actions/components"; // [CUSTOM EDIT] archive/delete/bulk
 
 interface Conversation {
   id: string;
@@ -96,6 +97,8 @@ export function EmailPage() {
   const [mailbox, setMailbox] = useState<Mailbox | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [panelSearch, setPanelSearch] = useState("");
+  const convSel = useConversationSelection(); // [CUSTOM EDIT]
+  const [archivedView, setArchivedView] = useState(false);
   const visibleConversations = conversations.filter((c) => !panelSearch.trim() || `${c.display_name ?? ""} ${c.customer_email ?? ""} ${c.subject ?? ""} ${c.last_message_text ?? ""}`.toLowerCase().includes(panelSearch.trim().toLowerCase()));
   const [selected, setSelected] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -158,13 +161,13 @@ export function EmailPage() {
   };
 
   const loadConversations = useCallback(async () => {
-    const res = await fetch('/api/email/conversations');
+    const res = await fetch(`/api/email/conversations${archivedView ? '?archived=1' : ''}`);
     if (!res.ok) return;
     const data = await res.json();
     setPendingMigration(Boolean(data.pendingMigration));
     setMailbox(data.mailbox ?? null);
     setConversations(data.conversations ?? []);
-  }, []);
+  }, [archivedView]);
 
   useEffect(() => {
     void loadConversations();
@@ -228,12 +231,15 @@ export function EmailPage() {
         </Button>
       ) : undefined}>
 <div className="space-y-1">
+            {/* [CUSTOM EDIT] bulk actions */}
+            <ConversationBulkBar items={[...convSel.selected].map((id) => ({ id, channel: "email" as const }))} archivedView={archivedView} onToggleArchivedView={() => { setArchivedView((v) => !v); convSel.clear(); }} onDone={() => void loadConversations()} onClear={convSel.clear} />
             {visibleConversations.length === 0 && (
               <p className="text-muted-foreground text-sm">
                 {t('noConversations')}
               </p>
             )}
             {visibleConversations.map((conversation) => (
+              <SelectableRow key={conversation.id} checked={convSel.selected.has(conversation.id)} onToggle={() => convSel.toggle(conversation.id)} label="Select conversation">
               <button
                 key={conversation.id}
                 onClick={() => void openConversation(conversation)}
@@ -269,6 +275,7 @@ export function EmailPage() {
                   </span>
                 )}
               </button>
+            </SelectableRow>
             ))}
           </div>
         </PanelLeft>
@@ -335,7 +342,7 @@ export function EmailPage() {
                 )}
                 <StagedAttachments value={staged} onChange={setStaged} />
                 <div className="flex items-end gap-2">
-                  <AttachPicker value={staged} onChange={setStaged} disabled={busy || replyBlocked} />
+                  <AttachPicker value={staged} onChange={setStaged} disabled={busy || replyBlocked} voice={false} />
                   {/* [CUSTOM EDIT] canned-responses "/" picker */}
                   <div className="relative flex-1">
                     <CannedPicker value={reply} onInsert={setReply} />
@@ -423,7 +430,7 @@ export function EmailPage() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <AttachPicker value={composeStaged} onChange={setComposeStaged} disabled={composeBusy || replyBlocked} />
+              <AttachPicker value={composeStaged} onChange={setComposeStaged} disabled={composeBusy || replyBlocked} voice={false} />
               <StagedAttachments value={composeStaged} onChange={setComposeStaged} />
             </div>
             <Button className="w-full sm:w-auto" onClick={() => void sendCompose()}

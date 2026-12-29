@@ -24,29 +24,36 @@ const one = (c: ContactJoin | ContactJoin[] | null | undefined) =>
 const clean = (v: string | null | undefined) =>
   v && v.trim() ? v.trim() : null;
 
-export async function GET() {
+export async function GET(request: Request) {
+  const archived = new URL(request.url).searchParams.get("archived") === "1";
   try {
     const ctx = await requireRole("viewer");
     const db = supabaseAdmin();
 
-    const [wa, ch] = await Promise.all([
-      db
+    const waQuery = (withArchived: boolean) => {
+      let q = db
         .from("conversations")
         .select(
           "id, last_message_text, last_message_at, unread_count, contact:contacts(name, phone, email)",
         )
-        .eq("account_id", ctx.accountId)
-        .order("last_message_at", { ascending: false, nullsFirst: false })
-        .limit(200),
-      db
+        .eq("account_id", ctx.accountId);
+      if (withArchived) q = archived ? q.not("archived_at", "is", null) : q.is("archived_at", null);
+      return q.order("last_message_at", { ascending: false, nullsFirst: false }).limit(200);
+    };
+    const chQuery = (withArchived: boolean) => {
+      let q = db
         .from("channel_conversations")
         .select(
           "id, channel, external_user_id, display_name, customer_email, subject, page_url, last_message_text, last_message_at, unread_count, contact:contacts(name, phone, email)",
         )
-        .eq("account_id", ctx.accountId)
-        .order("last_message_at", { ascending: false, nullsFirst: false })
-        .limit(300),
-    ]);
+        .eq("account_id", ctx.accountId);
+      if (withArchived) q = archived ? q.not("archived_at", "is", null) : q.is("archived_at", null);
+      return q.order("last_message_at", { ascending: false, nullsFirst: false }).limit(300);
+    };
+    let [wa, ch] = await Promise.all([waQuery(true), chQuery(true)]);
+    // Pre-migration 101 fallback: archived_at column may not exist yet.
+    if (wa.error && /archived_at/.test(wa.error.message ?? "")) wa = await waQuery(false);
+    if (ch.error && /archived_at/.test(ch.error.message ?? "")) ch = await chQuery(false);
     if (wa.error) throw wa.error;
     // Channel tables missing pre-migration must not break WhatsApp rows.
     const channelRows = ch.error ? [] : (ch.data ?? []);

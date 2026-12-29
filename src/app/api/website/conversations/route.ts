@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { isMissingAttachmentsColumn } from '@/features/attachments/logic';
 import { requireRole, toErrorResponse } from "@/lib/auth/account";
 import { supabaseAdmin } from "@/lib/flows/admin-client";
+import { fetchChannelConversations } from "@/features/conversation-actions/server";
 import { isMissingChannelTable } from "@/features/website-chat/logic";
 
 export const maxDuration = 30;
@@ -55,15 +56,11 @@ export async function GET(request: Request) {
       return NextResponse.json({ pendingMigration: false, messages: data ?? [] });
     }
 
-    const { data, error } = await db
-      .from("channel_conversations")
-      .select(
-        "id, external_user_id, display_name, contact_id, page_url, status, last_message_text, last_message_at, last_customer_message_at, unread_count, contact:contacts(name, phone, email)",
-      )
-      .eq("account_id", ctx.accountId)
-      .eq("channel", "website")
-      .order("last_message_at", { ascending: false, nullsFirst: false })
-      .limit(200);
+    const { data, error } = await fetchChannelConversations(
+      db, ctx.accountId, "website",
+      "id, external_user_id, display_name, contact_id, page_url, status, last_message_text, last_message_at, last_customer_message_at, unread_count, contact:contacts(name, phone, email)",
+      url.searchParams.get("archived") === "1",
+    );
     if (error) {
       if (isMissingChannelTable(error)) {
         return NextResponse.json({ pendingMigration: true, conversations: [] });

@@ -32,6 +32,7 @@ import {
   LabelsFilterBar,
   labelsForConversation,
 } from "@/features/labels-team-assign/components";
+import { ConversationBulkBar, SelectableRow, useConversationSelection } from "@/features/conversation-actions/components"; // [CUSTOM EDIT]
 import {
   filterByLabelsAssign,
   type AssigneeFilter,
@@ -104,6 +105,9 @@ export function ConversationList({
   const labelsState = useLabels("whatsapp");
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
   const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>("all");
+  const convSel = useConversationSelection(); // [CUSTOM EDIT]
+  const [archivedView, setArchivedView] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
 
   // Keep the latest callback in a ref so the fetch effect below can
   // have a stable, empty-dep identity. Previously the fetch useCallback
@@ -156,7 +160,7 @@ export function ConversationList({
     // `resyncToken` is included so the parent can force a refetch when
     // the realtime channel reconnects or the tab regains focus — catches
     // up on any events sent while the WS was disconnected or throttled.
-  }, [resyncToken]);
+  }, [resyncToken, reloadToken]);
 
   // Tag definitions for the filter picker — loaded once so labels/colours
   // stay stable regardless of which conversations happen to be loaded.
@@ -192,6 +196,7 @@ export function ConversationList({
 
   const filtered = useMemo(() => {
     let result = applyInboxFilter(conversations, filter, now);
+    result = result.filter((c) => archivedView ? Boolean(c.archived_at) : !c.archived_at); // [CUSTOM EDIT]
 
     // [CUSTOM EDIT] Labels + team assign filters (Chatwoot-gap #2)
     result = filterByLabelsAssign(
@@ -239,6 +244,7 @@ export function ConversationList({
     labelsState.currentUserId,
     selectedLabelIds,
     assigneeFilter,
+    archivedView,
   ]);
 
   const toggleTag = useCallback((id: string) => {
@@ -427,6 +433,8 @@ export function ConversationList({
           assignee={assigneeFilter}
           onAssigneeChange={setAssigneeFilter}
         />
+        {/* [CUSTOM EDIT] bulk actions */}
+        <ConversationBulkBar items={[...convSel.selected].map((id) => ({ id, channel: "whatsapp" as const }))} archivedView={archivedView} onToggleArchivedView={() => { setArchivedView((v) => !v); convSel.clear(); }} onDone={() => setReloadToken((n) => n + 1)} onClear={convSel.clear} />
 
         {hasContactFilters && (
           <div className="flex flex-wrap items-center gap-1">
@@ -484,6 +492,7 @@ export function ConversationList({
         ) : (
           <div className="flex flex-col">
             {filtered.map((conv) => (
+              <SelectableRow key={conv.id} checked={convSel.selected.has(conv.id)} onToggle={() => convSel.toggle(conv.id)} label="Select conversation">
               <ConversationItem
                 key={conv.id}
                 conversation={conv}
@@ -493,6 +502,7 @@ export function ConversationList({
                 // [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2)
                 labels={labelsForConversation(labelsState, conv.id)}
               />
+              </SelectableRow>
             ))}
           </div>
         )}

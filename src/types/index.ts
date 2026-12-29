@@ -198,6 +198,7 @@ export interface Conversation {
   last_inbound_at?: string | null;
   last_reply_at?: string | null;
   closed_at?: string | null;
+  archived_at?: string | null; // [CUSTOM EDIT] migration 101
   created_at: string;
   updated_at: string;
   contact?: Contact;

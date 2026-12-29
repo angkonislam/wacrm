@@ -408,3 +408,5 @@ does not open the dashboard — each path has its own lock
 | AGENTS.md, CUSTOM-FEATURES.md, START-HERE.md, src/features/README.md | Company branding summary item 33 / registry row 35 / Bangla how-to / index row | 2026-12-28 |
 
 | 43 | Voice messages: mic record + voice bubble | 2026-12-29 | src/features/attachments/, migration 100 | Record voice in FB/IG/TikTok/Website/Email composer, preview, send; inbound voice bubble play+duration; audio mime widen. Test: record in Website chat, play in CRM. |
+
+| 44 | Conversation actions + Email mic off | 2026-12-29 | src/features/conversation-actions/, migration 101 | Archive/unarchive/delete(owner-admin, confirm)/mark read/unread + bulk select in WhatsApp/FB/IG/TikTok/Website/Email + unified Inbox; archived view toggle; mic removed from Email only (kept Website/FB/IG/TikTok/WhatsApp). API POST /api/omni/conversations/actions. Test: select fake chats, archive, check Archived view, unarchive; mark unread badge. |
