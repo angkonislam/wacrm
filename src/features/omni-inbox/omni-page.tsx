@@ -18,6 +18,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ConversationBulkBar, SelectableRow, useConversationSelection } from "@/features/conversation-actions/components"; // [CUSTOM EDIT]
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PanelShell, PanelLeft, PanelCenter, PanelCenterHeader, PanelRight, PanelRightEmpty } from "./panel-shell";
@@ -50,18 +51,20 @@ export function OmniPage() {
   const [channel, setChannel] = useState<OmniChannel | "all">("all");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<OmniConversation | null>(null);
+  const convSel = useConversationSelection(); // [CUSTOM EDIT]
+  const [archivedView, setArchivedView] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/omni/conversations");
+    const res = await fetch(`/api/omni/conversations${archivedView ? "?archived=1" : ""}`);
     if (res.ok) {
       const data = await res.json();
       setRows(data.conversations ?? []);
     }
     setLoading(false);
-  }, []);
+  }, [archivedView]);
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/omni/conversations")
+    fetch(`/api/omni/conversations${archivedView ? "?archived=1" : ""}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (cancelled) return;
@@ -74,7 +77,7 @@ export function OmniPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [archivedView]);
 
   const visible = filterOmni(rows, channel, query);
   const unread = omniUnreadTotal(rows);
@@ -99,6 +102,7 @@ export function OmniPage() {
           </div>
         }
       >
+<ConversationBulkBar items={[...convSel.selected].map((key) => { const [channel, ...rest] = key.split(":"); return { id: rest.join(":"), channel: channel as OmniChannel }; })} archivedView={archivedView} onToggleArchivedView={() => { setArchivedView((v) => !v); convSel.clear(); }} onDone={() => void load()} onClear={convSel.clear} />
 {loading && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" /> {t("loading")}
@@ -111,6 +115,7 @@ export function OmniPage() {
             const meta = CHANNEL_META[row.channel];
             const Icon = meta.icon;
             return (
+              <SelectableRow key={`${row.channel}-${row.id}`} checked={convSel.selected.has(`${row.channel}:${row.id}`)} onToggle={() => convSel.toggle(`${row.channel}:${row.id}`)} label="Select conversation">
               <button
                 key={`${row.channel}-${row.id}`}
                 type="button"
@@ -150,6 +155,7 @@ export function OmniPage() {
                   </span>
                 )}
               </button>
+              </SelectableRow>
             );
           })}
       </PanelLeft>

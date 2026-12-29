@@ -23,6 +23,7 @@ import { isWithinReplyWindow } from "./window";
 import { CannedPicker } from "@/features/canned-responses/picker";
 // [CUSTOM EDIT] Attachments
 import { AttachmentList, AttachPicker, StagedAttachments, type ChannelAttachment } from "@/features/attachments/components";
+import { ConversationBulkBar, SelectableRow, useConversationSelection } from "@/features/conversation-actions/components"; // [CUSTOM EDIT] archive/delete/bulk
 // [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2)
 import { useLabels } from "@/features/labels-team-assign/use-labels";
 import {
@@ -81,6 +82,8 @@ export function TikTokPage() {
   const [pendingMigration, setPendingMigration] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [panelSearch, setPanelSearch] = useState("");
+  const convSel = useConversationSelection(); // [CUSTOM EDIT]
+  const [archivedView, setArchivedView] = useState(false);
   // [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2)
   const labelsState = useLabels("tiktok");
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
@@ -112,12 +115,12 @@ export function TikTokPage() {
   });
 
   const loadConversations = useCallback(async () => {
-    const res = await fetch("/api/tiktok/conversations");
+    const res = await fetch(`/api/tiktok/conversations${archivedView ? "?archived=1" : ""}`);
     if (!res.ok) return;
     const data = await res.json();
     setPendingMigration(Boolean(data.pendingMigration));
     setConversations(data.conversations ?? []);
-  }, []);
+  }, [archivedView]);
   const loadRules = useCallback(async () => {
     const res = await fetch("/api/tiktok/rules");
     if (!res.ok) return;
@@ -225,10 +228,13 @@ export function TikTokPage() {
               assignee={assigneeFilter}
               onAssigneeChange={setAssigneeFilter}
             />
+            {/* [CUSTOM EDIT] bulk actions */}
+            <ConversationBulkBar items={[...convSel.selected].map((id) => ({ id, channel: "tiktok" as const }))} archivedView={archivedView} onToggleArchivedView={() => { setArchivedView((v) => !v); convSel.clear(); }} onDone={() => void loadConversations()} onClear={convSel.clear} />
             {visibleConversations.length === 0 && (
               <p className="text-sm text-muted-foreground">{t("noConversations")}</p>
             )}
             {visibleConversations.map((conversation) => (
+              <SelectableRow key={conversation.id} checked={convSel.selected.has(conversation.id)} onToggle={() => convSel.toggle(conversation.id)} label="Select conversation">
               <button
                 key={conversation.id}
                 onClick={() => void openConversation(conversation)}
@@ -259,6 +265,7 @@ export function TikTokPage() {
                   </span>
                 )}
               </button>
+            </SelectableRow>
             ))}
           </div>
         </PanelLeft>

@@ -349,10 +349,13 @@ export function AttachPicker({
   value,
   onChange,
   disabled,
+  voice = true,
 }: {
   value: ChannelAttachment[];
   onChange: (next: ChannelAttachment[]) => void;
   disabled?: boolean;
+  /** [CUSTOM EDIT] Email passes voice={false} — no mic in mail. */
+  voice?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -418,7 +421,7 @@ export function AttachPicker({
           <Paperclip className="h-4 w-4" />
         )}
       </Button>
-      <VoiceRecorder value={value} onChange={onChange} disabled={disabled || uploading} />
+      {voice && <VoiceRecorder value={value} onChange={onChange} disabled={disabled || uploading} />}
     </>
   );
 }

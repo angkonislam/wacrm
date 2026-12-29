@@ -9,6 +9,7 @@ import { NextResponse } from 'next/server';
 import { isMissingAttachmentsColumn } from '@/features/attachments/logic';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
+import { fetchChannelConversations } from "@/features/conversation-actions/server";
 import { isMissingEmailTable } from '@/features/email-inbox/logic';
 import { loadEmailSettings, statusFor } from '@/features/email-inbox/sync';
 
@@ -88,15 +89,11 @@ export async function GET(request: Request) {
       });
     }
 
-    const { data, error } = await db
-      .from('channel_conversations')
-      .select(
-        'id, external_user_id, customer_email, subject, display_name, contact_id, status, last_message_text, last_message_at, last_customer_message_at, unread_count, contact:contacts(name, phone, email)'
-      )
-      .eq('account_id', ctx.accountId)
-      .eq('channel', 'email')
-      .order('last_message_at', { ascending: false, nullsFirst: false })
-      .limit(200);
+    const { data, error } = await fetchChannelConversations(
+      db, ctx.accountId, "email",
+      "id, external_user_id, customer_email, subject, display_name, contact_id, status, last_message_text, last_message_at, last_customer_message_at, unread_count, contact:contacts(name, phone, email)",
+      url.searchParams.get("archived") === "1",
+    );
     if (error) {
       if (isMissingEmailTable(error)) {
         return NextResponse.json({
