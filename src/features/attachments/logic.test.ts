@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   attachmentPreview,
   coerceAttachments,
+  embedAttachmentsTrailer,
+  extractAttachmentsTrailer,
   isMissingAttachmentsColumn,
   parseMetaAttachments,
   sanitizeClientAttachments,
@@ -95,5 +97,15 @@ describe("isMissingAttachmentsColumn", () => {
     expect(isMissingAttachmentsColumn({message:"Could not find the 'attachments' column in the schema cache",code:"PGRST204"})).toBe(true);
     expect(isMissingAttachmentsColumn({message:"duplicate key value",code:"23505"})).toBe(false);
     expect(isMissingAttachmentsColumn(null)).toBe(false);
+  });
+});
+
+describe("migration-window trailer fallback", () => {
+  it("round-trips a Brevo inbound photo attachment", () => {
+    const att = [{ name: "IMG_1.jpg", mime: "image/jpeg", size: 999, url: "/api/media/chat-media/a/1.jpg", kind: "image" as const }];
+    const embedded = embedAttachmentsTrailer("hello", att);
+    const out = extractAttachmentsTrailer(embedded);
+    expect(out.text).toBe("hello");
+    expect(out.attachments).toEqual(att);
   });
 });
