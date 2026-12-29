@@ -6,6 +6,7 @@
 // Graceful pending-migration state pre-090.
 
 import { NextResponse } from 'next/server';
+import { isMissingAttachmentsColumn } from '@/features/attachments/logic';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { isMissingEmailTable } from '@/features/email-inbox/logic';
@@ -40,7 +41,7 @@ export async function GET(request: Request) {
     };
 
     if (conversationId) {
-      const { data, error } = await db
+      let { data, error } = await db
         .from('channel_messages')
         .select(
           'id, direction, sender_type, content_text, attachments, source, subject, email_from, email_to, status, created_at'
@@ -50,6 +51,18 @@ export async function GET(request: Request) {
         .eq('conversation_id', conversationId)
         .order('created_at', { ascending: true })
         .limit(500);
+      if (error && isMissingAttachmentsColumn(error)) {
+        // Migration 098 pending: retry without attachments so
+        // the thread still shows its messages.
+        ({ data, error } = (await db
+          .from('channel_messages')
+          .select('id, direction, sender_type, content_text, source, subject, email_from, email_to, status, created_at')
+          .eq('account_id', ctx.accountId)
+          .eq('channel', 'email')
+          .eq('conversation_id', conversationId)
+          .order('created_at', { ascending: true })
+          .limit(500)) as typeof data extends never ? never : { data: typeof data; error: typeof error });
+      }
       if (error) {
         if (isMissingEmailTable(error)) {
           return NextResponse.json({
