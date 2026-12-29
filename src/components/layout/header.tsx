@@ -21,6 +21,7 @@ import { ModeToggle } from "@/components/layout/mode-toggle";
 const pageTitles: Record<string, string> = {
   "/dashboard": "dashboard",
   "/inbox": "inbox",
+  "/omni": "omniInbox", // [CUSTOM EDIT] Omni Inbox
   "/notifications": "notifications",
   "/contacts": "contacts",
   // [CUSTOM EDIT] Custom pages — without these the header fell back to "Dashboard".

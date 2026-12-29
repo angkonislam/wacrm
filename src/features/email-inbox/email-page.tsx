@@ -12,6 +12,9 @@ import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Loader2, Mail, Send } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
+// [CUSTOM EDIT] Omni Inbox: customer details + deep link
+import { ConversationDetails, type ContactJoin } from '@/features/omni-inbox/contact-details';
+import { useDeepLinkConversation } from '@/features/omni-inbox/use-deep-link';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -35,6 +38,7 @@ interface Conversation {
   last_message_at: string | null;
   unread_count: number;
   contact_id: string | null;
+  contact?: ContactJoin;
 }
 interface Message {
   id: string;
@@ -92,6 +96,9 @@ export function EmailPage() {
     }
   };
 
+  // [CUSTOM EDIT] Omni Inbox deep link (?c=<id>)
+  useDeepLinkConversation(conversations, openConversation);
+
   const sendReply = async () => {
     if (!selected || !reply.trim()) return;
     setBusy(true);
@@ -141,13 +148,13 @@ export function EmailPage() {
         </p>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
-        <Card>
+      <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)_360px]">
+        <Card className="flex max-h-[75vh] flex-col lg:sticky lg:top-4 lg:max-h-[calc(100vh-170px)]">
           <CardHeader>
             <CardTitle>{t('conversations')}</CardTitle>
             <CardDescription>{t('conversationsHelp')}</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-1">
+          <CardContent className="min-h-0 flex-1 space-y-1 overflow-y-auto">
             {conversations.length === 0 && (
               <p className="text-muted-foreground text-sm">
                 {t('noConversations')}
@@ -193,7 +200,7 @@ export function EmailPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="flex min-h-[60vh] flex-col lg:sticky lg:top-4 lg:max-h-[calc(100vh-170px)]">
           <CardHeader>
             <CardTitle className="truncate">
               {selected
@@ -206,9 +213,12 @@ export function EmailPage() {
                 {selected.customer_email ? `<${selected.customer_email}>` : ''}
               </CardDescription>
             )}
+            {selected && (
+              <ConversationDetails contact={selected.contact} email={selected.customer_email} />
+            )}
           </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="max-h-[55vh] space-y-2 overflow-y-auto">
+          <CardContent className="flex min-h-0 flex-1 flex-col space-y-3">
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
               {messages.map((message) => (
                 <div
                   key={message.id}
@@ -278,6 +288,29 @@ export function EmailPage() {
             )}
             {selected && isViewer && (
               <p className="text-muted-foreground text-sm">{t('viewerOnly')}</p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="flex max-h-[75vh] flex-col lg:col-span-2 xl:col-span-1 lg:max-h-[calc(100vh-170px)]">
+          <CardHeader>
+            <CardTitle>{t('selectConversation')}</CardTitle>
+          </CardHeader>
+          <CardContent className="min-h-0 flex-1 space-y-3 overflow-y-auto">
+            {selected ? (
+              <>
+                <p className="truncate font-medium">{selected.display_name ?? selected.customer_email ?? ''}</p>
+                <ConversationDetails contact={selected.contact} email={selected.customer_email} />
+                {selected.subject && <p className="text-sm text-muted-foreground">{selected.subject}</p>}
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t('conversationsHelp')}</p>
+            )}
+            {mailbox && (
+              <div className="space-y-1 border-t pt-3 text-sm text-muted-foreground">
+                <p>{mailbox.inboundReady ? t('inboundReady') : t('inboundNotReady')}</p>
+                <p>{mailbox.replyReady ? t('replyReady', { via: 'SMTP/Resend' }) : t('replyNotReady')}</p>
+              </div>
             )}
           </CardContent>
         </Card>

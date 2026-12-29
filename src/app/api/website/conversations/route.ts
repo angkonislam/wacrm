@@ -45,7 +45,7 @@ export async function GET(request: Request) {
     const { data, error } = await db
       .from("channel_conversations")
       .select(
-        "id, external_user_id, display_name, contact_id, page_url, status, last_message_text, last_message_at, last_customer_message_at, unread_count",
+        "id, external_user_id, display_name, contact_id, page_url, status, last_message_text, last_message_at, last_customer_message_at, unread_count, contact:contacts(name, phone, email)",
       )
       .eq("account_id", ctx.accountId)
       .eq("channel", "website")

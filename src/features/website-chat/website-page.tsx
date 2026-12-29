@@ -43,6 +43,10 @@ import {
 import { AskRatingButton } from "@/features/reports/ask-rating-button";
 // [CUSTOM EDIT] AI Sales Agent (feature 6 of 8): draft/pause/resume.
 import { AiDraftButton } from "@/features/ai-sales-agent/draft-button";
+// [CUSTOM EDIT] Omni Inbox: customer details + deep link
+import { ConversationDetails, contactOf, type ContactJoin } from "@/features/omni-inbox/contact-details";
+import { useDeepLinkConversation } from "@/features/omni-inbox/use-deep-link";
+
 
 interface Conversation {
   id: string;
@@ -54,6 +58,7 @@ interface Conversation {
   unread_count: number;
   page_url: string | null;
   contact_id: string | null;
+  contact?: ContactJoin;
 }
 interface Message {
   id: string;
@@ -135,6 +140,9 @@ export function WebsitePage() {
     }
   };
 
+  // [CUSTOM EDIT] Omni Inbox deep link (?c=<id>)
+  useDeepLinkConversation(conversations, openConversation);
+
   const sendReply = async () => {
     if (!selected || !reply.trim()) return;
     setBusy(true);
@@ -205,13 +213,13 @@ export function WebsitePage() {
         </p>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
-        <Card>
+      <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)_360px]">
+        <Card className="flex max-h-[75vh] flex-col lg:sticky lg:top-4 lg:max-h-[calc(100vh-170px)]">
           <CardHeader>
             <CardTitle>{t("conversations")}</CardTitle>
             <CardDescription>{t("conversationsHelp")}</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-1">
+          <CardContent className="min-h-0 flex-1 space-y-1 overflow-y-auto">
             {/* [CUSTOM EDIT] Labels + team assign filters */}
             <LabelsFilterBar
               state={labelsState}
@@ -241,6 +249,9 @@ export function WebsitePage() {
                   )}
                 </span>
                 <span className="block truncate text-xs text-muted-foreground">
+                  {contactOf(conversation.contact)?.phone
+                    ? `${contactOf(conversation.contact)?.phone} · `
+                    : ""}
                   {conversation.last_message_text ?? ""}
                 </span>
                 {/* [CUSTOM EDIT] Labels + team assign chips */}
@@ -258,20 +269,22 @@ export function WebsitePage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="flex min-h-[60vh] flex-col lg:sticky lg:top-4 lg:max-h-[calc(100vh-170px)]">
           <CardHeader>
             <CardTitle>
               {selected
                 ? (selected.display_name ?? selected.external_user_id)
                 : t("selectConversation")}
             </CardTitle>
-            {selected?.page_url && (
-              <CardDescription className="truncate">
-                {t("fromPage")}: {selected.page_url}
-              </CardDescription>
+            {selected && (
+              <ConversationDetails
+                contact={selected.contact}
+                pageUrl={selected.page_url}
+                fromPageLabel={t("fromPage")}
+              />
             )}
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="flex min-h-0 flex-1 flex-col space-y-3">
             {/* [CUSTOM EDIT] Labels + team assign (Chatwoot-gap #2) */}
             {selected && (
               <LabelsAssignBar
@@ -279,7 +292,7 @@ export function WebsitePage() {
                 conversationId={selected.id}
               />
             )}
-            <div className="max-h-[50vh] space-y-2 overflow-y-auto">
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
               {messages.map((message) => (
                 <div
                   key={message.id}
@@ -342,14 +355,19 @@ export function WebsitePage() {
             )}
           </CardContent>
         </Card>
-      </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("rulesTitle")}</CardTitle>
+        <Card className="flex max-h-[75vh] flex-col lg:col-span-2 xl:col-span-1 lg:max-h-[calc(100vh-170px)]">
+          <CardHeader>
+            <CardTitle>{t("rulesTitle")}</CardTitle>
           <CardDescription>{t("rulesHelp")}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+            {selected && (
+              <div className="border-t pt-3">
+                <p className="mb-1 truncate font-medium">{selected.display_name ?? selected.external_user_id}</p>
+                <ConversationDetails contact={selected.contact} pageUrl={selected.page_url} fromPageLabel={t("fromPage")} />
+              </div>
+            )}
+          </CardHeader>
+        <CardContent className="min-h-0 flex-1 space-y-4 overflow-y-auto">
           {rules.map((rule) => (
             <div
               key={rule.id}
@@ -380,7 +398,7 @@ export function WebsitePage() {
             <p className="text-sm text-muted-foreground">{t("noRules")}</p>
           )}
           {canManageMembers && (
-            <div className="grid gap-3 border-t pt-4 sm:grid-cols-2">
+            <div className="grid gap-3 border-t pt-4">
               <div className="space-y-1.5">
                 <Label htmlFor="rule-keyword">{t("keyword")}</Label>
                 <Input
@@ -403,7 +421,7 @@ export function WebsitePage() {
                 />
               </div>
               <Button
-                className="sm:col-span-2"
+                className="w-full"
                 disabled={busy || !ruleForm.keyword.trim() || !ruleForm.dmReplyText.trim()}
                 onClick={() => void addRule()}
               >
@@ -412,7 +430,8 @@ export function WebsitePage() {
             </div>
           )}
         </CardContent>
-      </Card>
+        </Card>
+      </div>
     </div>
   );
 }
