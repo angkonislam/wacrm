@@ -6,8 +6,8 @@
 // unit-tested in logic.test.ts. Server/DB code is in sync.ts
 // and smtp.ts; UI in settings-panel.tsx / email-page.tsx.
 //
-// Live inbound = Resend inbound webhook (signature verified,
-// fail-closed). There is no IMAP path: the never-implemented
+// Live inbound = Resend inbound webhook (Svix signature) or
+// Brevo inbound parsing webhook (shared-secret auth), fail-closed. There is no IMAP path: the never-implemented
 // IMAP config/password stub was removed 2026-12-27.
 
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -336,6 +336,156 @@ export function parseResendInboundEvent(
       ? data.attachments.length
       : 0,
   };
+}
+
+
+export interface BrevoInboundEmail {
+  /** Provider dedupe id, namespaced so it cannot clash with Resend ids. */
+  emailId: string;
+  from: ParsedAddress | null;
+  to: ParsedAddress[];
+  subject: string;
+  messageId: string | null;
+  attachmentCount: number;
+  text: string | null;
+  headers: unknown;
+}
+
+function brevoAddress(value: unknown): ParsedAddress | null {
+  if (typeof value === 'string') return parseEmailAddress(value);
+  if (!value || typeof value !== 'object') return null;
+  const rec = value as Record<string, unknown>;
+  const address =
+    typeof rec.Address === 'string'
+      ? rec.Address
+      : typeof rec.address === 'string'
+        ? rec.address
+        : null;
+  const parsed = parseEmailAddress(address);
+  if (!parsed) return null;
+  const name =
+    typeof rec.Name === 'string'
+      ? rec.Name
+      : typeof rec.name === 'string'
+        ? rec.name
+        : null;
+  return { address: parsed.address, name: name?.trim() || parsed.name };
+}
+
+function brevoAddressList(value: unknown): ParsedAddress[] {
+  const items = Array.isArray(value) ? value : value ? [value] : [];
+  const out: ParsedAddress[] = [];
+  for (const item of items) {
+    const parsed = brevoAddress(item);
+    if (parsed && !out.some((p) => p.address === parsed.address)) out.push(parsed);
+  }
+  return out;
+}
+
+/**
+ * Parse a Brevo inbound-parsing webhook. Brevo POSTs
+ * `{ event: "inboundEmailProcessed", items: [...] }` with the full
+ * body inline (unlike Resend's metadata-only webhook). Returns []
+ * for other events / malformed payloads. Header names in Brevo's
+ * `Headers` map are preserved for Message-ID threading; the
+ * top-level MessageId/InReplyTo fields are folded in when the
+ * header map lacks them.
+ */
+export function parseBrevoInboundEvent(payload: unknown): BrevoInboundEmail[] {
+  if (!payload || typeof payload !== 'object') return [];
+  const root = payload as Record<string, unknown>;
+  if (root.event !== undefined && root.event !== 'inboundEmailProcessed') {
+    return [];
+  }
+  if (!Array.isArray(root.items)) return [];
+  const out: BrevoInboundEmail[] = [];
+  for (const raw of root.items) {
+    if (!raw || typeof raw !== 'object') continue;
+    const item = raw as Record<string, unknown>;
+    if (
+      item.event !== undefined &&
+      item.event !== 'inboundEmailProcessed'
+    ) {
+      continue;
+    }
+    const messageId = normalizeMessageId(
+      typeof item.MessageId === 'string' ? item.MessageId : null
+    );
+    const uuid = typeof item.Uuid === 'string' ? item.Uuid.trim() : '';
+    const emailId = uuid
+      ? `brevo:${uuid}`
+      : messageId
+        ? `brevo:${messageId}`
+        : '';
+    if (!emailId) continue;
+    const headers: Record<string, string> = {};
+    if (item.Headers && typeof item.Headers === 'object') {
+      for (const [key, value] of Object.entries(
+        item.Headers as Record<string, unknown>
+      )) {
+        if (typeof value === 'string') headers[key] = value;
+        else if (Array.isArray(value)) {
+          const first = value.find((v) => typeof v === 'string');
+          if (typeof first === 'string') headers[key] = first;
+        }
+      }
+    }
+    const hasHeader = (name: string) =>
+      Object.keys(headers).some((k) => k.toLowerCase() === name);
+    if (messageId && !hasHeader('message-id')) {
+      headers['Message-ID'] = messageId;
+    }
+    const inReplyTo = normalizeMessageId(
+      typeof item.InReplyTo === 'string' ? item.InReplyTo : null
+    );
+    if (inReplyTo && !hasHeader('in-reply-to')) {
+      headers['In-Reply-To'] = inReplyTo;
+    }
+    const rawText =
+      typeof item.RawTextBody === 'string' && item.RawTextBody.trim()
+        ? item.RawTextBody
+        : typeof item.ExtractedMarkdownMessage === 'string' &&
+            item.ExtractedMarkdownMessage.trim()
+          ? item.ExtractedMarkdownMessage
+          : typeof item.RawHtmlBody === 'string' && item.RawHtmlBody.trim()
+            ? htmlToText(item.RawHtmlBody)
+            : null;
+    out.push({
+      emailId,
+      from: brevoAddress(item.From),
+      to: [
+        ...brevoAddressList(item.To),
+        ...brevoAddressList(item.Cc),
+        ...brevoAddressList(item.Recipients),
+      ].filter(
+        (p, i, arr) => arr.findIndex((x) => x.address === p.address) === i
+      ),
+      subject:
+        typeof item.Subject === 'string' && item.Subject.trim()
+          ? decodeEncodedWords(item.Subject.trim()).slice(0, 500)
+          : '(no subject)',
+      messageId,
+      attachmentCount: Array.isArray(item.Attachments)
+        ? item.Attachments.length
+        : 0,
+      text: rawText ? rawText.slice(0, 50_000) : null,
+      headers,
+    });
+  }
+  return out;
+}
+
+/** Constant-time shared-secret check for the Brevo webhook. */
+export function verifyBrevoSecret(
+  provided: string | null | undefined,
+  expected: string | null | undefined
+): boolean {
+  const a = provided?.trim();
+  const b = expected?.trim();
+  if (!a || !b) return false;
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
 }
 
 /** Very small HTML -> text fallback for bodies without a text part. */
