@@ -3539,7 +3539,9 @@
     "addRule": "Rule যোগ করুন",
     "noRules": "এখনো rule নেই।",
     "delete": "মুছুন",
-    "searchPlaceholder": "কথোপকথন Search করুন..."
+    "searchPlaceholder": "কথোপকথন Search করুন...",
+    "commentThread": "Comment thread — reply-টা এই commenter-কে private DM হিসেবে যাবে (প্রতি comment-এ একটা, 7 দিনের মধ্যে)। Attachment/voice-এর জন্য DM thread লাগবে।",
+    "commentBadge": "Comment"
   },
   "Instagram": {
     "pageTitle": "Instagram inbox",
@@ -3600,7 +3602,9 @@
     "addRule": "Rule যোগ করুন",
     "noRules": "এখনো rule নেই।",
     "delete": "মুছুন",
-    "searchPlaceholder": "কথোপকথন Search করুন..."
+    "searchPlaceholder": "কথোপকথন Search করুন...",
+    "commentThread": "Comment thread — reply-টা এই commenter-কে private DM হিসেবে যাবে (প্রতি comment-এ একটা, 7 দিনের মধ্যে)। Attachment/voice-এর জন্য DM thread লাগবে।",
+    "commentBadge": "Comment"
   },
   "TikTok": {
     "pageTitle": "TikTok inbox",

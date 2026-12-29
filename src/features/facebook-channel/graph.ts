@@ -31,13 +31,17 @@ async function graphPost(
     const data = (await res.json().catch(() => ({}))) as {
       message_id?: string;
       id?: string;
-      error?: { message?: string };
+      error?: { message?: string; code?: number; error_subcode?: number };
     };
     if (!res.ok) {
       return {
         ok: false,
         messageId: null,
-        error: data.error?.message ?? `Graph API ${res.status}`,
+        // [CUSTOM EDIT] Keep Meta code/subcode — the UI now
+        // shows this instead of a bare "failed".
+        error: data.error?.message
+          ? `${data.error.code ? `(#${data.error.code}${data.error.error_subcode ? `/${data.error.error_subcode}` : ""}) ` : ""}${data.error.message}`
+          : `Graph API ${res.status}`,
       };
     }
     return { ok: true, messageId: data.message_id ?? data.id ?? null, error: null };

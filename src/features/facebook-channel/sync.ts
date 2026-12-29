@@ -38,6 +38,11 @@ import { manualCampaignAttribution } from "@/features/ad-attribution/logic";
 // [CUSTOM EDIT] Attachments: mirror inbound media to storage.
 import { mirrorInboundAttachments } from "@/features/attachments/server";
 import { attachmentPreview } from "@/features/attachments/logic";
+// [CUSTOM EDIT] Meta profile: sender name/avatar + contact.
+import {
+  resolveConversationProfile,
+  touchChannelConversation,
+} from "@/features/meta-profile/server";
 
 export interface FacebookIntegration {
   id: string;
@@ -55,10 +60,11 @@ async function upsertConversation(
   integrationId: string,
   externalUserId: string,
   displayName: string | null,
-): Promise<string> {
+  sourceKind: "dm" | "comment" = "dm",
+): Promise<{ id: string; displayName: string | null; contactId: string | null }> {
   const { data: existing } = await db
     .from("channel_conversations")
-    .select("id, display_name")
+    .select("id, display_name, contact_id")
     .eq("account_id", accountId)
     .eq("channel", "facebook")
     .eq("external_user_id", externalUserId)
@@ -71,32 +77,50 @@ async function upsertConversation(
         .eq("id", existing.id)
         .eq("account_id", accountId);
     }
-    return existing.id as string;
+    return {
+      id: existing.id as string,
+      displayName: (existing.display_name as string | null) ?? displayName,
+      contactId: (existing.contact_id as string | null) ?? null,
+    };
   }
-  const { data, error } = await db
+  const row = {
+    account_id: accountId,
+    channel: "facebook",
+    integration_id: integrationId,
+    external_user_id: externalUserId,
+    display_name: displayName,
+  };
+  // source_kind lands in migration 103; retry without it on
+  // a pre-103 database instead of failing ingest.
+  let { data, error } = await db
     .from("channel_conversations")
-    .insert({
-      account_id: accountId,
-      channel: "facebook",
-      integration_id: integrationId,
-      external_user_id: externalUserId,
-      display_name: displayName,
-    })
-    .select("id")
+    .insert({ ...row, source_kind: sourceKind })
+    .select("id, contact_id")
     .single();
+  if (error && /source_kind/.test(error.message ?? "")) {
+    ({ data, error } = await db
+      .from("channel_conversations")
+      .insert(row)
+      .select("id, contact_id")
+      .single());
+  }
   if (error || !data) {
     // Unique race: another delivery created it first.
     const { data: retry } = await db
       .from("channel_conversations")
-      .select("id")
+      .select("id, display_name, contact_id")
       .eq("account_id", accountId)
       .eq("channel", "facebook")
       .eq("external_user_id", externalUserId)
       .single();
     if (!retry) throw error;
-    return retry.id as string;
+    return {
+      id: retry.id as string,
+      displayName: (retry.display_name as string | null) ?? displayName,
+      contactId: (retry.contact_id as string | null) ?? null,
+    };
   }
-  return data.id as string;
+  return { id: data.id as string, displayName, contactId: null };
 }
 
 async function recordMessage(
@@ -113,14 +137,25 @@ async function recordMessage(
     comment_id?: string | null;
     status?: string;
     attachments?: unknown; // [CUSTOM EDIT] Attachments (098)
+    error_detail?: string | null; // [CUSTOM EDIT] Meta rejection reason (103)
   },
 ): Promise<boolean> {
-  const { error } = await db.from("channel_messages").insert({
+  let { error } = await db.from("channel_messages").insert({
     account_id: accountId,
     conversation_id: conversationId,
     channel: "facebook",
     ...fields,
   });
+  if (error && /error_detail/.test(error.message ?? "")) {
+    // Pre-103 database: retry without the new column.
+    const rest = { ...fields }; delete rest.error_detail;
+    ({ error } = await db.from("channel_messages").insert({
+      account_id: accountId,
+      conversation_id: conversationId,
+      channel: "facebook",
+      ...rest,
+    }));
+  }
   // 23505 = replay of an already-recorded message; treat as done.
   if (error && error.code !== "23505") throw error;
   // [CUSTOM EDIT] PWA push: new inbound customer message (fail-safe).
@@ -144,27 +179,7 @@ async function touchConversation(
   text: string | null,
   customerMessage: boolean,
 ) {
-  const now = new Date().toISOString();
-  const { data } = await db
-    .from("channel_conversations")
-    .select("unread_count")
-    .eq("id", conversationId)
-    .eq("account_id", accountId)
-    .maybeSingle();
-  await db
-    .from("channel_conversations")
-    .update({
-      last_message_text: text?.slice(0, 200) ?? null,
-      last_message_at: now,
-      ...(customerMessage
-        ? {
-            last_customer_message_at: now,
-            unread_count: ((data?.unread_count as number) ?? 0) + 1,
-          }
-        : {}),
-    })
-    .eq("id", conversationId)
-    .eq("account_id", accountId);
+  await touchChannelConversation(db, accountId, conversationId, text, customerMessage);
 }
 
 export async function ingestFacebookEvent(
@@ -176,13 +191,14 @@ export async function ingestFacebookEvent(
 ): Promise<{ handled: string }> {
   if (event.kind === "message") {
     if (event.isEcho) return { handled: "echo_ignored" };
-    const conversationId = await upsertConversation(
+    const conversation = await upsertConversation(
       db,
       accountId,
       integration.id,
       event.psid,
       null,
     );
+    const conversationId = conversation.id;
     const attachments = await mirrorInboundAttachments(db, accountId, event.attachments);
     const inserted = await recordMessage(db, accountId, conversationId, {
       direction: "inbound",
@@ -194,6 +210,19 @@ export async function ingestFacebookEvent(
     });
     if (inserted) {
       await touchConversation(db, accountId, conversationId, attachmentPreview(event.text, attachments), true);
+      // [CUSTOM EDIT] Meta profile: name/avatar + CRM contact
+      // (was: raw PSID shown as the name, no contact at all).
+      if (!conversation.displayName || !conversation.contactId) {
+        await resolveConversationProfile(db, {
+          accountId,
+          channel: "facebook",
+          conversationId,
+          existingContactId: conversation.contactId,
+          externalUserId: event.psid,
+          token: pageToken,
+          ownerUserId: integration.created_by,
+        });
+      }
       // [CUSTOM EDIT] Automation Rules: fail-safe, never throws.
       if (event.text && pageToken) {
         const automation = await runAutomationRules(db, {
@@ -210,6 +239,7 @@ export async function ingestFacebookEvent(
               source: `automation_${kind}`,
               external_message_id: sent.messageId,
               status: sent.ok ? "sent" : "failed",
+              error_detail: sent.error,
             });
             if (sent.ok) {
               await touchConversation(db, accountId, conversationId, replyText, false);
@@ -247,6 +277,7 @@ export async function ingestFacebookEvent(
               source: "ai_sales_agent",
               external_message_id: sent.messageId,
               status: sent.ok ? "sent" : "failed",
+              error_detail: sent.error,
             });
             if (sent.ok) {
               await touchConversation(db, accountId, conversationId, text, false);
@@ -261,13 +292,15 @@ export async function ingestFacebookEvent(
   }
 
   // Post comment: record it, then run keyword automation.
-  const conversationId = await upsertConversation(
+  const commentConversation = await upsertConversation(
     db,
     accountId,
     integration.id,
     event.commenterId,
     event.commenterName,
+    "comment",
   );
+  const conversationId = commentConversation.id;
   const inserted = await recordMessage(db, accountId, conversationId, {
     direction: "inbound",
     sender_type: "customer",
@@ -279,6 +312,17 @@ export async function ingestFacebookEvent(
   });
   if (!inserted) return { handled: "comment_replay" };
   await touchConversation(db, accountId, conversationId, event.text, true);
+  // [CUSTOM EDIT] Meta profile: contact for commenters too.
+  await resolveConversationProfile(db, {
+    accountId,
+    channel: "facebook",
+    conversationId,
+    existingContactId: commentConversation.contactId,
+    externalUserId: event.commenterId,
+    token: pageToken,
+    ownerUserId: integration.created_by,
+    known: { name: event.commenterName },
+  });
 
   // [CUSTOM EDIT] Ad Attribution: rules incl. campaign_tag,
   // graceful pre-094.
@@ -329,6 +373,7 @@ export async function ingestFacebookEvent(
       post_id: event.postId,
       comment_id: event.commentId,
       status: dm.ok ? "sent" : "failed",
+      error_detail: dm.error,
     });
     if (dm.ok) {
       await touchConversation(db, accountId, conversationId, rule.dm_reply_text, false);

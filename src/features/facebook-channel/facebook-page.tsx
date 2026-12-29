@@ -51,6 +51,9 @@ interface Conversation {
   id: string;
   external_user_id: string;
   display_name: string | null;
+  avatar_url?: string | null; // [CUSTOM EDIT] Meta profile (103)
+  external_username?: string | null;
+  source_kind?: string | null;
   last_message_text: string | null;
   last_message_at: string | null;
   last_customer_message_at: string | null;
@@ -65,6 +68,7 @@ interface Message {
   attachments?: unknown;
   source: string;
   status: string;
+  error_detail?: string | null; // [CUSTOM EDIT] Meta rejection reason (103)
   created_at: string;
 }
 interface Rule {
@@ -177,11 +181,15 @@ export function FacebookPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        // [CUSTOM EDIT] Show Meta's actual rejection reason.
         toast.error(
           data.error === "outside_24h_window"
             ? t("outsideWindow")
-            : t("sendFailed"),
+            : data.detail
+              ? `${t("sendFailed")}: ${data.detail}`
+              : t("sendFailed"),
         );
+        await openConversation(selected);
         return;
       }
       setReply("");
@@ -266,8 +274,17 @@ export function FacebookPage() {
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className="truncate font-medium">
-                    {conversation.display_name ?? conversation.external_user_id}
+                  <span className="flex min-w-0 items-center gap-2">
+                    {conversation.avatar_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={conversation.avatar_url} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+                    ) : null}
+                    <span className="truncate font-medium">
+                      {conversation.display_name ?? (Array.isArray(conversation.contact) ? conversation.contact[0]?.name : conversation.contact?.name) ?? conversation.external_user_id}
+                    </span>
+                    {conversation.source_kind === "comment" && (
+                      <Badge variant="secondary" className="shrink-0">{t("commentBadge")}</Badge>
+                    )}
                   </span>
                   {conversation.unread_count > 0 && (
                     <Badge>{conversation.unread_count}</Badge>
@@ -296,12 +313,14 @@ export function FacebookPage() {
 <PanelCenterHeader>
             <h2 className="truncate text-sm font-semibold">
               {selected
-                ? (selected.display_name ?? selected.external_user_id)
+                ? (selected.display_name ?? (Array.isArray(selected.contact) ? selected.contact[0]?.name : selected.contact?.name) ?? selected.external_user_id)
                 : t("selectConversation")}
             </h2>
             {selected && (
               <p className="truncate text-xs text-muted-foreground">
-                {withinWindow ? t("withinWindow") : t("outsideWindow")}
+                {selected.source_kind === "comment"
+                  ? t("commentThread")
+                  : withinWindow ? t("withinWindow") : t("outsideWindow")}
               </p>
             )}
             {selected && <ConversationDetails contact={selected.contact} />}
@@ -357,6 +376,11 @@ export function FacebookPage() {
                           ? ` · ${t("failed")}`
                           : ""}
                       </p>
+                      {message.status === "failed" && message.error_detail && (
+                        <p className="mt-0.5 break-words text-[10px] opacity-80">
+                          {message.error_detail}
+                        </p>
+                      )}
                     </div>
                   </div>
                 );
@@ -383,18 +407,18 @@ export function FacebookPage() {
                   value={reply}
                   onChange={(e) => setReply(e.target.value)}
                   placeholder={t("replyPlaceholder")}
-                  disabled={!withinWindow || busy}
+                  disabled={busy || (selected.source_kind !== "comment" && !withinWindow)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") void sendReply();
                   }}
                 />
                 </div>
                 {/* [CUSTOM EDIT] CSAT ask rating */}
-                <AttachPicker value={staged} onChange={setStaged} disabled={busy} />
+                <AttachPicker value={staged} onChange={setStaged} disabled={busy || selected.source_kind === "comment" || !withinWindow} />
                 <AskRatingButton channel="facebook" conversationId={selected.id} onMessage={setReply} />
                 <Button
                   onClick={() => void sendReply()}
-                  disabled={!withinWindow || busy || (!reply.trim() && !staged.length)}
+                  disabled={busy || (selected.source_kind !== "comment" && !withinWindow) || (!reply.trim() && !staged.length)}
                 >
                   {busy ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -415,7 +439,7 @@ export function FacebookPage() {
           <p className="text-xs leading-relaxed text-muted-foreground">{t("rulesHelp")}</p>
             {selected && (
               <div className="border-t pt-3">
-                <p className="mb-1 truncate font-medium">{selected.display_name ?? selected.external_user_id}</p>
+                <p className="mb-1 truncate font-medium">{selected.display_name ?? (Array.isArray(selected.contact) ? selected.contact[0]?.name : selected.contact?.name) ?? selected.external_user_id}</p>
                 <ConversationDetails contact={selected.contact} />
               </div>
             )}

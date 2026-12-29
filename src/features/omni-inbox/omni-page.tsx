@@ -54,6 +54,7 @@ interface OmniMessage {
   content_text: string | null;
   attachments?: unknown;
   status: string;
+  error_detail?: string | null; // [CUSTOM EDIT] Meta rejection reason (103)
   created_at: string;
 }
 
@@ -108,7 +109,10 @@ export function OmniPage() {
             body: JSON.stringify({ conversationId: selected.id, text: reply, attachments: staged }),
           });
       if (!res.ok) {
-        toast.error(t("sendFailed"));
+        // [CUSTOM EDIT] Show the provider's actual reason.
+        const data = await res.json().catch(() => ({}));
+        toast.error(data.detail ? `${t("sendFailed")}: ${data.detail}` : t("sendFailed"));
+        if (selected.channel !== "whatsapp") await openThread(selected);
         return;
       }
       setReply("");
@@ -249,6 +253,9 @@ export function OmniPage() {
                           {new Date(m.created_at).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}
                           {m.status === "failed" ? ` · ${t("failed")}` : ""}
                         </p>
+                        {m.status === "failed" && m.error_detail && (
+                          <p className="mt-0.5 break-words text-[10px] opacity-80">{m.error_detail}</p>
+                        )}
                       </div>
                     </div>
                   );

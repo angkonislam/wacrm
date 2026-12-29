@@ -33,13 +33,17 @@ async function graphPost(
     const data = (await res.json().catch(() => ({}))) as {
       message_id?: string;
       id?: string;
-      error?: { message?: string };
+      error?: { message?: string; code?: number; error_subcode?: number };
     };
     if (!res.ok) {
       return {
         ok: false,
         messageId: null,
-        error: data.error?.message ?? `Graph API ${res.status}`,
+        // [CUSTOM EDIT] Keep Meta code/subcode — the UI now
+        // shows this instead of a bare "failed".
+        error: data.error?.message
+          ? `${data.error.code ? `(#${data.error.code}${data.error.error_subcode ? `/${data.error.error_subcode}` : ""}) ` : ""}${data.error.message}`
+          : `Graph API ${res.status}`,
       };
     }
     return { ok: true, messageId: data.message_id ?? data.id ?? null, error: null };
@@ -94,9 +98,10 @@ export function sendInstagramAttachment(
   type: "image" | "video" | "audio" | "file",
   url: string,
 ): Promise<GraphResult> {
+  // No messaging_type: that field is Messenger-only and the
+  // Instagram send API does not accept it.
   return graphPost("me/messages", token, {
     recipient: { id: recipientId },
-    messaging_type: "RESPONSE",
     message: {
       attachment: { type, payload: { url, is_reusable: true } },
     },

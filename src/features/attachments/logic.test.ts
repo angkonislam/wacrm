@@ -5,6 +5,7 @@ import {
   coerceAttachments,
   isMissingAttachmentsColumn,
   isAllowedMime,
+  metaAttachmentType,
   normalizeMime,
   parseMetaAttachments,
   sanitizeClientAttachments,
@@ -112,5 +113,19 @@ describe("voice audio mimes", () => {
   it("accepts staged voice attachment", () => {
     const out = sanitizeClientAttachments([{name:"voice.webm",mime:"audio/webm;codecs=opus",size:999,url:`/api/media/chat-media/account-${ACCOUNT}/1-voice.webm`}]);
     expect(out?.[0]).toMatchObject({mime:"audio/webm",kind:"audio"});
+  });
+});
+
+describe("metaAttachmentType", () => {
+  const att = (mime: string, kind: "audio" | "image") =>
+    ({ name: "f", mime, size: 1, url: "/x", kind }) as const;
+  it("sends WebM voice as file (Meta audio rejects webm)", () => {
+    expect(metaAttachmentType(att("audio/webm", "audio"))).toBe("file");
+    expect(metaAttachmentType(att("audio/webm;codecs=opus", "audio"))).toBe("file");
+  });
+  it("keeps accepted audio and other kinds as-is", () => {
+    expect(metaAttachmentType(att("audio/mpeg", "audio"))).toBe("audio");
+    expect(metaAttachmentType(att("audio/mp4", "audio"))).toBe("audio");
+    expect(metaAttachmentType(att("image/jpeg", "image"))).toBe("image");
   });
 });
