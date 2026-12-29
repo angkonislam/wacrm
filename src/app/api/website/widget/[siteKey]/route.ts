@@ -28,6 +28,14 @@ import {
   applyFirstTouchToContact,
   applyFirstTouchToConversation,
 } from "@/features/ad-attribution/capture";
+// [CUSTOM EDIT] Phone country code: visitor country from
+// Cloudflare (cf-ipcountry) preselects the dial code; the
+// server re-normalizes so a local number can never be stored
+// without its country code.
+import {
+  callingCodeForRegion,
+  normalizeWithCountry,
+} from "@/features/phone-input/logic";
 import {
   captureContact,
   ensureConversation,
@@ -119,6 +127,9 @@ export async function GET(
     greeting: integration.config.greeting,
     color: integration.config.color,
     requireContact: integration.config.requireContact,
+    // [CUSTOM EDIT] Phone country code auto-detect.
+    countryCode:
+      callingCodeForRegion(request.headers.get("cf-ipcountry")) ?? "60",
   };
   if (!isValidVisitorId(visitorId)) {
     return json(request, { ...base, messages: [], hasContact: false });
@@ -154,6 +165,7 @@ export async function POST(
     visitorId?: string;
     name?: string;
     phone?: string;
+    countryCode?: string; // [CUSTOM EDIT] selected dial code
     text?: string;
     pageUrl?: string;
     hp?: string;
@@ -188,7 +200,14 @@ export async function POST(
       attribution,
     );
     const name = (body.name ?? "").trim().slice(0, 80);
-    const phone = (body.phone ?? "").trim();
+    // [CUSTOM EDIT] Local number + selected/detected country
+    // code -> E.164 before capture (no double prefix).
+    const phone =
+      normalizeWithCountry(
+        (body.phone ?? "").trim(),
+        body.countryCode ??
+          callingCodeForRegion(request.headers.get("cf-ipcountry")),
+      ) ?? (body.phone ?? "").trim();
     let hasContact = Boolean(conversation.contactId);
     if (phone) {
       if (!isPlausiblePhone(phone)) {

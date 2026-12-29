@@ -45,6 +45,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { planCustomValueWrites } from '@/lib/contacts/custom-value-writes';
 import { contactHandle } from '@/lib/whatsapp/wa-identity';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
+// [CUSTOM EDIT] Phone country code: local number + selector.
+import { PhoneInput } from '@/features/phone-input/phone-input';
 import { ContactReferralSourceLine } from '@/components/contacts/contact-referral-source';
 // [CUSTOM EDIT] Opt-in/Opt-out control (roadmap #6).
 import { OptInControl } from '@/features/opt-in-out/opt-in-ui';
@@ -534,10 +536,11 @@ export function ContactDetailView({
                     <Label className="text-muted-foreground text-xs">
                       {t('phone')} <span className="text-red-400">*</span>
                     </Label>
-                    <Input
+                    {/* [CUSTOM EDIT] Phone country code selector */}
+                    <PhoneInput
                       value={editPhone}
-                      onChange={(e) => setEditPhone(e.target.value)}
-                      className="bg-muted border-border text-foreground h-8 text-sm"
+                      onChange={setEditPhone}
+                      inputClassName="h-8 text-sm"
                     />
                   </div>
                   <div className="space-y-1.5">

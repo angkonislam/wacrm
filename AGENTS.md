@@ -315,6 +315,16 @@ point; every commit after that is Angkon's.
     mutations, never grants access. See
     `src/features/role-permissions/README.md` (incl. reverse-check audit).
 
+35. **Phone country code auto + selector (2026-12-29)** — every
+    place a phone is typed: local number only, flag+dial-code
+    selector (Malaysia +60 / Bangladesh +880 pinned), stored
+    E.164. Website widget preselects from Cloudflare
+    `cf-ipcountry` and the server re-normalizes capture;
+    contacts create/edit + detail, order new-customer, template
+    call-button, CSV import default-country. Typed `+880…`/`880…`
+    never doubles. No migration. See
+    `src/features/phone-input/README.md`.
+
 **Current state (through PR #31):** all code above is merged and
 live, but **no backend is connected yet** — WhatsApp number,
 Facebook Page, Instagram, TikTok, website snippet, WooCommerce

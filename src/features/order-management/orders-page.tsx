@@ -36,6 +36,9 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { setContactOptIn } from "../opt-in-out/opt-in-ui";
 import { normalizeOptInStatus } from "../opt-in-out/logic";
+// [CUSTOM EDIT] Phone country code: local number + selector.
+import { PhoneInput } from "../phone-input/phone-input";
+import { normalizeWithCountry } from "../phone-input/logic";
 import {
   Table,
   TableBody,
@@ -619,7 +622,9 @@ export function OrdersPage() {
       let customerName = "";
       let customerPhone = "";
       if (contactMode === "new") {
-        if (!newPhone.trim()) {
+        // [CUSTOM EDIT] Phone country code: store E.164.
+        const normalizedPhone = normalizeWithCountry(newPhone, "60");
+        if (!normalizedPhone) {
           toast.error(t("namePhoneRequired"));
           return;
         }
@@ -629,7 +634,7 @@ export function OrdersPage() {
             user_id: user.id,
             account_id: accountId,
             name: newName.trim() || null,
-            phone: newPhone.trim(),
+            phone: normalizedPhone,
           })
           .select("id, name, phone")
           .single();
@@ -1494,7 +1499,7 @@ export function OrdersPage() {
                 </div>
                 <div>
                   <Label>{t("customerPhone")}</Label>
-                  <Input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} />
+                  <PhoneInput value={newPhone} onChange={setNewPhone} />
                 </div>
               </div>
             )}
