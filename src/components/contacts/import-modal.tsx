@@ -42,10 +42,8 @@ import { useTranslations } from 'next-intl';
 import { isMissingOptInColumn } from '@/features/opt-in-out/logic';
 // [CUSTOM EDIT] Phone country code: local CSV numbers get the
 // selected country's dial code instead of being rejected.
-import {
-  normalizeWithCountry,
-  phoneCountryChoices,
-} from '@/features/phone-input/logic';
+import { normalizeWithCountry } from '@/features/phone-input/logic';
+import { CountrySelect } from '@/features/phone-input/country-select';
 
 const DEFAULT_TAG_COLOR = '#3b82f6';
 const PREVIEW_LIMIT = 5;
@@ -724,18 +722,11 @@ export function ImportModal({
         {!result && (
           <div className="flex items-center gap-2 px-6 pb-3 text-xs text-muted-foreground">
             <span>Local numbers are from</span>
-            <select
-              aria-label="Default country for local numbers"
+            <CountrySelect
+              ariaLabel="Default country for local numbers"
               value={importCallingCode}
-              onChange={(e) => setImportCallingCode(e.target.value)}
-              className="bg-muted border-border text-foreground h-8 rounded-md border px-2 text-sm outline-none"
-            >
-              {phoneCountryChoices().map((choice) => (
-                <option key={choice.callingCode} value={choice.callingCode}>
-                  {choice.flag} {choice.region} +{choice.callingCode}
-                </option>
-              ))}
-            </select>
+              onChange={setImportCallingCode}
+            />
           </div>
         )}
 
