@@ -487,7 +487,7 @@ export function ConversationList({
           </div>
         ) : filtered.length === 0 ? (
           <div className="px-4 py-12 text-center">
-            <p className="text-sm text-muted-foreground">{t("noConversations")}</p>
+            <p className="text-sm text-muted-foreground">{archivedView ? t("noArchivedConversations") : t("noConversations")}</p>
           </div>
         ) : (
           <div className="flex flex-col">

@@ -116,6 +116,9 @@ export function ConversationBulkBar({
       <Button size="sm" variant={selectMode ? "default" : "outline"} onClick={onToggleSelectMode} aria-pressed={selectMode}>
         <CheckSquare className="mr-1 h-3.5 w-3.5" /> {selectMode ? t("done") : t("select")}
       </Button>
+      {selectMode && items.length === 0 && (
+        <span className="text-xs text-muted-foreground">{t("selectHint")}</span>
+      )}
       {selectMode && items.length > 0 && (
         <div className="flex w-full flex-wrap items-center gap-1">
           <span className="text-xs text-muted-foreground">{t("selectedCount", { count: items.length })}</span>

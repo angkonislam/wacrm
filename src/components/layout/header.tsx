@@ -44,6 +44,14 @@ const pageTitles: Record<string, string> = {
   "/settings": "settings",
 };
 
+// [CUSTOM EDIT] Audit fix: these pages render their own <h1>, so
+// the top-bar title duplicated it. Hide the header title there.
+const PAGES_WITH_OWN_TITLE = new Set([
+  "/notifications", "/contacts", "/broadcasts", "/automations",
+  "/flows", "/agents", "/reports", "/products", "/orders",
+  "/connections", "/calls", "/attribution",
+]);
+
 function getPageTitleKey(pathname: string): string {
   if (pageTitles[pathname]) return pageTitles[pathname];
   const match = Object.entries(pageTitles).find(([path]) =>
@@ -83,9 +91,11 @@ export function Header({ onOpenSidebar }: HeaderProps) {
         >
           <Menu className="h-5 w-5" />
         </button>
-        <h1 className="truncate text-base font-semibold text-foreground sm:text-lg">
-          {t(titleKey as string)}
-        </h1>
+        {!PAGES_WITH_OWN_TITLE.has(pathname) && (
+          <h1 className="truncate text-base font-semibold text-foreground sm:text-lg">
+            {t(titleKey as string)}
+          </h1>
+        )}
       </div>
 
       <div className="flex items-center gap-1 sm:gap-2">

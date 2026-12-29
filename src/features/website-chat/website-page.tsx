@@ -237,7 +237,7 @@ export function WebsitePage() {
             <ConversationBulkBar items={[...convSel.selected].map((id) => ({ id, channel: "website" as const }))} archivedView={archivedView} onToggleArchivedView={() => { setArchivedView((v) => !v); convSel.clear(); }} onDone={() => void loadConversations()} onClear={convSel.clear} selectMode={convSel.selectMode} onToggleSelectMode={convSel.toggleSelectMode} />
             {listLoading && <ConversationListSkeleton />}
             {!listLoading && visibleConversations.length === 0 && (
-              <p className="text-sm text-muted-foreground">{t("noConversations")}</p>
+              <p className="text-sm text-muted-foreground">{archivedView ? t("noArchivedConversations") : t("noConversations")}</p>
             )}
             {visibleConversations.map((conversation) => (
               <SelectableRow key={conversation.id} checked={convSel.selected.has(conversation.id)} onToggle={() => convSel.toggle(conversation.id)} label="Select conversation" selectMode={convSel.selectMode}>
