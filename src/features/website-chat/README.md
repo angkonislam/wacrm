@@ -70,3 +70,18 @@ approves later (steps below).
 `npx vitest run src/features/website-chat/logic.test.ts`
 (site key/visitor validation, domain allowlist incl.
 subdomains, config parsing, phone, spam guard, page URL).
+
+
+## 2026-12-29 live fix (contact_required)
+
+First live test: widget rendered but sending reset to the
+name/phone form. Cause: `captureContact` used exact `phone =`
+lookup (missed `+6012…` vs `6012…`), insert hit the UNIQUE
+(account_id, phone_normalized) index and silently returned
+null; owner fallback also used `profiles.id` instead of
+`profiles.user_id` (auth id) for `contacts.user_id`. Fix:
+shared `findExistingContact` dedupe + unique-violation retry,
+`profiles.user_id` fallback, conversation-link error check,
+session returns `contact_save_failed` instead of ok, widget
+only enters chat mode when server confirms `hasContact`.
+Regression tests: `sync.test.ts`.

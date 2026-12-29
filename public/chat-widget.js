@@ -132,6 +132,9 @@
       if (res.data.hasContact) {
         hasContact = true;
         localStorage.setItem(LS_CONTACT, "1");
+      } else if (res.data.requireContact) {
+        hasContact = false;
+        localStorage.removeItem(LS_CONTACT);
       }
       head.textContent = cfg.title;
       head.style.background = cfg.color;
@@ -182,7 +185,9 @@
           attribution: attribution,
         }),
       }).then(function (res) {
-        if (!res.ok) {
+        if (!res.ok || res.data.hasContact === false) {
+          // [CUSTOM EDIT] 2026-12-29: only enter chat mode when
+          // the server confirms the contact was saved.
           err.textContent = res.data.error === "bad_phone"
             ? "সঠিক phone number দিন"
             : "আবার চেষ্টা করুন";
