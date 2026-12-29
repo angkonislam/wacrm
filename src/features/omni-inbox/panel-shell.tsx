@@ -1,26 +1,41 @@
 // [CUSTOM — Angkon's fork] Shared 3-panel shell matching the
 // WhatsApp inbox exactly: w-80 search+list | doodle center |
-// w-70 details. Used by Facebook/Instagram/TikTok/Website/Email
+// w-70 details, drag-resizable (resizable-panels.tsx). Used by Facebook/Instagram/TikTok/Website/Email
 // and the unified Inbox so every channel looks the same.
 
 "use client";
 
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
+import { PanelDragHandle, usePanelWidths } from "./resizable-panels";
 import { MessageSquare, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 
 export const DOODLE_BG = "bg-background bg-[url('/inbox-doodle.svg')] bg-repeat";
 
+const PanelWidthsContext = createContext<ReturnType<typeof usePanelWidths> | null>(null);
+
 export function PanelShell({ banner, children }: { banner?: ReactNode; children: ReactNode }) {
+  const panels = usePanelWidths();
   return (
-    <div className="-m-4 flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden sm:-m-6">
-      {banner}
-      <div className="flex flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-        {children}
+    <PanelWidthsContext.Provider value={panels}>
+      <div className="-m-4 flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden sm:-m-6">
+        {banner}
+        <div className="flex flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+          {children}
+        </div>
       </div>
-    </div>
+    </PanelWidthsContext.Provider>
   );
+}
+
+function usePanels() {
+  return useContext(PanelWidthsContext);
+}
+
+/** lg-only width style; mobile keeps full-width stacking. */
+function lgWidth(width: number | undefined): React.CSSProperties | undefined {
+  return width ? ({ "--panel-w": `${width}px` } as React.CSSProperties) : undefined;
 }
 
 export function PanelBanner({ children }: { children: ReactNode }) {
@@ -44,8 +59,12 @@ export function PanelLeft({
   headerExtra?: ReactNode;
   children: ReactNode;
 }) {
+  const panels = usePanels();
   return (
-    <div className="flex max-h-[45vh] w-full shrink-0 flex-col border-b border-border bg-card lg:h-full lg:max-h-none lg:w-80 lg:border-b-0 lg:border-r">
+    <div
+      style={lgWidth(panels?.widths.left)}
+      className="relative flex max-h-[45vh] w-full shrink-0 flex-col border-b border-border bg-card lg:h-full lg:max-h-none lg:w-(--panel-w) lg:border-b-0 lg:border-r"
+    >
       <div className="space-y-2 border-b border-border p-3">
         <div className="relative min-w-0 flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -59,6 +78,7 @@ export function PanelLeft({
         {headerExtra}
       </div>
       <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">{children}</div>
+      {panels && <PanelDragHandle side="left" onDrag={panels.drag("left")} onReset={panels.reset} />}
     </div>
   );
 }
@@ -97,9 +117,14 @@ export function PanelCenterHeader({ children }: { children: ReactNode }) {
 }
 
 export function PanelRight({ children }: { children: ReactNode }) {
+  const panels = usePanels();
   return (
-    <div className="flex w-full shrink-0 flex-col border-t border-border bg-card lg:h-full lg:w-70 lg:border-l lg:border-t-0">
+    <div
+      style={lgWidth(panels?.widths.right)}
+      className="relative flex w-full shrink-0 flex-col border-t border-border bg-card lg:h-full lg:w-(--panel-w) lg:border-l lg:border-t-0"
+    >
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">{children}</div>
+      {panels && <PanelDragHandle side="right" onDrag={panels.drag("right")} onReset={panels.reset} />}
     </div>
   );
 }

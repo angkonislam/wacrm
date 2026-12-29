@@ -24,3 +24,9 @@ Test: `npx vitest run src/features/omni-inbox/logic.test.ts`, then
 live: Omni list shows website chat with phone, click opens Website
 panel with that conversation + phone/page in header; sidebar reads
 WhatsApp; check desktop + mobile widths.
+
+- **Resizable panels** (`resizable-panels.tsx`, 2026-12-29): drag the
+  divider beside the list/details panel in WhatsApp, every channel
+  and Inbox to widen/narrow; widths clamp (left 220–560, right
+  220–520), persist in localStorage `wacrm:panel-widths`, double-click
+  a divider resets. Desktop only; mobile stacking unchanged.
