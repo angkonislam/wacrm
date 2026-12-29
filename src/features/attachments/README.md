@@ -107,3 +107,16 @@ or >5 files (`400`). Text may be empty when attachments exist
 5 files/message, 10 MB/file, mime allowlist in
 `logic.ts` (`ALLOWED_MIME_TYPES`). Storage: private
 `chat-media` bucket (Supabase free 1 GB total).
+
+### Quick Look preview (2026-12-29)
+`AttachmentList` (shared by FB/IG/TikTok/Website/Email)
+opens image/video in an in-CRM lightbox: zoom toggle,
+prev/next across the message's viewable attachments,
+download, open-original, Esc/backdrop close. Video and
+audio also play inline in the bubble; other files stay
+chips. Broken/unrenderable images (e.g. HEIC in some
+browsers) fall back to a download chip. The website
+widget mirrors this for visitors with a full-page overlay
+(`openLook` in `public/chat-widget.js`). UI only — the
+attachment JSON shape above is unchanged, so future
+mobile/desktop apps reuse the same data.
