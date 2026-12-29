@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react"; // [CUSTOM EDIT] audit: scroll active nav into view
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
@@ -188,6 +188,15 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
 
   // Close the drawer when route changes — users opened it to navigate,
   // so once they pick a destination the drawer should get out of the way.
+  // [CUSTOM EDIT] Audit fix: keep the active item visible — the
+  // nav scroll position persisted across pages and cut off the top.
+  const navRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    navRef.current
+      ?.querySelector('[aria-current="page"]')
+      ?.scrollIntoView({ block: "nearest" });
+  }, [pathname]);
+
   useEffect(() => {
     onClose?.();
     // Only pathname drives this — onClose identity doesn't need to re-run it.
@@ -257,7 +266,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         </div>
 
         {/* Main navigation */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4">
+        <nav ref={navRef} className="flex-1 overflow-y-auto px-3 py-4 [scrollbar-width:thin]"> {/* [CUSTOM EDIT] audit: thin scrollbar */}
           <ul className="flex flex-col gap-1">
             {visibleNav.map((item) => {
               const isActive =
@@ -278,6 +287,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    aria-current={isActive ? "page" : undefined}
                     className={cn(
                       // Taller on mobile so fingers can hit the row reliably (≥44px).
                       "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:py-2",
@@ -328,6 +338,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    aria-current={isActive ? "page" : undefined}
                     className={cn(
                       "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:py-2",
                       isActive

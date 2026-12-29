@@ -56,6 +56,16 @@ function DashboardPageInner() {
   const [failed, setFailed] = useState(false)
   const [activity, setActivity] = useState<ActivityItem[] | null>(null)
   const [activityLoading, setActivityLoading] = useState(true)
+  // [CUSTOM EDIT] Audit fix: dashboard_overview RPC only counts
+  // WhatsApp conversations, so Website/Email-only activity still
+  // showed the setup empty state. Supplement with channel count.
+  const [channelConvCount, setChannelConvCount] = useState<number | null>(null)
+  useEffect(() => {
+    createClient()
+      .from('channel_conversations')
+      .select('id', { count: 'exact', head: true })
+      .then(({ count }) => setChannelConvCount(count ?? 0))
+  }, [])
   const [now, setNow] = useState(() => Date.now())
   const requestRef = useRef(0)
   const debounceRef = useRef<number | null>(null)
@@ -154,7 +164,7 @@ function DashboardPageInner() {
         onRangeChange={handleRangeChange}
       />
 
-      {data && needsSetup(data.setup) ? (
+      {data && needsSetup(data.setup) && channelConvCount === 0 ? (
         <SetupChecklist setup={data.setup} />
       ) : (
         <>

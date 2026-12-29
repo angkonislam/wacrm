@@ -249,7 +249,7 @@ export function EmailPage() {
             {listLoading && <ConversationListSkeleton />}
             {!listLoading && visibleConversations.length === 0 && (
               <p className="text-muted-foreground text-sm">
-                {t('noConversations')}
+                {archivedView ? t('noArchivedConversations') : t('noConversations')}
               </p>
             )}
             {visibleConversations.map((conversation) => (

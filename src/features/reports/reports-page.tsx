@@ -95,6 +95,7 @@ const CHANNEL_LABEL_KEYS: Record<string, string> = {
   instagram: 'channelInstagram',
   tiktok: 'channelTiktok',
   website: 'channelWebsite',
+  email: 'channelEmail', // [CUSTOM EDIT] audit
 };
 
 export function ReportsPage() {

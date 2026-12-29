@@ -10,6 +10,7 @@ export const REPORT_CHANNELS = [
   'instagram',
   'tiktok',
   'website',
+  'email', // [CUSTOM EDIT] audit: email was missing from reports
 ] as const;
 export type ReportChannel = (typeof REPORT_CHANNELS)[number];
 
